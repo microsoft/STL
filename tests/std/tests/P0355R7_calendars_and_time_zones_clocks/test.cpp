@@ -194,10 +194,10 @@ struct is_steady_type {
 };
 
 struct is_steady_not_static {
-    using rep        = long long;
-    using period     = micro;
-    using duration   = microseconds;
-    using time_point = time_point<real_fake_clock>;
+    using rep            = long long;
+    using period         = micro;
+    using duration       = microseconds;
+    using time_point     = time_point<real_fake_clock>;
     const bool is_steady = true;
     static time_point now();
 };
