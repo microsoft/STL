@@ -74,7 +74,7 @@ def _merge_crosslist_entries(*args) -> _TmpEnvEntry:
         if entry.tags == {'*'}:
             pass
         elif result.tags == {'*'}:
-            result.tags = entry.tags
+            result.tags = entry.tags.copy()
         else:
             result.tags &= entry.tags
 
