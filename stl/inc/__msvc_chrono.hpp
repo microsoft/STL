@@ -72,7 +72,7 @@ namespace chrono {
         typename _Clock::period;
         typename _Clock::duration;
         typename _Clock::time_point;
-        _Clock::is_steady;
+        bool_constant<_Clock::is_steady>::value;
         _Clock::now();
 
         // Additional stricter checks from N5014 [time.clock.req]/2
