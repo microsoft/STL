@@ -207,11 +207,15 @@ struct is_steady_not_constant {
     using period     = micro;
     using duration   = microseconds;
     using time_point = time_point<real_fake_clock>;
-    static bool is_steady;
+    static const bool is_steady;
     static time_point now();
 };
 
-bool is_steady_not_constant::is_steady = true;
+bool non_constant_true() {
+    return true;
+}
+
+const bool is_steady_not_constant::is_steady = non_constant_true();
 
 struct is_steady_wrong_type {
     using rep                      = long long;
