@@ -698,13 +698,18 @@ void test_gh_6520() {
     // The tail size must also be a multiple of 4 because we want to exercise the vectorized tail code.
     // The tail is consumed in 32-bit (4-byte) chunks; any remaining bytes are processed by the scalar loop.
 
+    // Form v as:
+    // a prefix of alternating 'p' and 's', followed by
+    // a tail where 'f' is smallest and 'y' is largest.
+
+    // The prefix's contents don't matter, as long as it doesn't contain v's minimum or maximum values.
+    // The tail contains multiple smallest and largest elements, so we can distinguish first from last occurrences.
+
     vector<uint8_t> v(prefix_size + tail.size());
     for (size_t i = 0; i < prefix_size; ++i) {
         v[i] = (i % 2 == 0) ? 'p' : 's';
     }
     copy(tail.begin(), tail.end(), v.begin() + prefix_size);
-
-    // v contains 2 portions of alternating 'p' and 's', followed by a tail where 'f' is smallest and 'y' is largest.
 
     const auto mn_mx   = minmax_element(v.cbegin(), v.cend());
     const auto mn_only = min_element(v.cbegin(), v.cend());
