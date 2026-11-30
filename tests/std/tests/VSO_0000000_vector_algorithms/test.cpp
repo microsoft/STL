@@ -700,11 +700,11 @@ void test_gh_6520() {
 
     vector<uint8_t> v(prefix_size + tail.size());
     for (size_t i = 0; i < prefix_size; ++i) {
-        v[i] = (i % 2 == 0) ? 'r' : 's';
+        v[i] = (i % 2 == 0) ? 'p' : 's';
     }
     copy(tail.begin(), tail.end(), v.begin() + prefix_size);
 
-    // v contains 2 portions of alternating 'r' and 's', followed by a tail where 'f' is smallest and 'y' is largest.
+    // v contains 2 portions of alternating 'p' and 's', followed by a tail where 'f' is smallest and 'y' is largest.
 
     const auto mn_mx   = minmax_element(v.cbegin(), v.cend());
     const auto mn_only = min_element(v.cbegin(), v.cend());
