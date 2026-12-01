@@ -51,7 +51,7 @@ _CROSSLIST_REGEX = re.compile(r'^RUNALL_CROSSLIST$')
 _EXPECTED_RESULT_REGEX = re.compile(r'^(?P<prefix>[^ ]+) (?P<result>\w+)$')
 
 
-def _parse_env_line(line: str) -> _TmpEnvEntry | None:
+def _parse_env_line(line: str) -> _TmpEnvEntry:
     result = _TmpEnvEntry()
     if (m:=_TAGS_REGEX.prefixmatch(line)) is not None:
         tags = m.group("tags").split(',')
