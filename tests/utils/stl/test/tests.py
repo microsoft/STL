@@ -50,7 +50,7 @@ class STLTest(Test):
         self.fileDependencies = []
         self.flags = []
         self.linkFlags = []
-        self.testType = None
+        self.testType = TestType.UNKNOWN
 
         result = self._configureExpectedResult(litConfig)
         if result:
