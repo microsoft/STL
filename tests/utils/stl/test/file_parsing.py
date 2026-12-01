@@ -9,8 +9,6 @@ import re
 
 import lit.Test
 
-import stl.test.tests
-
 _envlst_cache = dict()
 _preprocessed_file_cache = dict()
 _expected_result_entry_cache = dict()
@@ -127,7 +125,7 @@ def parse_result_file(filename: str | bytes | os.PathLike) \
     if str(filename) in _expected_result_entry_cache:
         return _expected_result_entry_cache[str(filename)]
 
-    res = dict()
+    res: dict[str, lit.Test.ResultCode] = dict()
     for line_number, line in _parse_commented_file(filename):
         m = _EXPECTED_RESULT_REGEX.prefixmatch(line)
         if m is None:
@@ -135,9 +133,7 @@ def parse_result_file(filename: str | bytes | os.PathLike) \
         prefix = m.group("prefix")
         result = m.group("result")
         result_code = getattr(lit.Test, result, None)
-        if result_code is None:
-            result_code = getattr(stl.test.tests, result, None)
-        if result_code is None:
+        if not isinstance(result_code, lit.Test.ResultCode):
             raise Exception(f'Unknown result code "{result}" in line {line_number}: "{line}" in {filename}.')
         res[prefix] = result_code
 
