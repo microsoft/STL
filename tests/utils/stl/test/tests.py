@@ -107,8 +107,8 @@ class STLTest(Test):
         return None
 
     def _parseTest(self):
-        additionalCompileFlags = []
-        fileDependencies = []
+        additionalCompileFlags: list[str] = []
+        fileDependencies: list[str] = []
         parsers = [
             lit.TestRunner.IntegratedTestKeywordParser('FILE_DEPENDENCIES:',
                                                        lit.TestRunner.ParserKind.LIST,
