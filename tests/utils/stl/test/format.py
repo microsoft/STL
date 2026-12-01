@@ -12,7 +12,7 @@ import os
 import re
 import shutil
 
-import lit
+import lit.Test
 
 from stl.test.tests import LibcxxTest, STLTest, TestType
 import stl.test.file_parsing

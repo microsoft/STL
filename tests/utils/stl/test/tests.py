@@ -15,7 +15,7 @@ import shutil
 
 from lit.Test import Result, SKIPPED, Test, UNSUPPORTED
 from libcxx.test.dsl import Feature
-import lit
+import lit.TestRunner
 
 _compilerPathCache = dict()
 
