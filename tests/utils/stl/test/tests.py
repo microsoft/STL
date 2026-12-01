@@ -88,7 +88,7 @@ class STLTest(Test):
         self._configureTestType()
 
         forceFail = self.expectedResult and self.expectedResult.isFailure
-        buildFail = forceFail and TestType.COMPILE|TestType.LINK in self.testType
+        buildFail = forceFail and (TestType.COMPILE in self.testType or TestType.LINK in self.testType)
 
         if (litConfig.build_only and buildFail):
             self.xfails = ['*']
