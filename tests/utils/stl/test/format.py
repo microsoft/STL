@@ -98,6 +98,7 @@ class STLTestFormat:
                     if any(re.search(ext, filename) for ext in localConfig.suffixes):
                         if envEntries is None:
                             litConfig.fatal("Could not find an env.lst file.")
+                            return
 
                         for envNum, envEntry in enumerate(envEntries):
                             yield testClass(testSuite, pathInSuite + (filename,),
