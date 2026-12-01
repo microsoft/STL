@@ -22,7 +22,7 @@ import stl.util
 @dataclass
 class TestStep:
     cmd: list[str] = field(default_factory=list)
-    workDir: os.PathLike = field(default=Path('.'))
+    workDir: str = field(default='.')
     env: dict[str, str] = field(default_factory=dict)
     shouldFail: bool = field(default=False)
 
@@ -118,8 +118,8 @@ class STLTestFormat:
     def getStages(self, test, litConfig):
         @dataclass
         class SharedState:
-            execFile: os.PathLike | None = field(default=None)
-            execDir: os.PathLike = field(default_factory=Path)
+            execFile: str | None = field(default=None)
+            execDir: str = field(default='.')
             env: dict[str, str] = field(default_factory=dict)
 
         execDir, _ = test.getTempPaths()
