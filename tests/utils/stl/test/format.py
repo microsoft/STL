@@ -81,6 +81,7 @@ class STLTestFormat:
         envlstPath = _getEnvLst(sourcePath, localConfig)
 
         envEntries = None
+        envNumWidth = 0
         if envlstPath is not None:
             envEntries = stl.test.file_parsing.parse_env_lst_file(envlstPath)
             envNumWidth = len(str(len(envEntries)))
