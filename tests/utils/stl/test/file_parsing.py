@@ -102,7 +102,7 @@ def _parse_env_lst(env_lst: Path, ctx: _ParseCtx):
             ctx.current.append(_parse_env_line(line))
 
 
-def _parse_commented_file(filename: str | bytes | os.PathLike) \
+def _parse_commented_file(filename: str | os.PathLike[str]) \
         -> list[tuple[int, str]]:
     if str(filename) in _preprocessed_file_cache:
         return _preprocessed_file_cache[str(filename)]
@@ -120,7 +120,7 @@ def _parse_commented_file(filename: str | bytes | os.PathLike) \
         return result
 
 
-def parse_result_file(filename: str | bytes | os.PathLike) \
+def parse_result_file(filename: str | os.PathLike[str]) \
         -> dict[str, lit.Test.ResultCode]:
     if str(filename) in _expected_result_entry_cache:
         return _expected_result_entry_cache[str(filename)]
