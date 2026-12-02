@@ -436,6 +436,119 @@ namespace lwg_3797 {
 #endif // _HAS_CXX23
 } // namespace lwg_3797
 
+// LWG-3832 "Missing change for elements_view::iterator in LWG-3798"
+namespace lwg_3832 {
+    // Only "interesting conditions", namely
+    //   whether the elements are proxies or ranges::subrange, and
+    //   the value category of dereferencing base iterator,
+    // are verified.
+
+    // Usual tuple-like types.
+    template <class Category, test::ProxyRef ValueCategory>
+    using test_range = test::range<Category, const pair<int, int>, test::Sized::yes,
+        test::CanDifference{derived_from<Category, random_access_iterator_tag>}, test::Common::yes,
+        test::CanCompare::yes, ValueCategory, test::CanView::yes>;
+
+    // For ranges of proxy references, the iterator_category may be stronger than input_iterator_tag even if the
+    // underlying iterators dereference to prvalues.
+    template <class Category, test::ProxyRef ValueCategory>
+    using test_proxy_ref_range = test::range<Category, const pair<int&, int&&>, test::Sized::yes,
+        test::CanDifference{derived_from<Category, random_access_iterator_tag>}, test::Common::yes,
+        test::CanCompare::yes, ValueCategory, test::CanView::yes>;
+
+    // std::get() for ranges::subrange always returns prvalues, so the iterator_category can't be stronger than
+    // input_iterator_tag.
+    template <class Category, test::ProxyRef ValueCategory>
+    using test_subrange_range = test::range<Category, const ranges::subrange<char*>, test::Sized::yes,
+        test::CanDifference{derived_from<Category, random_access_iterator_tag>}, test::Common::yes,
+        test::CanCompare::yes, ValueCategory, test::CanView::yes>;
+
+    template <class It>
+    concept has_iterator_category = requires { typename It::iterator_category; };
+
+    template <ranges::input_range R>
+    void test_one() { // COMPILE-ONLY
+        using Rng0 = decltype(declval<R>() | views::elements<0>);
+        using Rng1 = decltype(declval<R>() | views::elements<1>);
+
+        using It0 = ranges::iterator_t<Rng0>;
+        using It1 = ranges::iterator_t<Rng1>;
+
+        static_assert(has_iterator_category<It0> == ranges::forward_range<R>);
+        static_assert(has_iterator_category<It1> == ranges::forward_range<R>);
+
+        if constexpr (ranges::forward_range<R>) {
+            using BaseCat = iterator_traits<ranges::iterator_t<R>>::iterator_category;
+
+            using Cat0 = It0::iterator_category;
+            using Ref0 = iter_reference_t<It0>;
+            if constexpr (!is_reference_v<Ref0>) {
+                static_assert(same_as<Cat0, input_iterator_tag>);
+            } else if constexpr (derived_from<BaseCat, random_access_iterator_tag>) {
+                static_assert(same_as<Cat0, random_access_iterator_tag>);
+            } else {
+                static_assert(same_as<Cat0, BaseCat>);
+            }
+
+            using Cat1 = It1::iterator_category;
+            using Ref1 = iter_reference_t<It1>;
+            if constexpr (!is_reference_v<Ref1>) {
+                static_assert(same_as<Cat1, input_iterator_tag>);
+            } else if constexpr (derived_from<BaseCat, random_access_iterator_tag>) {
+                static_assert(same_as<Cat1, random_access_iterator_tag>);
+            } else {
+                static_assert(same_as<Cat1, BaseCat>);
+            }
+        }
+    }
+
+    void test() { // COMPILE-ONLY
+        using test::ProxyRef;
+
+        test_one<test_range<input_iterator_tag, ProxyRef::no>>();
+        test_one<test_range<input_iterator_tag, ProxyRef::xvalue>>();
+        test_one<test_range<input_iterator_tag, ProxyRef::prvalue>>();
+        test_one<test_range<forward_iterator_tag, ProxyRef::no>>();
+        test_one<test_range<forward_iterator_tag, ProxyRef::xvalue>>();
+        test_one<test_range<forward_iterator_tag, ProxyRef::prvalue>>();
+        test_one<test_range<bidirectional_iterator_tag, ProxyRef::no>>();
+        test_one<test_range<bidirectional_iterator_tag, ProxyRef::xvalue>>();
+        test_one<test_range<bidirectional_iterator_tag, ProxyRef::prvalue>>();
+        test_one<test_range<random_access_iterator_tag, ProxyRef::no>>();
+        test_one<test_range<random_access_iterator_tag, ProxyRef::xvalue>>();
+        test_one<test_range<random_access_iterator_tag, ProxyRef::prvalue>>();
+        test_one<test_range<contiguous_iterator_tag, ProxyRef::no>>();
+
+        test_one<test_proxy_ref_range<input_iterator_tag, ProxyRef::no>>();
+        test_one<test_proxy_ref_range<input_iterator_tag, ProxyRef::xvalue>>();
+        test_one<test_proxy_ref_range<input_iterator_tag, ProxyRef::prvalue>>();
+        test_one<test_proxy_ref_range<forward_iterator_tag, ProxyRef::no>>();
+        test_one<test_proxy_ref_range<forward_iterator_tag, ProxyRef::xvalue>>();
+        test_one<test_proxy_ref_range<forward_iterator_tag, ProxyRef::prvalue>>();
+        test_one<test_proxy_ref_range<bidirectional_iterator_tag, ProxyRef::no>>();
+        test_one<test_proxy_ref_range<bidirectional_iterator_tag, ProxyRef::xvalue>>();
+        test_one<test_proxy_ref_range<bidirectional_iterator_tag, ProxyRef::prvalue>>();
+        test_one<test_proxy_ref_range<random_access_iterator_tag, ProxyRef::no>>();
+        test_one<test_proxy_ref_range<random_access_iterator_tag, ProxyRef::xvalue>>();
+        test_one<test_proxy_ref_range<random_access_iterator_tag, ProxyRef::prvalue>>();
+        test_one<test_proxy_ref_range<contiguous_iterator_tag, ProxyRef::no>>();
+
+        test_one<test_subrange_range<input_iterator_tag, ProxyRef::no>>();
+        test_one<test_subrange_range<input_iterator_tag, ProxyRef::xvalue>>();
+        test_one<test_subrange_range<input_iterator_tag, ProxyRef::prvalue>>();
+        test_one<test_subrange_range<forward_iterator_tag, ProxyRef::no>>();
+        test_one<test_subrange_range<forward_iterator_tag, ProxyRef::xvalue>>();
+        test_one<test_subrange_range<forward_iterator_tag, ProxyRef::prvalue>>();
+        test_one<test_subrange_range<bidirectional_iterator_tag, ProxyRef::no>>();
+        test_one<test_subrange_range<bidirectional_iterator_tag, ProxyRef::xvalue>>();
+        test_one<test_subrange_range<bidirectional_iterator_tag, ProxyRef::prvalue>>();
+        test_one<test_subrange_range<random_access_iterator_tag, ProxyRef::no>>();
+        test_one<test_subrange_range<random_access_iterator_tag, ProxyRef::xvalue>>();
+        test_one<test_subrange_range<random_access_iterator_tag, ProxyRef::prvalue>>();
+        test_one<test_subrange_range<contiguous_iterator_tag, ProxyRef::no>>();
+    }
+} // namespace lwg_3832
+
 int main() {
     { // Validate copyable views
         constexpr span<const P> s{some_pairs};
