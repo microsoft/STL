@@ -190,10 +190,6 @@ class STLTestFormat:
             if result:
                 return result
 
-            # This test is expected to fail at some point, but we're not sure if
-            # it should fail during the build phase or the test phase.
-            someFail = test.expectedResult and test.expectedResult.isFailure
-
             stages = self.getStages(test, litConfig)
 
             report = ''
@@ -212,7 +208,7 @@ class STLTestFormat:
 
                     report += stl.util.makeReport(cmd, out, err, rc)
                     if (step.shouldFail and rc == 0) or (not step.shouldFail and rc != 0):
-                        if someFail:
+                        if test.expectedToFail:
                             test.xfails = ['*']
                         return (lit.Test.FAIL, report)
 
