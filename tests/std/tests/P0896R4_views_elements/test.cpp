@@ -452,7 +452,7 @@ namespace lwg_3832 {
     // For ranges of proxy references, the iterator_category may be stronger than input_iterator_tag even if the
     // underlying iterators dereference to prvalues.
     template <class Category, test::ProxyRef ValueCategory>
-    using test_proxy_ref_range = test::range<Category, const pair<int&, int&&>, test::Sized::yes,
+    using test_proxy_ref_range = test::range<Category, pair<int&, int&&>, test::Sized::yes,
         test::CanDifference{derived_from<Category, random_access_iterator_tag>}, test::Common::yes,
         test::CanCompare::yes, ValueCategory, test::CanView::yes>;
 
