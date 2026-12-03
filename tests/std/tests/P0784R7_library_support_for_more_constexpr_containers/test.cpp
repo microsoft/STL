@@ -702,12 +702,14 @@ constexpr bool test_destroy_at_order() {
     int std_order = 0;
     storage std_array{std_order};
     std::destroy_at(&std_array.matrix);
+    assert(std_order == 4321);
 
     int ranges_order = 0;
     storage ranges_array{ranges_order};
     ranges::destroy_at(&ranges_array.matrix);
+    assert(ranges_order == 4321);
 
-    return std_order == 4321 && ranges_order == 4321;
+    return true;
 }
 
 int main() {
@@ -729,7 +731,7 @@ int main() {
     test_array(string("hello world"));
     test_array(string("hello to some really long world that certainly doesn't fit in SSO"));
 
-    assert(test_destroy_at_order());
+    test_destroy_at_order();
     static_assert(test_destroy_at_order());
 
     test_construct_at_array();
