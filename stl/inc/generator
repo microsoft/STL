@@ -477,8 +477,9 @@ namespace _Gen_detail {
     template <class _Value, class _Ref>
     class _Iter_provider<_Value, _Ref>::_Iterator {
     public:
-        using value_type      = _Value;
-        using difference_type = ptrdiff_t;
+        using iterator_concept = input_iterator_tag;
+        using value_type       = _Value;
+        using difference_type  = ptrdiff_t;
 
         _Iterator(_Iterator&& _That) noexcept : _Coro{_STD exchange(_That._Coro, {})} {}
 
