@@ -555,18 +555,10 @@ namespace ranges {
 
     _EXPORT_STD inline constexpr _Construct_at_fn construct_at;
 
-    template <_No_throw_input_iterator _It, _No_throw_sentinel_for<_It> _Se>
-        requires destructible<iter_value_t<_It>>
-    _NODISCARD constexpr _It _Destroy_unchecked(_It _First, _Se _Last) noexcept;
-
     struct _Destroy_at_fn {
         template <destructible _Ty>
         static constexpr void operator()(_Ty* const _Location) noexcept {
-            if constexpr (is_array_v<_Ty>) {
-                (void) _RANGES _Destroy_unchecked(_RANGES begin(*_Location), _RANGES end(*_Location));
-            } else {
-                _Location->~_Ty();
-            }
+            _STD destroy_at(_Location);
         }
     };
 

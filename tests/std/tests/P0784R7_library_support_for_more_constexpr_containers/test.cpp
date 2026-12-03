@@ -681,6 +681,35 @@ constexpr bool test_construct_at_array() {
     return true;
 }
 
+// LWG-3889: Destroy array elements in decreasing index order at every dimension.
+constexpr bool test_destroy_at_order() {
+    struct element {
+        int id;
+        int* order;
+
+        constexpr ~element() {
+            *order = *order * 10 + id;
+        }
+    };
+
+    union storage {
+        element matrix[2][2];
+
+        constexpr explicit storage(int& order) : matrix{{{1, &order}, {2, &order}}, {{3, &order}, {4, &order}}} {}
+        constexpr ~storage() {}
+    };
+
+    int std_order = 0;
+    storage std_array{std_order};
+    std::destroy_at(&std_array.matrix);
+
+    int ranges_order = 0;
+    storage ranges_array{ranges_order};
+    ranges::destroy_at(&ranges_array.matrix);
+
+    return std_order == 4321 && ranges_order == 4321;
+}
+
 int main() {
     test_runtime(1234);
     test_runtime(string("hello world"));
@@ -699,6 +728,9 @@ int main() {
     test_array(1234);
     test_array(string("hello world"));
     test_array(string("hello to some really long world that certainly doesn't fit in SSO"));
+
+    assert(test_destroy_at_order());
+    static_assert(test_destroy_at_order());
 
     test_construct_at_array();
     static_assert(test_construct_at_array());
