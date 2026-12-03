@@ -45,19 +45,20 @@ def _mergeEnvironments(currentEnv, otherEnv):
 
     return resultEnv
 
-def _getEnvLst(sourcePath, localConfig):
+def _getEnvLst(sourcePath: str, localConfig) -> Path | None:
     envlstPath = getattr(localConfig, 'envlst_path', None)
-    if envlstPath is None:
-        cwd = Path(sourcePath)
-        if (cwd / 'env.lst').is_file():
-            envlstPath = cwd / 'env.lst'
-        else:
-            for parent in cwd.parents:
-                if (parent / 'env.lst').is_file():
-                    envlstPath = parent / 'env.lst'
-                    break
+    if envlstPath is not None:
+        return Path(envlstPath)
 
-    return envlstPath
+    cwd = Path(sourcePath)
+    if (cwd / 'env.lst').is_file():
+        return cwd / 'env.lst'
+
+    for parent in cwd.parents:
+        if (parent / 'env.lst').is_file():
+            return parent / 'env.lst'
+
+    return None
 
 def _isLegalDirectory(sourcePath, test_subdirs):
     for prefix in test_subdirs:

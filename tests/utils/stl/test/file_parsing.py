@@ -145,14 +145,12 @@ def parse_result_file(filename: str | bytes | os.PathLike) \
     return res
 
 
-def parse_env_lst_file(env_list: str | bytes | os.PathLike) \
-        -> tuple[EnvEntry, ...]:
-    if str(env_list) in _envlst_cache:
-        return _envlst_cache[str(env_list)]
+def parse_env_lst_file(env_list: Path) -> tuple[EnvEntry, ...]:
+    if env_list in _envlst_cache:
+        return _envlst_cache[env_list]
 
-    env_list_path = Path(env_list)
     ctx = _ParseCtx()
-    _parse_env_lst(env_list_path, ctx)
+    _parse_env_lst(env_list, ctx)
     ctx.result.append(ctx.current)
     res = tuple(map(EnvEntry, _do_crosslist(ctx)))
     _envlst_cache[env_list] = res
