@@ -17,7 +17,7 @@ from lit.Test import Result, SKIPPED, Test, UNSUPPORTED
 from libcxx.test.dsl import Feature
 import lit.TestRunner
 
-_compilerPathCache = dict()
+_compilerPathCache: dict[str, str | None] = dict()
 
 
 class TestType(Flag):
@@ -30,7 +30,7 @@ class TestType(Flag):
 
 
 class STLTest(Test):
-    compilerNotFound = set()
+    compilerNotFound: set[str] = set()
 
     def __init__(self, suite, pathInSuite, litConfig, testConfig, envlstEntry, envNum):
         self.envNum = envNum

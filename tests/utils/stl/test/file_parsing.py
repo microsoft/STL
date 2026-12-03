@@ -9,9 +9,9 @@ import re
 
 import lit.Test
 
-_envlst_cache = dict()
-_preprocessed_file_cache = dict()
-_expected_result_entry_cache = dict()
+_envlst_cache: dict[Path, tuple["EnvEntry", ...]] = dict()
+_preprocessed_file_cache: dict[str, list[tuple[int, str]]] = dict()
+_expected_result_entry_cache: dict[str, dict[str, lit.Test.ResultCode]] = dict()
 
 
 @dataclass
