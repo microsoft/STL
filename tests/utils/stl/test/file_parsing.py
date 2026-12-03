@@ -9,11 +9,9 @@ import re
 
 import lit.Test
 
-import stl.test.tests
-
-_envlst_cache = dict()
-_preprocessed_file_cache = dict()
-_expected_result_entry_cache = dict()
+_envlst_cache: dict[Path, tuple["EnvEntry", ...]] = dict()
+_preprocessed_file_cache: dict[str, list[tuple[int, str]]] = dict()
+_expected_result_entry_cache: dict[str, dict[str, lit.Test.ResultCode]] = dict()
 
 
 @dataclass
@@ -53,7 +51,7 @@ _CROSSLIST_REGEX = re.compile(r'^RUNALL_CROSSLIST$')
 _EXPECTED_RESULT_REGEX = re.compile(r'^(?P<prefix>[^ ]+) (?P<result>\w+)$')
 
 
-def _parse_env_line(line: str) -> _TmpEnvEntry | None:
+def _parse_env_line(line: str) -> _TmpEnvEntry:
     result = _TmpEnvEntry()
     if (m:=_TAGS_REGEX.prefixmatch(line)) is not None:
         tags = m.group("tags").split(',')
@@ -104,7 +102,7 @@ def _parse_env_lst(env_lst: Path, ctx: _ParseCtx):
             ctx.current.append(_parse_env_line(line))
 
 
-def _parse_commented_file(filename: str | bytes | os.PathLike) \
+def _parse_commented_file(filename: str | os.PathLike[str]) \
         -> list[tuple[int, str]]:
     if str(filename) in _preprocessed_file_cache:
         return _preprocessed_file_cache[str(filename)]
@@ -122,12 +120,12 @@ def _parse_commented_file(filename: str | bytes | os.PathLike) \
         return result
 
 
-def parse_result_file(filename: str | bytes | os.PathLike) \
+def parse_result_file(filename: str | os.PathLike[str]) \
         -> dict[str, lit.Test.ResultCode]:
     if str(filename) in _expected_result_entry_cache:
         return _expected_result_entry_cache[str(filename)]
 
-    res = dict()
+    res: dict[str, lit.Test.ResultCode] = dict()
     for line_number, line in _parse_commented_file(filename):
         m = _EXPECTED_RESULT_REGEX.prefixmatch(line)
         if m is None:
@@ -135,9 +133,7 @@ def parse_result_file(filename: str | bytes | os.PathLike) \
         prefix = m.group("prefix")
         result = m.group("result")
         result_code = getattr(lit.Test, result, None)
-        if result_code is None:
-            result_code = getattr(stl.test.tests, result, None)
-        if result_code is None:
+        if not isinstance(result_code, lit.Test.ResultCode):
             raise Exception(f'Unknown result code "{result}" in line {line_number}: "{line}" in {filename}.')
         res[prefix] = result_code
 
@@ -145,14 +141,12 @@ def parse_result_file(filename: str | bytes | os.PathLike) \
     return res
 
 
-def parse_env_lst_file(env_list: str | bytes | os.PathLike) \
-        -> tuple[EnvEntry, ...]:
-    if str(env_list) in _envlst_cache:
-        return _envlst_cache[str(env_list)]
+def parse_env_lst_file(env_list: Path) -> tuple[EnvEntry, ...]:
+    if env_list in _envlst_cache:
+        return _envlst_cache[env_list]
 
-    env_list_path = Path(env_list)
     ctx = _ParseCtx()
-    _parse_env_lst(env_list_path, ctx)
+    _parse_env_lst(env_list, ctx)
     ctx.result.append(ctx.current)
     res = tuple(map(EnvEntry, _do_crosslist(ctx)))
     _envlst_cache[env_list] = res
