@@ -78,7 +78,8 @@ bool test_8bit_distribution() {
 
     for (int i = 0; i < 100; ++i) {
         const IntType val = dist_full(gen);
-        assert(val >= min_val && val <= max_val);
+        assert(val >= min_val);
+        assert(val <= max_val);
     }
 
     stringstream ss;
