@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
+#include <limits>
 #include <list>
 #include <regex>
 #include <string>
@@ -2968,7 +2969,7 @@ void test_gh_6475() {
         g_regexTester.should_match("aab", ".{2,}b", options);
         g_regexTester.should_match("aaab", ".{2,}b", options);
 
-        for (int i = CHAR_MIN; i <= CHAR_MAX; ++i) {
+        for (int i = numeric_limits<char>::min(); i <= numeric_limits<char>::max(); ++i) {
             const auto c = static_cast<char>(i);
             if (c != '\0' && c != '\r' && c != '\n') {
                 g_regexTester.should_match(string(1u, c), ".*", options);
@@ -3297,7 +3298,7 @@ void test_gh_6506() {
 void test_gh_6540() {
     // GH-6540: Accelerate greedy loops of small or negated empty character classes
     for (const auto options : {syntax_option_type{}, icase, regex_constants::collate}) {
-        for (int i = CHAR_MIN; i <= CHAR_MAX; ++i) {
+        for (int i = numeric_limits<char>::min(); i <= numeric_limits<char>::max(); ++i) {
             const auto c = static_cast<char>(i);
             g_regexTester.should_match(string(2u, c), "[^]*", options);
             g_regexTester.should_not_match(string(1u, c), "[]*", options);
@@ -3321,7 +3322,7 @@ void test_gh_6540() {
         wide_pos_ab_star.should_search_match(L"bb", L"bb");
         wide_neg_ab_star.should_search_fail(L"bb");
 
-        for (int i = CHAR_MIN; i <= CHAR_MAX; ++i) {
+        for (int i = numeric_limits<char>::min(); i <= numeric_limits<char>::max(); ++i) {
             const auto c = static_cast<char>(i);
             if (c != 'a' && c != 'b') {
                 g_regexTester.should_not_match(string(1u, c), "[ab]*", options);
@@ -3350,7 +3351,7 @@ void test_gh_6540() {
             g_regexTester.should_not_match(input, neg_pattern, icase);
         }
 
-        for (int i = CHAR_MIN; i <= CHAR_MAX; ++i) {
+        for (int i = numeric_limits<char>::min(); i <= numeric_limits<char>::max(); ++i) {
             const auto c = static_cast<char>(i);
             if (c != 'A' && c != 'a' && c != 'B' && c != 'b') {
                 g_regexTester.should_not_match(string(1u, c), pos_pattern, icase);
