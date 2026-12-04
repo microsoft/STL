@@ -4,7 +4,6 @@
 #include <algorithm>
 #include <cassert>
 #include <cstdint>
-#include <limits>
 #include <random>
 #include <sstream>
 
@@ -65,21 +64,18 @@ bool test_modulus_bias() {
     return chi_squared <= threshold;
 }
 
-template <class IntType>
+template <class IntType, IntType MinVal, IntType MaxVal>
 void test_8bit_distribution() {
     mt19937 gen(1337);
 
-    constexpr IntType min_val = numeric_limits<IntType>::min();
-    constexpr IntType max_val = numeric_limits<IntType>::max();
-
-    uniform_int_distribution<IntType> dist_full(min_val, max_val);
-    assert(dist_full.a() == min_val);
-    assert(dist_full.b() == max_val);
+    uniform_int_distribution<IntType> dist_full(MinVal, MaxVal);
+    assert(dist_full.a() == MinVal);
+    assert(dist_full.b() == MaxVal);
 
     for (int i = 0; i < 100; ++i) {
         const IntType val = dist_full(gen);
-        assert(val >= min_val);
-        assert(val <= max_val);
+        assert(val >= MinVal);
+        assert(val <= MaxVal);
     }
 
     stringstream ss;
@@ -92,8 +88,10 @@ void test_8bit_distribution() {
 
 // P4037R1 Supporting signed char And unsigned char In <random>
 void test_p4037r1() {
-    test_8bit_distribution<signed char>();
-    test_8bit_distribution<unsigned char>();
+    test_8bit_distribution<signed char, -5, 7>();
+    test_8bit_distribution<signed char, -128, 127>();
+    test_8bit_distribution<unsigned char, 17, 29>();
+    test_8bit_distribution<unsigned char, 0, 255>();
 }
 
 int main() {
