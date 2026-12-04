@@ -1309,11 +1309,10 @@ _INLINE_VAR constexpr unsigned int _Bmp_size  = (_Bmp_max + _Bmp_chrs - 1U) / _B
 _INLINE_VAR constexpr unsigned int _ARRAY_THRESHOLD = 4U;
 
 enum _Node_flags : int { // flags for nfa nodes with special properties
-    _Fl_none   = 0x00000,
-    _Fl_negate = 0x00001,
-    _Fl_greedy = 0x00002,
-    // TRANSITION, ABI: 0x004 is unused; the parser previously marked nodes with it
-    _Fl_longest                   = 0x00008,
+    _Fl_none                      = 0x00000,
+    _Fl_negate                    = 0x00001,
+    _Fl_greedy                    = 0x00002,
+    _Fl_longest                   = 0x00008, // TRANSITION, ABI: 0x00004 was previously used and can't be reused
     _Fl_class_negated_w           = 0x00100,
     _Fl_class_negated_s           = 0x00200,
     _Fl_class_negated_d           = 0x00400,
