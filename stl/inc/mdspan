@@ -314,10 +314,6 @@ public:
             return ((0 <= _Indices && _Indices < extent(_Seq)) && ...);
         }
     }
-
-    template <class _ExtentsT>
-    friend constexpr size_t _Count_dynamic_extents_equal_to_one(
-        const _ExtentsT&) noexcept; // NB: used by 'layout_stride::mapping<E>::is_exhaustive'
 };
 
 template <class... _Integrals>
@@ -351,8 +347,8 @@ public:
         if constexpr (_Extents::rank() == 0) {
             return 1;
         } else {
-            // Use an unsigned type to prevent overflow when called from mdspan::size.
-            typename _Extents::size_type _Result = 1;
+            // Use unsigned arithmetic even when size_type promotes to int.
+            common_type_t<typename _Extents::size_type, unsigned int> _Result = 1;
             for (size_t _Dim = 0; _Dim < _Idx; ++_Dim) {
                 _Result *= static_cast<_Extents::size_type>(_Exts.extent(_Dim));
             }
@@ -798,12 +794,6 @@ concept _Layout_mapping_alike = requires {
 };
 
 template <class _Extents>
-_NODISCARD constexpr size_t _Count_dynamic_extents_equal_to_one(const _Extents& _Exts) noexcept {
-    _STL_INTERNAL_STATIC_ASSERT(_Is_extents<_Extents> && _Extents::rank_dynamic() != 0);
-    return static_cast<size_t>(_RANGES count(_Exts._Array, static_cast<_Extents::index_type>(1)));
-}
-
-template <class _Extents>
 class _NO_SPECIALIZATIONS_OF_MEMBER_CLASS_TEMPLATES layout_stride::mapping
     : private _Maybe_fully_static_extents<_Extents>,
       private _Maybe_empty_array<typename _Extents::index_type, _Extents::rank()> {
@@ -998,25 +988,18 @@ public:
         if constexpr (is_always_exhaustive()) {
             return true;
         } else if constexpr (extents_type::rank() == 1) {
-            return this->_Array[0] == 1 || this->_Exts.extent(0) == 0;
-        } else if constexpr (extents_type::rank() == 2) {
-            return (this->_Array[0] == 1 && this->_Array[1] == this->_Exts.extent(0))
-                || (this->_Array[1] == 1 && this->_Array[0] == this->_Exts.extent(1)) || this->_Exts.extent(0) == 0
-                || this->_Exts.extent(1) == 0;
-        } else if constexpr (_RANGES count(extents_type::_Static_extents, static_cast<rank_type>(1)) != 0) {
-            // NB: Extents equal to 1 are problematic - sometimes in such cases even when the mapping is exhaustive
-            // this function should return false.
-            // For example, when the extents are [2, 1, 2] and the strides are [1, 5, 2], the mapping is exhaustive
-            // per N5008 [mdspan.layout.reqmts]/16 but not per N5008 [mdspan.layout.stride.obs]/5.2.
-            return _Is_exhaustive_special_case();
-        } else if constexpr (extents_type::rank_dynamic() == 0) {
-            return _Is_exhaustive_common_case();
+            return this->_Array[0] == 1 || this->_Exts.extent(0) <= 1;
         } else {
-            if (_Count_dynamic_extents_equal_to_one(this->_Exts) != 0) {
-                return _Is_exhaustive_special_case();
+            // Recognize row-major and column-major layouts before computing dynamic extent products.
+            if constexpr (extents_type::rank() == 2 && extents_type::rank_dynamic() != 0) {
+                if ((this->_Array[0] == 1 && this->_Array[1] == this->_Exts.extent(0))
+                    || (this->_Array[1] == 1 && this->_Array[0] == this->_Exts.extent(1))) {
+                    return true;
+                }
             }
 
-            return _Is_exhaustive_common_case();
+            const index_type _Prod = _Fwd_prod_of_extents<extents_type>::_Calculate(this->_Exts, extents_type::_Rank);
+            return _Prod == 0 || _Prod == required_span_size();
         }
     }
 
@@ -1084,36 +1067,6 @@ private:
 #endif
 
         return static_cast<index_type>(((_Indices * this->_Array[_Seq]) + ... + 0));
-    }
-
-    _NODISCARD constexpr bool _Is_exhaustive_common_case() const noexcept {
-        const index_type _Prod = _Fwd_prod_of_extents<extents_type>::_Calculate(this->_Exts, extents_type::_Rank);
-        return _Prod == required_span_size() || _Prod == 0;
-    }
-
-    _NODISCARD constexpr bool _Is_exhaustive_special_case() const noexcept {
-        array<_Stride_extent_pair, extents_type::rank()> _Pairs;
-        for (rank_type _Idx = 0; _Idx < extents_type::_Rank; ++_Idx) {
-            const index_type _Ext = this->_Exts.extent(_Idx);
-            if (_Ext == 0) {
-                return true;
-            }
-
-            _Pairs[_Idx] = {this->_Array[_Idx], _Ext};
-        }
-
-        _RANGES sort(_Pairs);
-        if (_Pairs[0].first != 1) {
-            return false;
-        }
-
-        for (rank_type _Idx = 1; _Idx < extents_type::_Rank; ++_Idx) {
-            if (_Pairs[_Idx].first != _Pairs[_Idx - 1].first * _Pairs[_Idx - 1].second) {
-                return false;
-            }
-        }
-
-        return true;
     }
 };
 
