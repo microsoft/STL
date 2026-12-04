@@ -117,16 +117,20 @@ size_t _Find_last_of_pos_vectorized(const _Ty1* const _Haystack, const size_t _H
 #endif // ^^^ _VECTORIZED_FIND_LAST_OF ^^^
 
 #if _VECTORIZED_FIND
-template <class _Ty>
-const _Ty* _Find_not_ch_vectorized(const _Ty* const _First, const _Ty* const _Last, const _Ty _Ch) noexcept {
+template <class _Ty, class _TVal>
+_Ty* _Find_not_ch_vectorized(_Ty* const _First, _Ty* const _Last, const _TVal _Ch) noexcept {
     if constexpr (sizeof(_Ty) == 1) {
-        return static_cast<const _Ty*>(::__std_find_not_ch_1(_First, _Last, static_cast<uint8_t>(_Ch)));
+        return const_cast<_Ty*>(
+            static_cast<const _Ty*>(::__std_find_not_ch_1(_First, _Last, _STD _Find_arg_cast<uint8_t>(_Ch))));
     } else if constexpr (sizeof(_Ty) == 2) {
-        return static_cast<const _Ty*>(::__std_find_not_ch_2(_First, _Last, static_cast<uint16_t>(_Ch)));
+        return const_cast<_Ty*>(
+            static_cast<const _Ty*>(::__std_find_not_ch_2(_First, _Last, _STD _Find_arg_cast<uint16_t>(_Ch))));
     } else if constexpr (sizeof(_Ty) == 4) {
-        return static_cast<const _Ty*>(::__std_find_not_ch_4(_First, _Last, static_cast<uint32_t>(_Ch)));
+        return const_cast<_Ty*>(
+            static_cast<const _Ty*>(::__std_find_not_ch_4(_First, _Last, _STD _Find_arg_cast<uint32_t>(_Ch))));
     } else if constexpr (sizeof(_Ty) == 8) {
-        return static_cast<const _Ty*>(::__std_find_not_ch_8(_First, _Last, static_cast<uint64_t>(_Ch)));
+        return const_cast<_Ty*>(
+            static_cast<const _Ty*>(::__std_find_not_ch_8(_First, _Last, _STD _Find_arg_cast<uint64_t>(_Ch))));
     } else {
         static_assert(false, "unexpected size");
     }
@@ -475,7 +479,13 @@ public:
 };
 
 _EXPORT_STD template <class _Elem>
-struct char_traits : _Char_traits<_Elem, long> {}; // properties of a string or stream unknown element
+struct char_traits : _Char_traits<_Elem, long> { // properties of a string or stream unknown element
+#ifndef _ALLOW_ANY_TYPE_IN_STD_CHAR_TRAITS
+    static_assert(is_integral_v<_Elem>,
+        "Standard char_traits is only provided for char, wchar_t, char8_t, char16_t, and char32_t. "
+        "See N5054 [char.traits].");
+#endif // _ALLOW_ANY_TYPE_IN_STD_CHAR_TRAITS
+};
 
 template <>
 struct char_traits<char16_t> : _WChar_traits<char16_t> {};
@@ -914,7 +924,7 @@ template <class _Elem>
 class _String_bitmap<_Elem, false> { // _String_bitmap for wchar_t/unsigned short/char16_t/char32_t/etc. types
 public:
     static_assert(is_unsigned_v<_Elem>, "Standard char_traits is only provided for char, wchar_t, char8_t, char16_t, "
-                                        "and char32_t. See N4988 [char.traits]. "
+                                        "and char32_t. See N5054 [char.traits]. "
                                         "Visual C++ accepts other unsigned integral types as an extension.");
 
     constexpr bool _Mark(const _Elem* _First, const _Elem* const _Last) noexcept {
