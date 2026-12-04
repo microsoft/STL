@@ -90,7 +90,8 @@ void test_8bit_distribution() {
     assert(dist_full == dist_io);
 }
 
-void test_p4037r1_char_types() {
+// P4037R1 Supporting signed char And unsigned char In <random>
+void test_p4037r1() {
     test_8bit_distribution<signed char>();
     test_8bit_distribution<unsigned char>();
 }
@@ -108,7 +109,7 @@ int main() {
 
     assert(test_modulus_bias());
 
-    test_p4037r1_char_types();
+    test_p4037r1();
 
     return 0;
 }
