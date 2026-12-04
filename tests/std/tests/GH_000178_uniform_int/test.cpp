@@ -66,7 +66,7 @@ bool test_modulus_bias() {
 }
 
 template <class IntType>
-bool test_8bit_distribution() {
+void test_8bit_distribution() {
     mt19937 gen(1337);
 
     constexpr IntType min_val = numeric_limits<IntType>::min();
@@ -88,15 +88,11 @@ bool test_8bit_distribution() {
     uniform_int_distribution<IntType> dist_io(0, 0);
     ss >> dist_io;
     assert(dist_full == dist_io);
-
-    return true;
 }
 
-bool test_p4037r1_char_types() {
-    assert(test_8bit_distribution<signed char>());
-    assert(test_8bit_distribution<unsigned char>());
-
-    return true;
+void test_p4037r1_char_types() {
+    test_8bit_distribution<signed char>();
+    test_8bit_distribution<unsigned char>();
 }
 
 int main() {
@@ -112,7 +108,7 @@ int main() {
 
     assert(test_modulus_bias());
 
-    assert(test_p4037r1_char_types());
+    test_p4037r1_char_types();
 
     return 0;
 }
