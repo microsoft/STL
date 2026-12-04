@@ -297,7 +297,7 @@ void test_gh_6506() {
 }
 
 void test_gh_6540() {
-    // GH-6540: Accelerate greedy loops of small and negated empty character classes
+    // GH-6540: Accelerate greedy loops of small or negated empty character classes
     {
         const wstring pattern = L"[bd]*";
         const basic_regex<wchar_t, nonidempotent_translate_regex_traits<wchar_t>> collating_pos_class_bd_star{

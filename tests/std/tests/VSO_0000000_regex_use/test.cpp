@@ -3295,7 +3295,7 @@ void test_gh_6506() {
 }
 
 void test_gh_6540() {
-    // GH-6540: Accelerate greedy loops of small and negated empty character classes
+    // GH-6540: Accelerate greedy loops of small or negated empty character classes
     for (const auto options : {syntax_option_type{}, icase, regex_constants::collate}) {
         for (int i = CHAR_MIN; i <= CHAR_MAX; ++i) {
             const auto c = static_cast<char>(i);
