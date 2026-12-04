@@ -987,7 +987,17 @@ public:
     _NODISCARD constexpr bool is_exhaustive() const noexcept {
         if constexpr (is_always_exhaustive()) {
             return true;
+        } else if constexpr (extents_type::rank() == 1) {
+            return this->_Array[0] == 1 || this->_Exts.extent(0) <= 1;
         } else {
+            // Recognize row-major and column-major layouts before computing dynamic extent products.
+            if constexpr (extents_type::rank() == 2 && extents_type::rank_dynamic() != 0) {
+                if ((this->_Array[0] == 1 && this->_Array[1] == this->_Exts.extent(0))
+                    || (this->_Array[1] == 1 && this->_Array[0] == this->_Exts.extent(1))) {
+                    return true;
+                }
+            }
+
             const index_type _Prod = _Fwd_prod_of_extents<extents_type>::_Calculate(this->_Exts, extents_type::_Rank);
             return _Prod == 0 || _Prod == required_span_size();
         }

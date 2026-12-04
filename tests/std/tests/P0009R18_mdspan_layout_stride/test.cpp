@@ -482,6 +482,8 @@ constexpr void check_is_exhaustive() {
     check(dextents<int, 3>{2, 3, 1}, array{3, 1, 8}, true);
     check(extents<int, 1, dynamic_extent, 7>{6}, array{50, 7, 1}, true);
     check(dextents<int, 2>{1, 2}, array{5, 1}, true);
+    check(dextents<int, 2>{1, 3}, array{1, 2}, false);
+    check(dextents<int, 2>{1, 1}, array{7, 9}, true);
     check(extents<int, 6, 1>{}, array{1, 10}, true);
     check(dextents<int, 3>{2, 1, 2}, array{1, 5, 2}, true);
     check(dextents<int, 3>{2, 1, 2}, array{3, 3, 1}, false);
