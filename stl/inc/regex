@@ -4685,7 +4685,6 @@ bool _Matcher3<_Elem, _RxTraits, _It, _Alloc>::_Match_pat(_Node_base* _Nx) { // 
                                 _Cur = _STD _Find_next_ecmascript_line_terminator<_Elem>(_Cur, _Last);
                             } else if (_Rep_subtype == _Fl_rep_dot_posix) {
                                 _Cur = _STD _Find_unchecked(_Cur, _Last, _Elem{});
-
                             } else if (_Rep_subtype >= _Fl_rep_char_icase && _Rep_subtype <= _Fl_rep_char_default) {
                                 const _Elem _Val = *static_cast<const _Node_str<_Elem>*>(_Next)->_Data._Str();
                                 if (_Rep_subtype == _Fl_rep_char_icase) {
