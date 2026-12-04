@@ -87,6 +87,7 @@
 // P3503R3 Make Type-Erased Allocator Use In promise And packaged_task Consistent
 // P3612R1 Harmonize Proxy-Reference Operations
 //     (deprecation controlled by _HAS_CXX26)
+// P4037R1 Supporting signed char And unsigned char In <random>
 
 // _HAS_CXX17 controls:
 // N4190 Removing auto_ptr, random_shuffle(), And Old <functional> Stuff
