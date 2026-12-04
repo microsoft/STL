@@ -312,7 +312,7 @@ struct _Rx_translate_identity {
     // functor to perform identity translation of a character
     template <class _Elem>
     _NODISCARD _Elem&& operator()(_Elem&& _Ch) const noexcept {
-        return _STD forward<_Elem&&>(_Ch);
+        return _STD forward<_Elem>(_Ch);
     }
 };
 
