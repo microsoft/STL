@@ -6404,10 +6404,13 @@ void _Parser3<_FwdIt, _Elem, _RxTraits>::_Calculate_loop_simplicity(
                             const bool _Negated    = (_Node->_Flags & _Fl_negate) != 0;
 
                             _STL_INTERNAL_CHECK(!_Collate || (!_Negated && !_Has_ranges));
-                            _STL_INTERNAL_CHECK(sizeof(_Elem) > 1 || !_Is_complex);
 
-                            if (_Is_complex) {
-                                break;
+                            if constexpr (sizeof(_Elem) > 1) {
+                                if (_Is_complex) {
+                                    break;
+                                }
+                            } else {
+                                _STL_INTERNAL_CHECK(!_Is_complex);
                             }
 
                             _Node_flags _Rep_subtype{};
