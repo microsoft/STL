@@ -147,7 +147,7 @@ public:
         }
     }
 
-    void arrive_and_drop() noexcept /* strengthened */ {
+    void arrive_and_drop() noexcept /* terminates */ {
         const ptrdiff_t _Rem_count =
             _Val._Myval2._Total.fetch_sub(_Barrier_value_step, memory_order_relaxed) - _Barrier_value_step;
         _STL_VERIFY(_Rem_count >= 0, "Precondition: The expected count for the current barrier phase "
