@@ -6394,13 +6394,12 @@ void _Parser3<_FwdIt, _Elem, _RxTraits>::_Calculate_loop_simplicity(
                             const bool _Icase   = (_Flags & regex_constants::icase) != 0;
                             const bool _Collate = (_Flags & regex_constants::collate) != 0;
 
+                            constexpr auto _Complex_fl =
+                                _Fl_class_negated_w | _Fl_class_negated_s | _Fl_class_negated_d | _Fl_class_cl_all_bits;
+
                             const bool _Has_ranges = _Node->_Ranges != nullptr;
                             const bool _Is_complex = _Node->_Classes != typename _RxTraits::char_class_type{}
-                                                  || (_Node->_Flags
-                                                         & (_Fl_class_negated_w | _Fl_class_negated_s
-                                                             | _Fl_class_negated_d | _Fl_class_cl_all_bits))
-                                                         != 0
-                                                  || _Node->_Large || _Has_ranges;
+                                                  || (_Node->_Flags & _Complex_fl) != 0 || _Node->_Large || _Has_ranges;
                             const bool _Negated    = (_Node->_Flags & _Fl_negate) != 0;
 
                             _STL_INTERNAL_CHECK(!_Collate || (!_Negated && !_Has_ranges));
