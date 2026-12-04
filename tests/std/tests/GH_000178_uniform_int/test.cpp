@@ -69,8 +69,8 @@ template <class IntType>
 bool test_8bit_distribution() {
     mt19937 gen(1337);
 
-    constexpr IntType min_val = (numeric_limits<IntType>::min)();
-    constexpr IntType max_val = (numeric_limits<IntType>::max)();
+    constexpr IntType min_val = numeric_limits<IntType>::min();
+    constexpr IntType max_val = numeric_limits<IntType>::max();
 
     uniform_int_distribution<IntType> dist_full(min_val, max_val);
     assert(dist_full.a() == min_val);
