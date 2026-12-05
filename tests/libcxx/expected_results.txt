@@ -153,6 +153,10 @@ std/numerics/c.math/isunordered.pass.cpp:1 FAIL
 std/strings/basic.string/string.modifiers/string_append/size_char.pass.cpp FAIL
 std/strings/basic.string/string.modifiers/string_insert/iter_size_char.pass.cpp FAIL
 
+# LLVM-249272: [libc++][test] Revert <charconv> test coverage back to char and all signed and unsigned integer types
+std/utilities/charconv/charconv.from.chars/integral.pass.cpp FAIL
+std/utilities/charconv/charconv.from.chars/integral.roundtrip.pass.cpp FAIL
+
 # If any feature-test macro test is failing, this consolidated test will also fail.
 std/language.support/support.limits/support.limits.general/version.version.compile.pass.cpp FAIL
 
