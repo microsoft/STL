@@ -356,6 +356,14 @@ std/ranges/range.adaptors/range.concat/iterator/member_types.compile.pass.cpp FA
 std/ranges/range.adaptors/range.concat/iterator/subscript.pass.cpp FAIL
 std/ranges/range.adaptors/range.concat/size.pass.cpp FAIL
 
+# P2545R4 <rcu>: Read-Copy Update
+# Add 'std-at-least-c++26' to tests/utils/stl/test/tests.py when beginning work on C++26.
+std/language.support/support.limits/support.limits.general/rcu.version.compile.pass.cpp FAIL
+
+# P2546R5 <debugging>
+# Add 'std-at-least-c++26' to tests/utils/stl/test/tests.py when beginning work on C++26.
+std/language.support/support.limits/support.limits.general/debugging.version.compile.pass.cpp FAIL
+
 # P2591R5 Concatenating string And string_view
 # Add 'std-at-least-c++26' to tests/utils/stl/test/tests.py when beginning work on C++26.
 std/strings/basic.string/string.nonmembers/string_op+/string.string_view.pass.cpp FAIL
