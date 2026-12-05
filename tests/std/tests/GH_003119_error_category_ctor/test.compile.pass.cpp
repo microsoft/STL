@@ -52,5 +52,7 @@ void test_lwg_3053() {
     STATIC_ASSERT(!can_assign_category<Error, const meow_category&&>);
 }
 
-template void test_lwg_3053<error_code>();
-template void test_lwg_3053<error_condition>();
+void test_lwg_3053() { // COMPILE-ONLY
+    test_lwg_3053<error_code>();
+    test_lwg_3053<error_condition>();
+}
