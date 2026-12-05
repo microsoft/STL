@@ -1426,6 +1426,24 @@ std/language.support/support.limits/support.limits.general/format.version.compil
 std/utilities/expected/expected.expected/equality/equality.other_expected.pass.cpp:2 FAIL
 std/utilities/expected/expected.void/equality/equality.other_expected.pass.cpp:2 FAIL
 
+# Not analyzed.
+# Assertion failed: sequence not ordered
+std/algorithms/alg.sorting/alg.merge/pstl.inplace_merge_comp.pass.cpp FAIL
+std/algorithms/alg.sorting/alg.merge/pstl.inplace_merge.pass.cpp FAIL
+
+# Not analyzed.
+# Assertion failed: std::adjacent_find(m.begin(), m.end(), key_equal) == m.end()
+std/containers/container.adaptors/flat.set/flat.set.modifiers/emplace_throwing_element.pass.cpp FAIL
+
+# Not analyzed.
+# Assertion failed: os.bad()
+std/input.output/iostream.format/output.streams/ostream_sentry/destruct_sync_fails.pass.cpp FAIL
+
+# Not analyzed.
+# MSVC warning C4242: '=': conversion from '_Uint' to '_Ty', possible loss of data
+std/numerics/rand/rand.eng/rand.eng.sub/seed_result_type.pass.cpp:0 FAIL
+std/numerics/rand/rand.eng/rand.eng.sub/seed_result_type.pass.cpp:1 FAIL
+
 
 # *** MSVC-INTERNAL TEST HARNESS ISSUES (note: configuration :9 restricts these skips to be MSVC-internal) ***
 
