@@ -587,6 +587,44 @@ std/algorithms/alg.nonmodifying/alg.equal/ranges.equal.pass.cpp:1 FAIL
 std/utilities/smartptr/unique.ptr/unique.ptr.class/unique.ptr.modifiers/reset_self.pass.cpp:0 FAIL
 std/utilities/smartptr/unique.ptr/unique.ptr.class/unique.ptr.modifiers/reset_self.pass.cpp:1 FAIL
 
+# VSO-3114446 constexpr evaluation leads to access control confusion with friendship
+std/containers/sequences/vector.bool/max_size.pass.cpp:0 FAIL
+std/containers/sequences/vector.bool/max_size.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.capacity/max_size.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.capacity/max_size.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.capacity/reserve.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.capacity/reserve.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.capacity/resize_size_value.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.capacity/resize_size_value.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.capacity/resize_size.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.capacity/resize_size.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.capacity/shrink_to_fit.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.capacity/shrink_to_fit.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.cons/construct_default.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.cons/construct_default.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.cons/construct_iter_iter.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.cons/construct_iter_iter.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.cons/construct_size_value.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.cons/construct_size_value.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.modifiers/emplace_back.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.modifiers/emplace_back.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.modifiers/insert_iter_iter_iter.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.modifiers/insert_iter_iter_iter.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.modifiers/insert_iter_lvalue.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.modifiers/insert_iter_lvalue.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.modifiers/insert_iter_rvalue.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.modifiers/insert_iter_rvalue.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.modifiers/insert_iter_size_value.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.modifiers/insert_iter_size_value.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.modifiers/push_back_rvalue.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.modifiers/push_back_rvalue.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.modifiers/push_back.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.modifiers/push_back.pass.cpp:1 FAIL
+std/strings/basic.string/string.modifiers/string_append/pointer_size_size.pass.cpp:0 FAIL
+std/strings/basic.string/string.modifiers/string_append/pointer_size_size.pass.cpp:1 FAIL
+std/strings/basic.string/string.modifiers/string_assign/pointer_size_size.pass.cpp:0 FAIL
+std/strings/basic.string/string.modifiers/string_assign/pointer_size_size.pass.cpp:1 FAIL
+
 
 # *** CLANG COMPILER BUGS ***
 # LLVM-46207 Clang's tgmath.h interferes with the UCRT's tgmath.h
