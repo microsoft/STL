@@ -358,12 +358,16 @@ public:
     template <_Span_compatible_range<element_type> _Rng>
     constexpr explicit(_Extent != dynamic_extent) span(_Rng&& _Range)
         : _Mybase(_RANGES data(_Range), static_cast<size_type>(_RANGES size(_Range))) {
-#if _MSVC_STL_HARDENING_SPAN || _ITERATOR_DEBUG_LEVEL != 0
         if constexpr (_Extent != dynamic_extent) {
+            if constexpr (requires { typename bool_constant<static_cast<bool>(_RANGES size(_Range))>; }) {
+                static_assert(_RANGES size(_Range) == _Extent,
+                    "Cannot construct span with static extent from range r as std::ranges::size(r) != extent");
+            }
+#if _MSVC_STL_HARDENING_SPAN || _ITERATOR_DEBUG_LEVEL != 0
             _STL_VERIFY(_RANGES size(_Range) == _Extent,
                 "Cannot construct span with static extent from range r as std::ranges::size(r) != extent");
-        }
 #endif // _MSVC_STL_HARDENING_SPAN || _ITERATOR_DEBUG_LEVEL != 0
+        }
     }
 
     template <class _OtherTy, size_t _OtherExtent>
