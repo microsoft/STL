@@ -157,6 +157,9 @@ std/strings/basic.string/string.modifiers/string_insert/iter_size_char.pass.cpp 
 std/utilities/charconv/charconv.from.chars/integral.pass.cpp FAIL
 std/utilities/charconv/charconv.from.chars/integral.roundtrip.pass.cpp FAIL
 
+# LLVM-249548: [libc++][test] Add release() to smart pointer mockup for testing std::inout_ptr()
+std/utilities/smartptr/adapt/inout_ptr/inout_ptr.general.pass.cpp FAIL
+
 # If any feature-test macro test is failing, this consolidated test will also fail.
 std/language.support/support.limits/support.limits.general/version.version.compile.pass.cpp FAIL
 
