@@ -944,6 +944,12 @@ std/ranges/range.adaptors/range.stride.view/iterator/base.pass.cpp FAIL
 # Bogus ASSERT_NOT_NOEXCEPT rejects our strengthening
 std/input.output/syncstream/syncbuf/syncstream.syncbuf.assign/swap.pass.cpp FAIL
 
+# Bogus tests reject our _Signed128 and _Unsigned128:
+# static_assert(std::signed_integral<Iter::difference_type>);
+# static_assert(std::unsigned_integral<decltype(v.size())>);
+std/ranges/range.adaptors/range.cartesian.product.view/iterator/member_types.compile.pass.cpp FAIL
+std/ranges/range.adaptors/range.cartesian.product.view/size.pass.cpp FAIL
+
 
 # *** LIKELY STL BUGS ***
 # Not analyzed, likely STL bugs. Various assertions.
