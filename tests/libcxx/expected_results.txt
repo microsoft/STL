@@ -1454,7 +1454,8 @@ std/numerics/rand/rand.eng/rand.eng.sub/seed_result_type.pass.cpp:1 FAIL
 # Not analyzed.
 # This test enables `-fsanitize=unsigned-integer-overflow`,
 # triggering `_ITERATOR_DEBUG_LEVEL` mismatch with Clang's ubsan lib.
-std/utilities/charconv/charconv.from.chars/integral.pass.cpp:2 FAIL
+# This is SKIPPED because not all architectures are affected.
+std/utilities/charconv/charconv.from.chars/integral.pass.cpp:2 SKIPPED
 
 
 # *** MSVC-INTERNAL TEST HARNESS ISSUES (note: configuration :9 restricts these skips to be MSVC-internal) ***
