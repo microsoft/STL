@@ -7,8 +7,14 @@
 #include <exception>
 #include <locale>
 #include <sstream>
+#include <type_traits>
+#include <utility>
 
 using namespace std;
+
+// LWG-3353: locale's copy assignment operator should return locale&
+static_assert(is_same<decltype(declval<locale&>() = declval<const locale&>()), locale&>::value,
+    "locale::operator= should return locale&");
 
 // Because std::string crosses the DLL boundary via overridden virtual functions,
 // we can test custom facets only when:
