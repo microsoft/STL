@@ -362,11 +362,12 @@ public:
             if constexpr (requires { bool_constant<_RANGES size(_Range) == _Extent>::value; }) {
                 static_assert(_RANGES size(_Range) == _Extent,
                     "Cannot construct span with static extent from range r as std::ranges::size(r) != extent");
-            }
+            } else {
 #if _MSVC_STL_HARDENING_SPAN || _ITERATOR_DEBUG_LEVEL != 0
-            _STL_VERIFY(_RANGES size(_Range) == _Extent,
-                "Cannot construct span with static extent from range r as std::ranges::size(r) != extent");
+                _STL_VERIFY(_RANGES size(_Range) == _Extent,
+                    "Cannot construct span with static extent from range r as std::ranges::size(r) != extent");
 #endif // _MSVC_STL_HARDENING_SPAN || _ITERATOR_DEBUG_LEVEL != 0
+            }
         }
     }
 
