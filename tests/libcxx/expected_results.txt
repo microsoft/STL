@@ -160,6 +160,11 @@ std/utilities/charconv/charconv.from.chars/integral.roundtrip.pass.cpp FAIL
 # LLVM-249548: [libc++][test] Add release() to smart pointer mockup for testing std::inout_ptr()
 std/utilities/smartptr/adapt/inout_ptr/inout_ptr.general.pass.cpp FAIL
 
+# LLVM-249568: [libc++][test] Update msvc_stdlib_force_include.h, restoring fewer features removed by C++20
+std/strings/basic.string/string.cons/move_alloc.pass.cpp FAIL
+std/strings/basic.string/string.cons/substr_rvalue.pass.cpp FAIL
+std/strings/basic.string/string.modifiers/string_swap/swap.pass.cpp FAIL
+
 # If any feature-test macro test is failing, this consolidated test will also fail.
 std/language.support/support.limits/support.limits.general/version.version.compile.pass.cpp FAIL
 
