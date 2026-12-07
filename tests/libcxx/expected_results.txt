@@ -149,22 +149,6 @@ std/numerics/c.math/islessequal.pass.cpp:1 FAIL
 std/numerics/c.math/isunordered.pass.cpp:0 FAIL
 std/numerics/c.math/isunordered.pass.cpp:1 FAIL
 
-# LLVM-249264: [libc++][test] Include <stdexcept> for length_error
-std/strings/basic.string/string.modifiers/string_append/size_char.pass.cpp FAIL
-std/strings/basic.string/string.modifiers/string_insert/iter_size_char.pass.cpp FAIL
-
-# LLVM-249272: [libc++][test] Revert <charconv> test coverage back to char and all signed and unsigned integer types
-std/utilities/charconv/charconv.from.chars/integral.pass.cpp FAIL
-std/utilities/charconv/charconv.from.chars/integral.roundtrip.pass.cpp FAIL
-
-# LLVM-249548: [libc++][test] Add release() to smart pointer mockup for testing std::inout_ptr()
-std/utilities/smartptr/adapt/inout_ptr/inout_ptr.general.pass.cpp FAIL
-
-# LLVM-249568: [libc++][test] Update msvc_stdlib_force_include.h, restoring fewer features removed by C++20
-std/strings/basic.string/string.cons/move_alloc.pass.cpp FAIL
-std/strings/basic.string/string.cons/substr_rvalue.pass.cpp FAIL
-std/strings/basic.string/string.modifiers/string_swap/swap.pass.cpp FAIL
-
 # If any feature-test macro test is failing, this consolidated test will also fail.
 std/language.support/support.limits/support.limits.general/version.version.compile.pass.cpp FAIL
 
@@ -1466,6 +1450,11 @@ std/input.output/iostream.format/output.streams/ostream_sentry/destruct_sync_fai
 # MSVC warning C4242: '=': conversion from '_Uint' to '_Ty', possible loss of data
 std/numerics/rand/rand.eng/rand.eng.sub/seed_result_type.pass.cpp:0 FAIL
 std/numerics/rand/rand.eng/rand.eng.sub/seed_result_type.pass.cpp:1 FAIL
+
+# Not analyzed.
+# This test enables `-fsanitize=unsigned-integer-overflow`,
+# triggering `_ITERATOR_DEBUG_LEVEL` mismatch with Clang's ubsan lib.
+std/utilities/charconv/charconv.from.chars/integral.pass.cpp:2 FAIL
 
 
 # *** MSVC-INTERNAL TEST HARNESS ISSUES (note: configuration :9 restricts these skips to be MSVC-internal) ***
