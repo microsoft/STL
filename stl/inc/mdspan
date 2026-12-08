@@ -320,12 +320,9 @@ public:
         const _ExtentsT&) noexcept; // NB: used by 'layout_stride::mapping<E>::is_exhaustive'
 };
 
-template <class>
-constexpr size_t _Repeat_dynamic_extent = dynamic_extent;
-
 template <class... _Integrals>
     requires conjunction_v<is_convertible<_Integrals, size_t>...>
-explicit extents(_Integrals...) -> extents<size_t, _Repeat_dynamic_extent<_Integrals>...>;
+explicit extents(_Integrals...) -> extents<size_t, _Maybe_static_ext<_Integrals>...>;
 
 template <class _IndexType, class _Indices>
 struct _Dextents_impl;
@@ -1169,7 +1166,7 @@ struct _Mdspan_mapping_holder {
     template <class _OtherMapping>
     constexpr explicit _Mdspan_mapping_holder(const _OtherMapping& _Map_) : _Map(_Map_) {}
 
-    _MSVC_NO_UNIQUE_ADDRESS _Mapping _Map = _Mapping();
+    [[msvc::no_unique_address]] _Mapping _Map = _Mapping();
 };
 
 template <class _Extents, _Elidable_layout_mapping<_Extents> _LayoutPolicy>
@@ -1205,7 +1202,7 @@ struct _Mdspan_accessor_holder {
     template <class _OtherAccessorPolicy>
     constexpr explicit _Mdspan_accessor_holder(const _OtherAccessorPolicy& _Acc_) : _Acc(_Acc_) {}
 
-    _MSVC_NO_UNIQUE_ADDRESS _AccessorPolicy _Acc = _AccessorPolicy();
+    [[msvc::no_unique_address]] _AccessorPolicy _Acc = _AccessorPolicy();
 };
 
 template <_Elidable_accessor_policy _AccessorPolicy>
@@ -1523,9 +1520,9 @@ private:
         return _Accessor._Acc.access(_Ptr, static_cast<size_t>(_Mapping._Map(_Indices...)));
     }
 
-    _MSVC_NO_UNIQUE_ADDRESS _Mdspan_mapping_holder<extents_type, layout_type> _Mapping;
-    _MSVC_NO_UNIQUE_ADDRESS _Mdspan_accessor_holder<accessor_type> _Accessor;
-    _MSVC_NO_UNIQUE_ADDRESS data_handle_type _Ptr = data_handle_type();
+    [[msvc::no_unique_address]] _Mdspan_mapping_holder<extents_type, layout_type> _Mapping;
+    [[msvc::no_unique_address]] _Mdspan_accessor_holder<accessor_type> _Accessor;
+    [[msvc::no_unique_address]] data_handle_type _Ptr = data_handle_type();
 };
 
 template <class _CArray>
@@ -1538,7 +1535,8 @@ mdspan(_Pointer&&) -> mdspan<remove_pointer_t<remove_reference_t<_Pointer>>, ext
 
 template <class _ElementType, class... _Integrals>
     requires conjunction_v<is_convertible<_Integrals, size_t>...> && (sizeof...(_Integrals) > 0)
-explicit mdspan(_ElementType*, _Integrals...) -> mdspan<_ElementType, dextents<size_t, sizeof...(_Integrals)>>;
+explicit mdspan(_ElementType*, _Integrals...)
+    -> mdspan<_ElementType, extents<size_t, _Maybe_static_ext<_Integrals>...>>;
 
 template <class _ElementType, class _OtherIndexType, size_t _Nx>
 mdspan(_ElementType*, span<_OtherIndexType, _Nx>) -> mdspan<_ElementType, dextents<size_t, _Nx>>;
