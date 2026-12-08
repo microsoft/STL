@@ -1328,6 +1328,95 @@ constexpr bool test_cross() {
     return true;
 }
 
+#if _HAS_CXX20
+// LWG-4546 "Integer-class type should be structural type"
+namespace test_structrual_types {
+    template <auto... Vals>
+    struct constant_arguments {};
+
+    template <class Fn, auto... Vals>
+    void constants_for_each(Fn f, constant_arguments<Vals...>) { // COMPILE-ONLY
+        (((void) f.template operator()<Vals>()), ...);
+    }
+
+    void test_signed128() { // COMPILE-ONLY
+        constexpr auto signed128_min = std::numeric_limits<_Signed128>::min();
+        constexpr auto signed128_max = std::numeric_limits<_Signed128>::max();
+        using signed128_value_list   = constant_arguments<signed128_min,
+            signed128_min + std::numeric_limits<std::int8_t>::max(),
+            signed128_min + std::numeric_limits<std::uint8_t>::max(),
+            signed128_min + std::numeric_limits<std::int16_t>::max(),
+            signed128_min + std::numeric_limits<std::uint16_t>::max(),
+            signed128_min + std::numeric_limits<std::int32_t>::max(),
+            signed128_min + std::numeric_limits<std::uint32_t>::max(),
+            signed128_min + std::numeric_limits<std::int64_t>::max(),
+            signed128_min + std::numeric_limits<std::uint64_t>::max(),
+            _Signed128{std::numeric_limits<std::uint64_t>::min()}, _Signed128{std::numeric_limits<std::int64_t>::min()},
+            _Signed128{std::numeric_limits<std::uint32_t>::min()}, _Signed128{std::numeric_limits<std::int32_t>::min()},
+            _Signed128{std::numeric_limits<std::uint16_t>::min()}, _Signed128{std::numeric_limits<std::int16_t>::min()},
+            _Signed128{std::numeric_limits<std::uint8_t>::min()}, _Signed128{std::numeric_limits<std::int8_t>::min()},
+            _Signed128{0}, //
+            _Signed128{std::numeric_limits<std::int8_t>::max()}, _Signed128{std::numeric_limits<std::uint8_t>::max()},
+            _Signed128{std::numeric_limits<std::int16_t>::max()}, _Signed128{std::numeric_limits<std::uint16_t>::max()},
+            _Signed128{std::numeric_limits<std::int32_t>::max()}, _Signed128{std::numeric_limits<std::uint32_t>::max()},
+            _Signed128{std::numeric_limits<std::int64_t>::max()}, _Signed128{std::numeric_limits<std::uint64_t>::max()},
+            signed128_max - std::numeric_limits<std::uint64_t>::max(),
+            signed128_max - std::numeric_limits<std::int64_t>::max(),
+            signed128_max - std::numeric_limits<std::uint32_t>::max(),
+            signed128_max - std::numeric_limits<std::int32_t>::max(),
+            signed128_max - std::numeric_limits<std::uint16_t>::max(),
+            signed128_max - std::numeric_limits<std::int16_t>::max(),
+            signed128_max - std::numeric_limits<std::uint8_t>::max(),
+            signed128_max - std::numeric_limits<std::int8_t>::max(), //
+            signed128_max>;
+        constants_for_each(
+            []<_Signed128 M>() {
+                constants_for_each(
+                    []<_Signed128 N>() {
+                        using MappedM = std::integral_constant<_Signed128, M>;
+                        using MappedN = std::integral_constant<_Signed128, N>;
+                        static_assert(std::same_as<MappedM, MappedN> == (M == N));
+                    },
+                    signed128_value_list{});
+            },
+            signed128_value_list{});
+    }
+
+    void test_unsigned128() { // COMPILE-ONLY
+        constexpr auto unsigned128_max = std::numeric_limits<_Unsigned128>::max();
+        using unsigned128_value_list   = constant_arguments<_Unsigned128{0}, //
+            _Unsigned128{std::numeric_limits<std::int8_t>::max()},
+            _Unsigned128{std::numeric_limits<std::uint8_t>::max()},
+            _Unsigned128{std::numeric_limits<std::int16_t>::max()},
+            _Unsigned128{std::numeric_limits<std::uint16_t>::max()},
+            _Unsigned128{std::numeric_limits<std::int32_t>::max()},
+            _Unsigned128{std::numeric_limits<std::uint32_t>::max()},
+            _Unsigned128{std::numeric_limits<std::int64_t>::max()},
+            _Unsigned128{std::numeric_limits<std::uint64_t>::max()},
+            unsigned128_max - _Unsigned128{std::numeric_limits<std::uint64_t>::max()},
+            unsigned128_max - _Unsigned128{std::numeric_limits<std::int64_t>::max()},
+            unsigned128_max - _Unsigned128{std::numeric_limits<std::uint32_t>::max()},
+            unsigned128_max - _Unsigned128{std::numeric_limits<std::int32_t>::max()},
+            unsigned128_max - _Unsigned128{std::numeric_limits<std::uint16_t>::max()},
+            unsigned128_max - _Unsigned128{std::numeric_limits<std::int16_t>::max()},
+            unsigned128_max - _Unsigned128{std::numeric_limits<std::uint8_t>::max()},
+            unsigned128_max - _Unsigned128{std::numeric_limits<std::int8_t>::max()}, //
+            unsigned128_max>;
+        constants_for_each(
+            []<_Unsigned128 M>() {
+                constants_for_each(
+                    []<_Unsigned128 N>() {
+                        using MappedM = std::integral_constant<_Unsigned128, M>;
+                        using MappedN = std::integral_constant<_Unsigned128, N>;
+                        static_assert(std::same_as<MappedM, MappedN> == (M == N));
+                    },
+                    unsigned128_value_list{});
+            },
+            unsigned128_value_list{});
+    }
+} // namespace test_structrual_types
+#endif // _HAS_CXX20
+
 int main() {
     test_unsigned();
     STATIC_ASSERT(test_unsigned());
