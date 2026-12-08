@@ -226,7 +226,6 @@ std/atomics/atomics.types.operations/atomics.types.operations.req/atomic_fetch_m
 # GH-6412 Implement P0533R9 (C++23 constexpr <cmath>) for Clang and EDG
 std/language.support/support.limits/support.limits.general/cmath.version.compile.pass.cpp:2 FAIL
 std/language.support/support.limits/support.limits.general/cstdlib.version.compile.pass.cpp:2 FAIL
-std/numerics/c.math/fpclassify.pass.cpp:2 FAIL
 
 # P0543R3 Saturation Arithmetic
 # Add 'std-at-least-c++26' to tests/utils/stl/test/tests.py when beginning work on C++26.
@@ -737,11 +736,6 @@ std/localization/locale.categories/category.time/locale.time.put/locale.time.put
 
 # GH-6135 <xloctime>: time_put_byname doesn't encode the output in UTF-8 even if the locale name contains ".UTF-8"
 std/localization/locale.categories/category.time/locale.time.put.byname/put1.pass.cpp FAIL
-
-# GH-6445 <cmath>: constexpr fpclassify() rejects signaling NaNs on x86
-# SKIPPED because this is x86-specific.
-std/numerics/c.math/fpclassify.pass.cpp:0 SKIPPED
-std/numerics/c.math/fpclassify.pass.cpp:1 SKIPPED
 
 
 # *** CRT BUGS ***
