@@ -19,6 +19,7 @@
 #include <map>
 #include <numeric>
 #include <random>
+#include <regex>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
@@ -70,6 +71,7 @@ static_assert(false, "If TEST_PART is defined, it must be within [1, 6].");
 #define PART_TEST_VARIOUS_CONTAINERS 6
 #define PART_TEST_BITSET             6
 #define PART_TEST_STRING             6
+#define PART_TEST_REGEX              6
 
 #pragma warning(disable : 4984) // 'if constexpr' is a C++17 language extension
 #ifdef __clang__
@@ -2665,6 +2667,79 @@ void test_string(mt19937_64& gen) {
     test_gh_6342_find_first_of();
 }
 
+template <bool Negated, class Elem, class FwdIt, class UnaryOp>
+FwdIt last_known_good_first_char_not_in_char_class(FwdIt first, FwdIt last, UnaryOp translator, const _Bitmap* small) {
+    const auto pred = [small](const Elem& ch, const unsigned char uchar) {
+        if constexpr (sizeof(Elem) == 1) {
+            (void) ch;
+            return small->_Find(uchar);
+        } else {
+            return static_cast<Elem>(uchar) == ch && small->_Find(uchar);
+        }
+    };
+
+    for (; first != last; ++first) {
+        const Elem ch    = translator(*first);
+        const auto uchar = static_cast<unsigned char>(ch);
+        if (pred(ch, uchar) == Negated) {
+            break;
+        }
+    }
+
+    return first;
+}
+
+template <bool Negated, class T>
+void test_case_first_char_not_in_char_class(const basic_string<T>& input_haystack, const _Bitmap& bm) {
+    const auto actual = _Find_first_char_not_in_char_class<Negated, T>(
+        input_haystack.begin(), input_haystack.end(), _Rx_translate_identity{}, &bm);
+    const auto expected = last_known_good_first_char_not_in_char_class<Negated, T>(
+        input_haystack.begin(), input_haystack.end(), _Rx_translate_identity{}, &bm);
+    assert(actual == expected);
+}
+
+template <class T, class D>
+void test_basic_regex_dis(mt19937_64& gen, D& dis_hay, D& dis_needle) {
+    basic_string<T> input_haystack;
+    input_haystack.reserve(haystackDataCount);
+
+    for (;;) {
+        _Bitmap bm{};
+
+        test_case_first_char_not_in_char_class<true, T>(input_haystack, bm);
+        test_case_first_char_not_in_char_class<false, T>(input_haystack, bm);
+
+        for (size_t attempts = 0; attempts < needleDataCount; ++attempts) {
+            bm._Mark(static_cast<unsigned char>(dis_needle(gen)));
+            test_case_first_char_not_in_char_class<true, T>(input_haystack, bm);
+            test_case_first_char_not_in_char_class<false, T>(input_haystack, bm);
+        }
+
+        if (input_haystack.size() == haystackDataCount) {
+            break;
+        }
+
+        input_haystack.push_back(static_cast<T>(dis_hay(gen)));
+    }
+}
+
+template <class T>
+void test_basic_regex(mt19937_64& gen) {
+    using dis_int_type = conditional_t<is_signed_v<T>, int32_t, uint32_t>;
+
+    uniform_int_distribution<dis_int_type> dis_in_small_class('\0', 0xFF);
+    test_basic_regex_dis<T>(gen, dis_in_small_class, dis_in_small_class);
+    if constexpr (sizeof(T) >= 2) {
+        uniform_int_distribution<dis_int_type> dis_out_of_small_class('\0', 0x1FF);
+        test_basic_regex_dis<T>(gen, dis_out_of_small_class, dis_in_small_class);
+    }
+}
+
+void test_regex(mt19937_64& gen) {
+    test_basic_regex<char>(gen);
+    test_basic_regex<wchar_t>(gen);
+}
+
 void test_various_containers() {
     test_one_container<vector<int>>(); // contiguous, vectorizable
     test_one_container<deque<int>>(); // random-access, not vectorizable
@@ -2775,6 +2850,15 @@ int main() {
             elapsed_time[make_pair(1020, "test_string")] += finish_time - start_time;
         }
 #endif // ^^^ !defined(TEST_PART) || TEST_PART == PART_TEST_STRING ^^^
+
+#if !defined(TEST_PART) || TEST_PART == PART_TEST_REGEX
+        {
+            const auto start_time = steady_clock::now();
+            test_regex(gen);
+            const auto finish_time = steady_clock::now();
+            elapsed_time[make_pair(1020, "test_regex")] += finish_time - start_time;
+        }
+#endif // ^^^ !defined(TEST_PART) || TEST_PART == PART_TEST_REGEX ^^^
 #endif // ^^^ normal test coverage ^^^
     });
 
