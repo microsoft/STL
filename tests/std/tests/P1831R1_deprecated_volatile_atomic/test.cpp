@@ -23,7 +23,6 @@ void test_volatile_inc_dec() {
     (void) --ap;
 }
 
-#if _HAS_CXX20
 void test_volatile_wait_notify() {
     volatile atomic<int> ai{0};
     ai.notify_one();
@@ -37,11 +36,8 @@ void test_volatile_wait_notify() {
     int other = 0;
     ap.wait(&other);
 }
-#endif // _HAS_CXX20
 
 int main() {
     test_volatile_inc_dec();
-#if _HAS_CXX20
     test_volatile_wait_notify();
-#endif
 }
