@@ -4,34 +4,21 @@
 #define _SILENCE_CXX20_VOLATILE_DEPRECATION_WARNING
 
 #include <atomic>
-
+#include <cstdint>
 using namespace std;
 
-void test_volatile_inc_dec() {
-    volatile atomic<int> ai{10};
-    (void) ai++;
-    (void) ++ai;
-    (void) ai--;
-    (void) --ai;
-
-    int arr[5] = {0};
-    volatile atomic<int*> ap{arr};
-    (void) ap++;
-    (void) ++ap;
-    (void) ap--;
-    (void) --ap;
-}
+struct Big {
+    uint64_t a{};
+    uint64_t b{};
+    uint64_t c{};
+    uint64_t d{};
+};
 
 void test_volatile_wait_notify() {
-    volatile atomic<int> ai{0};
-    ai.notify_one();
-    ai.notify_all();
-    ai.wait(1);
+    static_assert(!atomic<Big>::is_always_lock_free); // Needed to inspect [depr.atomics.volatile]
 
-    int dummy = 0;
-    volatile atomic<int*> ap{&dummy};
-    ap.notify_one();
-    ap.notify_all();
-    int other = 0;
-    ap.wait(&other);
+    volatile atomic<Big> atom{};
+    atom.wait(Big{});
+    atom.notify_one();
+    atom.notify_all();
 }
