@@ -303,7 +303,10 @@ std/utilities/memory/util.smartptr/util.smartptr.weak/util.smartptr.ownerhash/ow
 std/utilities/memory/util.smartptr/util.smartptr.weak/util.smartptr.weak.obs/owner_equal_shared_ptr.pass.cpp FAIL
 std/utilities/memory/util.smartptr/util.smartptr.weak/util.smartptr.weak.obs/owner_equal_weak_ptr.pass.cpp FAIL
 std/utilities/memory/util.smartptr/util.smartptr.weak/util.smartptr.weak.obs/owner_hash.pass.cpp FAIL
-std/utilities/memory/util.smartptr/util.smartptr.weak/util.smartptr.weak.obs/owner_hash.pass.cpp FAIL
+
+# P2248R8 Enabling List-Initialization For Algorithms
+# Add 'std-at-least-c++26' to tests/utils/stl/test/tests.py when beginning work on C++26.
+std/iterators/iterator.requirements/indirectcallable/projected/projected_value_t.compile.pass.cpp FAIL
 
 # P2389R2 dims
 # Add 'std-at-least-c++26' to tests/utils/stl/test/tests.py when beginning work on C++26.
@@ -358,10 +361,25 @@ std/ranges/range.adaptors/range.concat/size.pass.cpp FAIL
 # P2545R4 <rcu>: Read-Copy Update
 # Add 'std-at-least-c++26' to tests/utils/stl/test/tests.py when beginning work on C++26.
 std/language.support/support.limits/support.limits.general/rcu.version.compile.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.base/ctor.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.base/incomplete.compile.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.base/retire_stress.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.base/retire.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.domain/ctor.compile.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.domain/lock_unlock.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.domain/rcu_barrier_stress.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.domain/rcu_barrier.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.domain/rcu_default_domain.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.domain/rcu_retire_stress.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.domain/rcu_retire.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.domain/rcu_synchronize_stress.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.domain/rcu_synchronize.pass.cpp FAIL
 
 # P2546R5 <debugging>
 # Add 'std-at-least-c++26' to tests/utils/stl/test/tests.py when beginning work on C++26.
 std/language.support/support.limits/support.limits.general/debugging.version.compile.pass.cpp FAIL
+std/utilities/debugging/is_debugger_present.is_replaceable.pass.cpp FAIL
+std/utilities/debugging/is_debugger_present.pass.cpp FAIL
 
 # P2591R5 Concatenating string And string_view
 # Add 'std-at-least-c++26' to tests/utils/stl/test/tests.py when beginning work on C++26.
@@ -504,6 +522,10 @@ std/numerics/bit/bitops.shift/shr.pass.cpp FAIL
 # Add 'std-at-least-c++29' to tests/utils/stl/test/tests.py when beginning work on C++29.
 std/utilities/expected/expected.expected/observers/has_error.pass.cpp FAIL
 std/utilities/expected/expected.void/observers/has_error.pass.cpp FAIL
+
+# P4189R0 optional::get_ptr()
+# Add 'std-at-least-c++29' to tests/utils/stl/test/tests.py when beginning work on C++29.
+std/utilities/optional/optional.object/optional.object.observe/get_ptr.pass.cpp FAIL
 
 
 # *** MISSING COMPILER FEATURES ***
