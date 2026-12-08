@@ -4372,12 +4372,21 @@ _NODISCARD _InIt _Find_not_unchecked(_InIt _First, const _InIt _Last, const _Ty&
     }
 }
 
-template <bool _Negated, class _Elem, class _FwdIt, class _UnaryOp, class _BiPred>
-_FwdIt _Find_first_char_not_in_char_class(_FwdIt _First, _FwdIt _Last, _UnaryOp _Translator, _BiPred _Pr) {
+template <bool _Negated, class _Elem, class _FwdIt, class _UnaryOp>
+_FwdIt _Find_first_char_not_in_char_class(_FwdIt _First, _FwdIt _Last, _UnaryOp _Translator, _Bitmap* _Small) {
+    const auto _Pred = [_Small](const _Elem& _Ch, const unsigned char _Uchar) {
+        if constexpr (sizeof(_Elem) == 1) {
+            (void) _Ch;
+            return _Small->_Find(_Uchar);
+        } else {
+            return static_cast<_Elem>(_Uchar) == _Ch && _Small->_Find(_Uchar);
+        }
+    };
+
     for (; _First != _Last; ++_First) {
         const _Elem _Ch   = _Translator(*_First);
         const auto _Uchar = static_cast<unsigned char>(_Ch);
-        if (_Pr(_Ch, _Uchar) == _Negated) {
+        if (_Pred(_Ch, _Uchar) == _Negated) {
             break;
         }
     }
@@ -4708,40 +4717,32 @@ bool _Matcher3<_Elem, _RxTraits, _It, _Alloc>::_Match_pat(_Node_base* _Nx) { // 
                                 if (_Rep_subtype == _Fl_rep_class_empty_neg) {
                                     _Cur = _Last;
                                 } else {
-                                    const auto _Pred = [_Small = _Nclass->_Small](
-                                                           const _Elem& _Ch, const unsigned char _Uchar) {
-                                        if constexpr (sizeof(_Elem) == 1) {
-                                            return _Small->_Find(_Uchar);
-                                        } else {
-                                            return static_cast<_Elem>(_Uchar) == _Ch && _Small->_Find(_Uchar);
-                                        }
-                                    };
                                     if (_Rep_subtype == _Fl_rep_class_small_pos_icase) {
                                         _Cur = _STD _Find_first_char_not_in_char_class<false, _Elem>(
-                                            _Cur, _Last, _Rx_translate_icase<_RxTraits>{_Traits}, _Pred);
+                                            _Cur, _Last, _Rx_translate_icase<_RxTraits>{_Traits}, _Nclass->_Small);
                                     } else if (_Rep_subtype == _Fl_rep_class_small_neg_icase) {
                                         _Cur = _STD _Find_first_char_not_in_char_class<true, _Elem>(
-                                            _Cur, _Last, _Rx_translate_icase<_RxTraits>{_Traits}, _Pred);
+                                            _Cur, _Last, _Rx_translate_icase<_RxTraits>{_Traits}, _Nclass->_Small);
                                     } else if constexpr (_Is_implementation_handled_regex_traits<_RxTraits>) {
                                         if (_Rep_subtype == _Fl_rep_class_small_pos_coll
                                             || _Rep_subtype == _Fl_rep_class_small_pos_def) {
                                             _Cur = _STD _Find_first_char_not_in_char_class<false, _Elem>(
-                                                _Cur, _Last, _Rx_translate_identity{}, _Pred);
+                                                _Cur, _Last, _Rx_translate_identity{}, _Nclass->_Small);
                                         } else {
                                             _STL_INTERNAL_CHECK(_Rep_subtype == _Fl_rep_class_small_neg_def);
                                             _Cur = _STD _Find_first_char_not_in_char_class<true, _Elem>(
-                                                _Cur, _Last, _Rx_translate_identity{}, _Pred);
+                                                _Cur, _Last, _Rx_translate_identity{}, _Nclass->_Small);
                                         }
                                     } else if (_Rep_subtype == _Fl_rep_class_small_pos_def) {
                                         _Cur = _STD _Find_first_char_not_in_char_class<false, _Elem>(
-                                            _Cur, _Last, _Rx_translate_identity{}, _Pred);
+                                            _Cur, _Last, _Rx_translate_identity{}, _Nclass->_Small);
                                     } else if (_Rep_subtype == _Fl_rep_class_small_neg_def) {
                                         _Cur = _STD _Find_first_char_not_in_char_class<true, _Elem>(
-                                            _Cur, _Last, _Rx_translate_identity{}, _Pred);
+                                            _Cur, _Last, _Rx_translate_identity{}, _Nclass->_Small);
                                     } else {
                                         _STL_INTERNAL_CHECK(_Rep_subtype == _Fl_rep_class_small_pos_coll);
                                         _Cur = _STD _Find_first_char_not_in_char_class<false, _Elem>(
-                                            _Cur, _Last, _Rx_translate_collate<_RxTraits>{_Traits}, _Pred);
+                                            _Cur, _Last, _Rx_translate_collate<_RxTraits>{_Traits}, _Nclass->_Small);
                                     }
                                 }
                             }
