@@ -1700,12 +1700,12 @@ public:
         using _Raw_t     = typename unique_ptr<_Ux, _Dx>::element_type*;
         using _Deleter_t = conditional_t<is_reference_v<_Dx>, decltype(_STD ref(_Other.get_deleter())), _Dx>;
 
-        _Fancy_t _Fancy = _Other.get();
+        const _Fancy_t _Fancy = _Other.get();
 
         if (_Fancy) {
+            const _Raw_t _Raw = _Fancy_t(_Fancy);
             const auto _Rx =
                 new _Ref_count_resource<_Fancy_t, _Deleter_t>(_Fancy, _STD forward<_Dx>(_Other.get_deleter()));
-            const _Raw_t _Raw = _STD move(_Fancy);
             _Set_ptr_rep_and_enable_shared(_Raw, _Rx);
             _Other.release();
         }

@@ -227,6 +227,83 @@ namespace unique_ptr_ {
         fancy_deleter& operator=(const fancy_deleter&) = delete;
     };
 
+    struct thrown_on_conversion_to_raw_pointer {};
+
+    template <class T>
+    class throwing_converting_fancy_pointer {
+    public:
+        throwing_converting_fancy_pointer() = default;
+        throwing_converting_fancy_pointer(nullptr_t) {}
+        explicit throwing_converting_fancy_pointer(secret_tag, T* ptr) : ptr_{ptr} {}
+        throwing_converting_fancy_pointer(initializer_list<throwing_converting_fancy_pointer>) = delete;
+
+        throwing_converting_fancy_pointer& operator=(nullptr_t) {
+            ptr_ = nullptr;
+            return *this;
+        }
+
+        friend bool operator==(
+            const throwing_converting_fancy_pointer& left, const throwing_converting_fancy_pointer& right) {
+            return left.ptr_ == right.ptr_;
+        }
+
+        friend bool operator!=(
+            const throwing_converting_fancy_pointer& left, const throwing_converting_fancy_pointer& right) {
+            return left.ptr_ != right.ptr_;
+        }
+
+        friend bool operator==(const throwing_converting_fancy_pointer& left, nullptr_t) {
+            return left.ptr_ == nullptr;
+        }
+
+        friend bool operator!=(const throwing_converting_fancy_pointer& left, nullptr_t) {
+            return left.ptr_ != nullptr;
+        }
+
+        friend bool operator==(nullptr_t, const throwing_converting_fancy_pointer& right) {
+            return nullptr == right.ptr_;
+        }
+
+        friend bool operator!=(nullptr_t, const throwing_converting_fancy_pointer& right) {
+            return nullptr != right.ptr_;
+        }
+
+        explicit operator bool() const {
+            return ptr_ != nullptr;
+        }
+
+        // N5054 [util.smartptr.shared.const]/28 and /29 only effectively require implicit conversion from
+        // cv-unqualified fancy_pointer rvalue to T*.
+        // If an exception is thrown, the constructor has no effect.
+        operator T*() && {
+            throw thrown_on_conversion_to_raw_pointer{};
+        }
+
+        T* get_raw() const {
+            return ptr_;
+        }
+
+    private:
+        T* ptr_{nullptr};
+    };
+
+    template <class T>
+    struct move_checking_deleter {
+        using pointer = throwing_converting_fancy_pointer<T>;
+
+        move_checking_deleter() = default;
+        move_checking_deleter(move_checking_deleter&& other) noexcept {
+            other.moved_ = true;
+        }
+
+        move_checking_deleter(const move_checking_deleter&)            = delete;
+        move_checking_deleter& operator=(const move_checking_deleter&) = delete;
+
+        void operator()(pointer) const noexcept {}
+
+        bool moved_{false};
+    };
+
     template <class>
     struct Counted {
         static int count;
@@ -265,6 +342,29 @@ namespace unique_ptr_ {
             assert(sp.get() == &i);
         }
         assert(i == 13);
+    }
+
+    void test_fancy_with_throwing_on_converting_to_raw() {
+        {
+            unique_ptr<int, move_checking_deleter<int>> up{};
+            shared_ptr<int> sp{move(up)};
+            assert(sp.get() == nullptr);
+            assert(up.get() == nullptr);
+            assert(!up.get_deleter().moved_);
+        }
+        {
+            int i = 42;
+            unique_ptr<int, move_checking_deleter<int>> up{throwing_converting_fancy_pointer<int>{secret_tag{}, &i}};
+            try {
+                shared_ptr<int> sp{move(up)};
+                assert(false);
+            } catch (const thrown_on_conversion_to_raw_pointer&) {
+                assert(up.get().get_raw() == &i);
+                assert(!up.get_deleter().moved_);
+            } catch (...) {
+                assert(false);
+            }
+        }
     }
 
     void test_ref_deleter() {
@@ -311,6 +411,7 @@ namespace unique_ptr_ {
 
     void test() {
         test_fancy();
+        test_fancy_with_throwing_on_converting_to_raw();
         test_ref_deleter();
         test_exception();
         test_lwg_2415();
