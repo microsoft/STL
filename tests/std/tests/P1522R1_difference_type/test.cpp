@@ -1330,7 +1330,7 @@ constexpr bool test_cross() {
 
 #if _HAS_CXX20
 // LWG-4546 "Integer-class type should be structural type"
-namespace test_structrual_types {
+namespace test_structural_types {
     template <auto... Vals>
     struct constant_arguments {};
 
@@ -1414,7 +1414,7 @@ namespace test_structrual_types {
             },
             unsigned128_value_list{});
     }
-} // namespace test_structrual_types
+} // namespace test_structural_types
 #endif // _HAS_CXX20
 
 int main() {
