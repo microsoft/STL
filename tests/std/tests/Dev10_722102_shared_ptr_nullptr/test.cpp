@@ -196,7 +196,13 @@ namespace unique_ptr_ {
             return nullptr != right.ptr_;
         }
 
-        operator T*() const {
+        explicit operator bool() const {
+            return ptr_ != nullptr;
+        }
+
+        // N5054 [util.smartptr.shared.const]/28 and /29 only effectively require implicit conversion from
+        // cv-unqualified fancy_pointer rvalue to T*.
+        operator T*() && {
             return ptr_;
         }
     };
