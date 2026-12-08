@@ -62,7 +62,45 @@ _STD size_t __stdcall __std_regex_transform_primary_wchar_t(
 } // extern "C"
 #endif // ^^^ defined(_CPPRTTI) && !defined(_M_CEE_PURE) ^^^
 
+#if _VECTORIZED_FIND_FIRST_OF_BITMAP_BITS
+extern "C" {
+const void* __stdcall __std_find_first_of_bitmap_bits_1(
+    const void* _First, const void* _Last, const unsigned char* _Bitmap_bits) noexcept;
+const void* __stdcall __std_find_first_of_bitmap_bits_2(
+    const void* _First, const void* _Last, const unsigned char* _Bitmap_bits) noexcept;
+const void* __stdcall __std_find_first_not_of_bitmap_bits_1(
+    const void* _First, const void* _Last, const unsigned char* _Bitmap_bits) noexcept;
+const void* __stdcall __std_find_first_not_of_bitmap_bits_2(
+    const void* _First, const void* _Last, const unsigned char* _Bitmap_bits) noexcept;
+} // extern "C"
+#endif // ^^^ _VECTORIZED_FIND_FIRST_OF_BITMAP_BITS ^^^
+
 _STD_BEGIN
+
+#if _VECTORIZED_FIND_FIRST_OF_BITMAP_BITS
+template <bool _Negated, class _Ty>
+_Ty* _Find_find_first_not_of_bitmap_bits(_Ty* const _First, _Ty* const _Last, const unsigned char* _Bitmap_bits) noexcept {
+    if constexpr (sizeof(_Ty) == 1) {
+        if constexpr (_Negated) {
+            return const_cast<_Ty*>(
+                static_cast<const _Ty*>(::__std_find_first_of_bitmap_bits_1(_First, _Last, _Bitmap_bits)));
+        } else {
+            return const_cast<_Ty*>(
+                static_cast<const _Ty*>(::__std_find_first_not_of_bitmap_bits_1(_First, _Last, _Bitmap_bits)));
+        }
+    } else if constexpr (sizeof(_Ty) == 2) {
+        if constexpr (_Negated) {
+            return const_cast<_Ty*>(
+                static_cast<const _Ty*>(::__std_find_first_of_bitmap_bits_2(_First, _Last, _Bitmap_bits)));
+        } else {
+            return const_cast<_Ty*>(
+                static_cast<const _Ty*>(::__std_find_first_not_of_bitmap_bits_2(_First, _Last, _Bitmap_bits)));
+        }
+    } else {
+        static_assert(false, "unexpected size");
+    }
+}
+#endif // ^^^ _VECTORIZED_FIND_FIRST_OF_BITMAP_BITS ^^^
 
 enum _Meta_type : int { // meta character representations for parser
     _Meta_lpar  = '(',
@@ -1446,6 +1484,10 @@ struct _Bitmap { // accelerator table for small character values
         static_assert(is_unsigned_v<_Elem>, "_Elem must be unsigned");
         unsigned int _Wide = _Ch;
         return (_Chrs[_Wide >> _Bmp_shift] & (1 << (_Wide & _Bmp_mask))) != 0;
+    }
+
+    const unsigned char* _Bitmap_bits() const noexcept {
+        return _Chrs;
     }
 
 private:
@@ -4373,25 +4415,40 @@ _NODISCARD _InIt _Find_not_unchecked(_InIt _First, const _InIt _Last, const _Ty&
 }
 
 template <bool _Negated, class _Elem, class _FwdIt, class _UnaryOp>
-_FwdIt _Find_first_char_not_in_char_class(_FwdIt _First, _FwdIt _Last, _UnaryOp _Translator, _Bitmap* _Small) {
-    const auto _Pred = [_Small](const _Elem& _Ch, const unsigned char _Uchar) {
-        if constexpr (sizeof(_Elem) == 1) {
-            (void) _Ch;
-            return _Small->_Find(_Uchar);
+_FwdIt _Find_first_char_not_in_char_class(_FwdIt _First, _FwdIt _Last, _UnaryOp _Translator, const _Bitmap* _Small) {
+#if _VECTORIZED_FIND_FIRST_OF_BITMAP_BITS
+    if constexpr (is_same_v<_UnaryOp, _Rx_translate_identity> && sizeof(_Elem) <= 2
+                  && is_integral_v<_Elem> && _Iterator_is_contiguous<_FwdIt>) {
+        const auto _First_ptr = _STD _To_address(_First);
+        const auto _Result =
+            _Find_find_first_not_of_bitmap_bits<_Negated>(_First_ptr, _STD _To_address(_Last), _Small->_Bitmap_bits());
+        if constexpr (is_pointer_v<_FwdIt>) {
+            return _Result;
         } else {
-            return static_cast<_Elem>(_Uchar) == _Ch && _Small->_Find(_Uchar);
+            return _First + static_cast<_Iter_diff_t<_FwdIt>>(_Result - _First_ptr);
         }
-    };
+    } else
+#endif // ^^^ _VECTORIZED_FIND_FIRST_OF_BITMAP_BITS ^^^
+    {
+        const auto _Pred = [_Small](const _Elem& _Ch, const unsigned char _Uchar) {
+            if constexpr (sizeof(_Elem) == 1) {
+                (void) _Ch;
+                return _Small->_Find(_Uchar);
+            } else {
+                return static_cast<_Elem>(_Uchar) == _Ch && _Small->_Find(_Uchar);
+            }
+        };
 
-    for (; _First != _Last; ++_First) {
-        const _Elem _Ch   = _Translator(*_First);
-        const auto _Uchar = static_cast<unsigned char>(_Ch);
-        if (_Pred(_Ch, _Uchar) == _Negated) {
-            break;
+        for (; _First != _Last; ++_First) {
+            const _Elem _Ch   = _Translator(*_First);
+            const auto _Uchar = static_cast<unsigned char>(_Ch);
+            if (_Pred(_Ch, _Uchar) == _Negated) {
+                break;
+            }
         }
+
+        return _First;
     }
-
-    return _First;
 }
 
 template <class _Elem, class _RxTraits, class _It, class _Alloc>
