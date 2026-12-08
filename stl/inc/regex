@@ -675,6 +675,12 @@ public:
         return _Compare(_Ptr, char_traits<value_type>::length(_Ptr));
     }
 
+#if _HAS_CXX17
+    _NODISCARD int compare(const basic_string_view<value_type> _Right) const { // compare *this to _Right
+        return _Compare(_Right.data(), _Right.size());
+    }
+#endif // _HAS_CXX17
+
     void swap(sub_match& _Other) noexcept(_Is_nothrow_swappable<_BidIt>::value) {
         _Mybase::swap(_Other);
         _STD swap(matched, _Other.matched);
@@ -1042,6 +1048,89 @@ _NODISCARD bool operator>=(
     return !(_Left < _Right);
 }
 #endif // ^^^ !_HAS_CXX20 ^^^
+
+#if _HAS_CXX17
+_EXPORT_STD template <class _BidIt, class _Traits>
+_NODISCARD bool operator==(
+    const sub_match<_BidIt>& _Left, const basic_string_view<_Iter_value_t<_BidIt>, _Traits> _Right) {
+    return _Left._Match_equal(_Right.data(), _Right.size());
+}
+
+#if _HAS_CXX20
+_EXPORT_STD template <class _BidIt, class _Traits>
+_NODISCARD auto operator<=>(
+    const sub_match<_BidIt>& _Left, const basic_string_view<_Iter_value_t<_BidIt>, _Traits> _Right) {
+    using _Comparison_category = _Get_comparison_category_t<char_traits<_Iter_value_t<_BidIt>>>;
+    return static_cast<_Comparison_category>(_Left._Compare(_Right.data(), _Right.size()) <=> 0);
+}
+#else // ^^^ _HAS_CXX20 / !_HAS_CXX20 vvv
+template <class _BidIt, class _Traits>
+_NODISCARD bool operator==(
+    const basic_string_view<_Iter_value_t<_BidIt>, _Traits> _Left, const sub_match<_BidIt>& _Right) {
+    return _Right._Match_equal(_Left.data(), _Left.size());
+}
+
+template <class _BidIt, class _Traits>
+_NODISCARD bool operator!=(
+    const basic_string_view<_Iter_value_t<_BidIt>, _Traits> _Left, const sub_match<_BidIt>& _Right) {
+    return !(_Left == _Right);
+}
+
+template <class _BidIt, class _Traits>
+_NODISCARD bool operator<(
+    const basic_string_view<_Iter_value_t<_BidIt>, _Traits> _Left, const sub_match<_BidIt>& _Right) {
+    return _Right._Greater(_Left.data(), _Left.size());
+}
+
+template <class _BidIt, class _Traits>
+_NODISCARD bool operator>(
+    const basic_string_view<_Iter_value_t<_BidIt>, _Traits> _Left, const sub_match<_BidIt>& _Right) {
+    return _Right < _Left;
+}
+
+template <class _BidIt, class _Traits>
+_NODISCARD bool operator<=(
+    const basic_string_view<_Iter_value_t<_BidIt>, _Traits> _Left, const sub_match<_BidIt>& _Right) {
+    return !(_Right < _Left);
+}
+
+template <class _BidIt, class _Traits>
+_NODISCARD bool operator>=(
+    const basic_string_view<_Iter_value_t<_BidIt>, _Traits> _Left, const sub_match<_BidIt>& _Right) {
+    return !(_Left < _Right);
+}
+
+template <class _BidIt, class _Traits>
+_NODISCARD bool operator!=(
+    const sub_match<_BidIt>& _Left, const basic_string_view<_Iter_value_t<_BidIt>, _Traits> _Right) {
+    return !(_Left == _Right);
+}
+
+template <class _BidIt, class _Traits>
+_NODISCARD bool operator<(
+    const sub_match<_BidIt>& _Left, const basic_string_view<_Iter_value_t<_BidIt>, _Traits> _Right) {
+    return _Left._Less(_Right.data(), _Right.size());
+}
+
+template <class _BidIt, class _Traits>
+_NODISCARD bool operator>(
+    const sub_match<_BidIt>& _Left, const basic_string_view<_Iter_value_t<_BidIt>, _Traits> _Right) {
+    return _Right < _Left;
+}
+
+template <class _BidIt, class _Traits>
+_NODISCARD bool operator<=(
+    const sub_match<_BidIt>& _Left, const basic_string_view<_Iter_value_t<_BidIt>, _Traits> _Right) {
+    return !(_Right < _Left);
+}
+
+template <class _BidIt, class _Traits>
+_NODISCARD bool operator>=(
+    const sub_match<_BidIt>& _Left, const basic_string_view<_Iter_value_t<_BidIt>, _Traits> _Right) {
+    return !(_Left < _Right);
+}
+#endif // ^^^ !_HAS_CXX20 ^^^
+#endif // _HAS_CXX17
 
 _EXPORT_STD template <class _Elem, class _Traits, class _BidIt>
 basic_ostream<_Elem, _Traits>& operator<<(basic_ostream<_Elem, _Traits>& _Ostr, const sub_match<_BidIt>& _Match) {
