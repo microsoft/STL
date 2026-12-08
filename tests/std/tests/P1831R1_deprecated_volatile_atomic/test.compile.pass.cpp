@@ -4,7 +4,6 @@
 #define _SILENCE_CXX20_VOLATILE_DEPRECATION_WARNING
 
 #include <atomic>
-#include <cassert>
 
 using namespace std;
 
@@ -35,9 +34,4 @@ void test_volatile_wait_notify() {
     ap.notify_all();
     int other = 0;
     ap.wait(&other);
-}
-
-int main() {
-    test_volatile_inc_dec();
-    test_volatile_wait_notify();
 }
