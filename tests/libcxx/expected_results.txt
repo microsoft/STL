@@ -49,12 +49,6 @@ std/utilities/utility/mem.res/mem.poly.allocator.class/mem.poly.allocator.mem/co
 # LLVM-100506: [libc++][test] Precondition violation in rand.dist.uni.real/param_ctor.pass.cpp
 std/numerics/rand/rand.dist/rand.dist.uni/rand.dist.uni.real/param_ctor.pass.cpp FAIL
 
-# LLVM-104357: LWG-3552 "Parallel specialized memory algorithms should require forward iterators"
-std/utilities/memory/specialized.algorithms/uninitialized.copy/pstl.uninitialized_copy_n.pass.cpp FAIL
-std/utilities/memory/specialized.algorithms/uninitialized.copy/pstl.uninitialized_copy.pass.cpp FAIL
-std/utilities/memory/specialized.algorithms/uninitialized.move/pstl.uninitialized_move_n.pass.cpp FAIL
-std/utilities/memory/specialized.algorithms/uninitialized.move/pstl.uninitialized_move.pass.cpp FAIL
-
 # LLVM-104969: LWG-3670 "Cpp17InputIterators don't have integer-class difference types"
 std/ranges/range.factories/range.iota.view/iterator/member_typedefs.compile.pass.cpp FAIL
 
@@ -145,9 +139,6 @@ std/language.support/cmp/cmp.concept/three_way_comparable_with.compile.pass.cpp:
 # LLVM-182397: [libc++][test] rand.dist.bern.negbin/eval.pass.cpp constructs with `p == 1`, which has undefined behavior
 std/numerics/rand/rand.dist/rand.dist.bern/rand.dist.bern.negbin/eval.pass.cpp FAIL
 
-# LLVM-220481: LWG-4121 "`ranges::to` constructs associative containers via `c.emplace(c.end(), *it)`"
-std/ranges/range.utility/range.utility.conv/to.pass.cpp FAIL
-
 # LLVM-222431: [libcxx][test] `signaling_NaN()` should not be used in `constexpr <cmath>` tests
 std/numerics/c.math/isgreater.pass.cpp:0 FAIL
 std/numerics/c.math/isgreater.pass.cpp:1 FAIL
@@ -158,13 +149,7 @@ std/numerics/c.math/islessequal.pass.cpp:1 FAIL
 std/numerics/c.math/isunordered.pass.cpp:0 FAIL
 std/numerics/c.math/isunordered.pass.cpp:1 FAIL
 
-# LLVM-227505: [libc++] Some parallel specialized `<memory>` algorithms are incorrectly returning `void`
-std/utilities/memory/specialized.algorithms/specialized.destroy/pstl.destroy_n.pass.cpp FAIL
-std/utilities/memory/specialized.algorithms/uninitialized.construct.default/pstl.uninitialized_default_construct_n.pass.cpp FAIL
-std/utilities/memory/specialized.algorithms/uninitialized.construct.value/pstl.uninitialized_value_construct_n.pass.cpp FAIL
-std/utilities/memory/specialized.algorithms/uninitialized.fill.n/pstl.uninitialized_fill_n.pass.cpp FAIL
-
-# LLVM-247521: LWG4116: `enumerate_view::iterator` and `cartesian_product_view::iterator` should not always provide `iterator_category`
+# LLVM-247521: LWG-4116 "`enumerate_view::iterator` and `cartesian_product_view::iterator` should not always provide `iterator_category`"
 std/ranges/range.adaptors/range.enumerate/iterator/types.compile.pass.cpp FAIL
 
 # If any feature-test macro test is failing, this consolidated test will also fail.
@@ -244,7 +229,6 @@ std/atomics/atomics.types.operations/atomics.types.operations.req/atomic_fetch_m
 # GH-6412 Implement P0533R9 (C++23 constexpr <cmath>) for Clang and EDG
 std/language.support/support.limits/support.limits.general/cmath.version.compile.pass.cpp:2 FAIL
 std/language.support/support.limits/support.limits.general/cstdlib.version.compile.pass.cpp:2 FAIL
-std/numerics/c.math/fpclassify.pass.cpp:2 FAIL
 
 # P0543R3 Saturation Arithmetic
 # Add 'std-at-least-c++26' to tests/utils/stl/test/tests.py when beginning work on C++26.
@@ -322,7 +306,10 @@ std/utilities/memory/util.smartptr/util.smartptr.weak/util.smartptr.ownerhash/ow
 std/utilities/memory/util.smartptr/util.smartptr.weak/util.smartptr.weak.obs/owner_equal_shared_ptr.pass.cpp FAIL
 std/utilities/memory/util.smartptr/util.smartptr.weak/util.smartptr.weak.obs/owner_equal_weak_ptr.pass.cpp FAIL
 std/utilities/memory/util.smartptr/util.smartptr.weak/util.smartptr.weak.obs/owner_hash.pass.cpp FAIL
-std/utilities/memory/util.smartptr/util.smartptr.weak/util.smartptr.weak.obs/owner_hash.pass.cpp FAIL
+
+# P2248R8 Enabling List-Initialization For Algorithms
+# Add 'std-at-least-c++26' to tests/utils/stl/test/tests.py when beginning work on C++26.
+std/iterators/iterator.requirements/indirectcallable/projected/projected_value_t.compile.pass.cpp FAIL
 
 # P2389R2 dims
 # Add 'std-at-least-c++26' to tests/utils/stl/test/tests.py when beginning work on C++26.
@@ -373,6 +360,29 @@ std/ranges/range.adaptors/range.concat/iterator/iter_swap.pass.cpp FAIL
 std/ranges/range.adaptors/range.concat/iterator/member_types.compile.pass.cpp FAIL
 std/ranges/range.adaptors/range.concat/iterator/subscript.pass.cpp FAIL
 std/ranges/range.adaptors/range.concat/size.pass.cpp FAIL
+
+# P2545R4 <rcu>: Read-Copy Update
+# Add 'std-at-least-c++26' to tests/utils/stl/test/tests.py when beginning work on C++26.
+std/language.support/support.limits/support.limits.general/rcu.version.compile.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.base/ctor.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.base/incomplete.compile.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.base/retire_stress.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.base/retire.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.domain/ctor.compile.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.domain/lock_unlock.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.domain/rcu_barrier_stress.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.domain/rcu_barrier.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.domain/rcu_default_domain.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.domain/rcu_retire_stress.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.domain/rcu_retire.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.domain/rcu_synchronize_stress.pass.cpp FAIL
+std/thread/saferecl/saferecl.rcu/saferecl.rcu.domain/rcu_synchronize.pass.cpp FAIL
+
+# P2546R5 <debugging>
+# Add 'std-at-least-c++26' to tests/utils/stl/test/tests.py when beginning work on C++26.
+std/language.support/support.limits/support.limits.general/debugging.version.compile.pass.cpp FAIL
+std/utilities/debugging/is_debugger_present.is_replaceable.pass.cpp FAIL
+std/utilities/debugging/is_debugger_present.pass.cpp FAIL
 
 # P2591R5 Concatenating string And string_view
 # Add 'std-at-least-c++26' to tests/utils/stl/test/tests.py when beginning work on C++26.
@@ -516,6 +526,10 @@ std/numerics/bit/bitops.shift/shr.pass.cpp FAIL
 std/utilities/expected/expected.expected/observers/has_error.pass.cpp FAIL
 std/utilities/expected/expected.void/observers/has_error.pass.cpp FAIL
 
+# P4189R0 optional::get_ptr()
+# Add 'std-at-least-c++29' to tests/utils/stl/test/tests.py when beginning work on C++29.
+std/utilities/optional/optional.object/optional.object.observe/get_ptr.pass.cpp FAIL
+
 
 # *** MISSING COMPILER FEATURES ***
 
@@ -604,6 +618,44 @@ std/algorithms/alg.nonmodifying/alg.equal/ranges.equal.pass.cpp:1 FAIL
 # VSO-3077974 constexpr error when a unique_ptr resets itself
 std/utilities/smartptr/unique.ptr/unique.ptr.class/unique.ptr.modifiers/reset_self.pass.cpp:0 FAIL
 std/utilities/smartptr/unique.ptr/unique.ptr.class/unique.ptr.modifiers/reset_self.pass.cpp:1 FAIL
+
+# VSO-3114446 constexpr evaluation leads to access control confusion with friendship
+std/containers/sequences/vector.bool/max_size.pass.cpp:0 FAIL
+std/containers/sequences/vector.bool/max_size.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.capacity/max_size.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.capacity/max_size.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.capacity/reserve.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.capacity/reserve.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.capacity/resize_size_value.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.capacity/resize_size_value.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.capacity/resize_size.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.capacity/resize_size.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.capacity/shrink_to_fit.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.capacity/shrink_to_fit.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.cons/construct_default.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.cons/construct_default.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.cons/construct_iter_iter.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.cons/construct_iter_iter.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.cons/construct_size_value.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.cons/construct_size_value.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.modifiers/emplace_back.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.modifiers/emplace_back.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.modifiers/insert_iter_iter_iter.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.modifiers/insert_iter_iter_iter.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.modifiers/insert_iter_lvalue.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.modifiers/insert_iter_lvalue.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.modifiers/insert_iter_rvalue.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.modifiers/insert_iter_rvalue.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.modifiers/insert_iter_size_value.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.modifiers/insert_iter_size_value.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.modifiers/push_back_rvalue.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.modifiers/push_back_rvalue.pass.cpp:1 FAIL
+std/containers/sequences/vector/vector.modifiers/push_back.pass.cpp:0 FAIL
+std/containers/sequences/vector/vector.modifiers/push_back.pass.cpp:1 FAIL
+std/strings/basic.string/string.modifiers/string_append/pointer_size_size.pass.cpp:0 FAIL
+std/strings/basic.string/string.modifiers/string_append/pointer_size_size.pass.cpp:1 FAIL
+std/strings/basic.string/string.modifiers/string_assign/pointer_size_size.pass.cpp:0 FAIL
+std/strings/basic.string/string.modifiers/string_assign/pointer_size_size.pass.cpp:1 FAIL
 
 
 # *** CLANG COMPILER BUGS ***
@@ -709,11 +761,6 @@ std/localization/locale.categories/category.time/locale.time.put/locale.time.put
 
 # GH-6135 <xloctime>: time_put_byname doesn't encode the output in UTF-8 even if the locale name contains ".UTF-8"
 std/localization/locale.categories/category.time/locale.time.put.byname/put1.pass.cpp FAIL
-
-# GH-6445 <cmath>: constexpr fpclassify() rejects signaling NaNs on x86
-# SKIPPED because this is x86-specific.
-std/numerics/c.math/fpclassify.pass.cpp:0 SKIPPED
-std/numerics/c.math/fpclassify.pass.cpp:1 SKIPPED
 
 
 # *** CRT BUGS ***
@@ -915,6 +962,13 @@ std/ranges/range.adaptors/range.stride.view/iterator/base.pass.cpp FAIL
 
 # Bogus ASSERT_NOT_NOEXCEPT rejects our strengthening
 std/input.output/syncstream/syncbuf/syncstream.syncbuf.assign/swap.pass.cpp FAIL
+
+# Bogus tests reject our _Signed128 and _Unsigned128:
+# static_assert(std::signed_integral<Iter::difference_type>);
+# static_assert(std::unsigned_integral<decltype(v.size())>);
+# member_types.compile.pass.cpp is SKIPPED because it's architecture-dependent.
+std/ranges/range.adaptors/range.cartesian.product.view/iterator/member_types.compile.pass.cpp SKIPPED
+std/ranges/range.adaptors/range.cartesian.product.view/size.pass.cpp FAIL
 
 
 # *** LIKELY STL BUGS ***
@@ -1397,6 +1451,30 @@ std/language.support/support.limits/support.limits.general/format.version.compil
 # Not analyzed. Possibly C++20 equality operator rewrite issues in Clang.
 std/utilities/expected/expected.expected/equality/equality.other_expected.pass.cpp:2 FAIL
 std/utilities/expected/expected.void/equality/equality.other_expected.pass.cpp:2 FAIL
+
+# Not analyzed.
+# Assertion failed: sequence not ordered
+std/algorithms/alg.sorting/alg.merge/pstl.inplace_merge_comp.pass.cpp FAIL
+std/algorithms/alg.sorting/alg.merge/pstl.inplace_merge.pass.cpp FAIL
+
+# Not analyzed.
+# Assertion failed: std::adjacent_find(m.begin(), m.end(), key_equal) == m.end()
+std/containers/container.adaptors/flat.set/flat.set.modifiers/emplace_throwing_element.pass.cpp FAIL
+
+# Not analyzed.
+# Assertion failed: os.bad()
+std/input.output/iostream.format/output.streams/ostream_sentry/destruct_sync_fails.pass.cpp FAIL
+
+# Not analyzed.
+# MSVC warning C4242: '=': conversion from '_Uint' to '_Ty', possible loss of data
+std/numerics/rand/rand.eng/rand.eng.sub/seed_result_type.pass.cpp:0 FAIL
+std/numerics/rand/rand.eng/rand.eng.sub/seed_result_type.pass.cpp:1 FAIL
+
+# Not analyzed.
+# This test enables `-fsanitize=unsigned-integer-overflow`,
+# triggering `_ITERATOR_DEBUG_LEVEL` mismatch with Clang's ubsan lib.
+# This is SKIPPED because not all architectures are affected.
+std/utilities/charconv/charconv.from.chars/integral.pass.cpp:2 SKIPPED
 
 
 # *** MSVC-INTERNAL TEST HARNESS ISSUES (note: configuration :9 restricts these skips to be MSVC-internal) ***
