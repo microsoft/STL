@@ -81,6 +81,23 @@ void test_gh_2893() {
         (make_error_condition(errc::no_such_file_or_directory) == error_code{ERROR_BAD_NET_NAME, system_category()}));
 }
 
+// Also test GH-6471: Win32 and Winsock errors for the same network failure map to the same condition.
+void test_gh_6471() {
+    const auto check = [](const int win32_error, const int equivalent_error, const errc expected) {
+        const error_code ec{win32_error, system_category()};
+        assert(ec == expected);
+        assert(ec.default_error_condition() == system_category().default_error_condition(equivalent_error));
+    };
+
+    check(ERROR_NETNAME_DELETED, WSAECONNRESET, errc::connection_reset);
+    check(ERROR_CANCELLED, ERROR_OPERATION_ABORTED, errc::operation_canceled);
+    check(ERROR_CONNECTION_REFUSED, WSAECONNREFUSED, errc::connection_refused);
+    check(ERROR_NETWORK_UNREACHABLE, WSAENETUNREACH, errc::network_unreachable);
+    check(ERROR_HOST_UNREACHABLE, WSAEHOSTUNREACH, errc::host_unreachable);
+    check(ERROR_PORT_UNREACHABLE, WSAECONNREFUSED, errc::connection_refused);
+    check(ERROR_CONNECTION_ABORTED, WSAECONNABORTED, errc::connection_aborted);
+}
+
 // Also test LWG-3629 make_error_code and make_error_condition are customization points
 namespace test_ns {
     struct friendly_error {
@@ -163,6 +180,7 @@ int main() {
 
     test_gh_2572();
     test_gh_2893();
+    test_gh_6471();
 }
 
 
