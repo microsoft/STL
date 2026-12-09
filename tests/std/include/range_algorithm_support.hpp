@@ -1056,22 +1056,22 @@ namespace test {
             return i.i_ == j.i_;
         }
 
-        template <std::same_as<difference_type> I> // TRANSITION, DevCom-10735214, should be abbreviated
-        [[nodiscard]] friend constexpr redifference_iterator operator+(const redifference_iterator& it, I n)
+        [[nodiscard]] friend constexpr redifference_iterator operator+(
+            const redifference_iterator& it, std::same_as<difference_type> auto n)
             requires std::random_access_iterator<It>
         {
             return redifference_iterator{it.i_ + static_cast<std::iter_difference_t<It>>(n)};
         }
 
-        template <std::same_as<difference_type> I> // TRANSITION, DevCom-10735214, should be abbreviated
-        [[nodiscard]] friend constexpr redifference_iterator operator+(I n, const redifference_iterator& it)
+        [[nodiscard]] friend constexpr redifference_iterator operator+(
+            std::same_as<difference_type> auto n, const redifference_iterator& it)
             requires std::random_access_iterator<It>
         {
             return redifference_iterator{it.i_ + static_cast<std::iter_difference_t<It>>(n)};
         }
 
-        template <std::same_as<difference_type> I> // TRANSITION, DevCom-10735214, should be abbreviated
-        [[nodiscard]] friend constexpr redifference_iterator operator-(const redifference_iterator& it, I n)
+        [[nodiscard]] friend constexpr redifference_iterator operator-(
+            const redifference_iterator& it, std::same_as<difference_type> auto n)
             requires std::random_access_iterator<It>
         {
             return redifference_iterator{it.i_ - static_cast<std::iter_difference_t<It>>(n)};
