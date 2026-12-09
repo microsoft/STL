@@ -7499,21 +7499,21 @@ namespace {
                 if (const size_t _Avx_size = _Haystack_length & ~size_t{0x1F}; _Avx_size != 0 && _Use_avx2()) {
                     _Zeroupper_on_exit _Guard; // TRANSITION, DevCom-10331414
 
-                    __m256i Compar_0, Compar_1, Compar_2, Compar_3, Compar_4, Compar_5, Compar_6, Compar_7;
+                    __m256i _Compar_0, _Compar_1, _Compar_2, _Compar_3, _Compar_4, _Compar_5, _Compar_6, _Compar_7;
 
-                    Compar_0 = _Traits::_Set_avx(_Val[0]);
-                    Compar_1 = _Traits::_Set_avx(_Val[_Needle_length_el > 1 ? 1 : 0]);
+                    _Compar_0 = _Traits::_Set_avx(_Val[0]);
+                    _Compar_1 = _Traits::_Set_avx(_Val[_Needle_length_el > 1 ? 1 : 0]);
 
                     if constexpr (_Needle_length_el_magnitude > 2) {
-                        Compar_2 = _Traits::_Set_avx(_Val[_Needle_length_el > 2 ? 2 : 0]);
-                        Compar_3 = _Traits::_Set_avx(_Val[_Needle_length_el > 3 ? 3 : 0]);
+                        _Compar_2 = _Traits::_Set_avx(_Val[_Needle_length_el > 2 ? 2 : 0]);
+                        _Compar_3 = _Traits::_Set_avx(_Val[_Needle_length_el > 3 ? 3 : 0]);
                     }
 
                     if constexpr (_Needle_length_el_magnitude > 4) {
-                        Compar_4 = _Traits::_Set_avx(_Val[_Needle_length_el > 4 ? 4 : 0]);
-                        Compar_5 = _Traits::_Set_avx(_Val[_Needle_length_el > 5 ? 5 : 0]);
-                        Compar_6 = _Traits::_Set_avx(_Val[_Needle_length_el > 6 ? 6 : 0]);
-                        Compar_7 = _Traits::_Set_avx(_Val[_Needle_length_el > 7 ? 7 : 0]);
+                        _Compar_4 = _Traits::_Set_avx(_Val[_Needle_length_el > 4 ? 4 : 0]);
+                        _Compar_5 = _Traits::_Set_avx(_Val[_Needle_length_el > 5 ? 5 : 0]);
+                        _Compar_6 = _Traits::_Set_avx(_Val[_Needle_length_el > 6 ? 6 : 0]);
+                        _Compar_7 = _Traits::_Set_avx(_Val[_Needle_length_el > 7 ? 7 : 0]);
                     }
 
                     const void* _Stop_at = _First1;
@@ -7521,19 +7521,19 @@ namespace {
 
                     do {
                         const __m256i _Data = _mm256_loadu_si256(static_cast<const __m256i*>(_First1));
-                        __m256i _Cmp        = _Traits::_Cmp_avx(_Data, Compar_0);
-                        _Cmp                = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, Compar_1));
+                        __m256i _Cmp        = _Traits::_Cmp_avx(_Data, _Compar_0);
+                        _Cmp                = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, _Compar_1));
 
                         if constexpr (_Needle_length_el_magnitude > 2) {
-                            _Cmp = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, Compar_2));
-                            _Cmp = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, Compar_3));
+                            _Cmp = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, _Compar_2));
+                            _Cmp = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, _Compar_3));
                         }
 
                         if constexpr (_Needle_length_el_magnitude > 4) {
-                            _Cmp = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, Compar_4));
-                            _Cmp = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, Compar_5));
-                            _Cmp = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, Compar_6));
-                            _Cmp = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, Compar_7));
+                            _Cmp = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, _Compar_4));
+                            _Cmp = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, _Compar_5));
+                            _Cmp = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, _Compar_6));
+                            _Cmp = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, _Compar_7));
                         }
 
                         unsigned int _Bingo = _mm256_movemask_epi8(_Cmp);
@@ -7554,19 +7554,19 @@ namespace {
                     if (const size_t _Avx_tail_size = _Haystack_length & 0x1C; _Avx_tail_size != 0) {
                         const __m256i _Tail_mask = _Avx2_tail_mask_32(_Avx_tail_size);
                         const __m256i _Data      = _mm256_maskload_epi32(static_cast<const int*>(_First1), _Tail_mask);
-                        __m256i _Cmp             = _Traits::_Cmp_avx(_Data, Compar_0);
-                        _Cmp                     = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, Compar_1));
+                        __m256i _Cmp             = _Traits::_Cmp_avx(_Data, _Compar_0);
+                        _Cmp                     = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, _Compar_1));
 
                         if constexpr (_Needle_length_el_magnitude > 2) {
-                            _Cmp = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, Compar_2));
-                            _Cmp = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, Compar_3));
+                            _Cmp = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, _Compar_2));
+                            _Cmp = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, _Compar_3));
                         }
 
                         if constexpr (_Needle_length_el_magnitude > 4) {
-                            _Cmp = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, Compar_4));
-                            _Cmp = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, Compar_5));
-                            _Cmp = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, Compar_6));
-                            _Cmp = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, Compar_7));
+                            _Cmp = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, _Compar_4));
+                            _Cmp = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, _Compar_5));
+                            _Cmp = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, _Compar_6));
+                            _Cmp = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, _Compar_7));
                         }
 
                         unsigned int _Bingo = _mm256_movemask_epi8(_mm256_and_si256(_Cmp, _Tail_mask));
@@ -7590,21 +7590,21 @@ namespace {
                         _Haystack_length &= 0x3;
                     }
                 } else if (const size_t _Sse_size = _Haystack_length & ~size_t{0xF}; _Sse_size != 0 && _Use_sse42()) {
-                    __m128i Compar_0, Compar_1, Compar_2, Compar_3, Compar_4, Compar_5, Compar_6, Compar_7;
+                    __m128i _Compar_0, _Compar_1, _Compar_2, _Compar_3, _Compar_4, _Compar_5, _Compar_6, _Compar_7;
 
-                    Compar_0 = _Traits::_Set_sse(_Val[0]);
-                    Compar_1 = _Traits::_Set_sse(_Val[_Needle_length_el > 1 ? 1 : 0]);
+                    _Compar_0 = _Traits::_Set_sse(_Val[0]);
+                    _Compar_1 = _Traits::_Set_sse(_Val[_Needle_length_el > 1 ? 1 : 0]);
 
                     if constexpr (_Needle_length_el_magnitude > 2) {
-                        Compar_2 = _Traits::_Set_sse(_Val[_Needle_length_el > 2 ? 2 : 0]);
-                        Compar_3 = _Traits::_Set_sse(_Val[_Needle_length_el > 3 ? 3 : 0]);
+                        _Compar_2 = _Traits::_Set_sse(_Val[_Needle_length_el > 2 ? 2 : 0]);
+                        _Compar_3 = _Traits::_Set_sse(_Val[_Needle_length_el > 3 ? 3 : 0]);
                     }
 
                     if constexpr (_Needle_length_el_magnitude > 4) {
-                        Compar_4 = _Traits::_Set_sse(_Val[_Needle_length_el > 4 ? 4 : 0]);
-                        Compar_5 = _Traits::_Set_sse(_Val[_Needle_length_el > 5 ? 5 : 0]);
-                        Compar_6 = _Traits::_Set_sse(_Val[_Needle_length_el > 6 ? 6 : 0]);
-                        Compar_7 = _Traits::_Set_sse(_Val[_Needle_length_el > 7 ? 7 : 0]);
+                        _Compar_4 = _Traits::_Set_sse(_Val[_Needle_length_el > 4 ? 4 : 0]);
+                        _Compar_5 = _Traits::_Set_sse(_Val[_Needle_length_el > 5 ? 5 : 0]);
+                        _Compar_6 = _Traits::_Set_sse(_Val[_Needle_length_el > 6 ? 6 : 0]);
+                        _Compar_7 = _Traits::_Set_sse(_Val[_Needle_length_el > 7 ? 7 : 0]);
                     }
 
                     const void* _Stop_at = _First1;
@@ -7613,19 +7613,19 @@ namespace {
                     do {
                         const __m128i _Data = _mm_loadu_si128(static_cast<const __m128i*>(_First1));
 
-                        __m128i _Cmp = _Traits::_Cmp_sse(_Data, Compar_0);
-                        _Cmp         = _mm_or_si128(_Cmp, _Traits::_Cmp_sse(_Data, Compar_1));
+                        __m128i _Cmp = _Traits::_Cmp_sse(_Data, _Compar_0);
+                        _Cmp         = _mm_or_si128(_Cmp, _Traits::_Cmp_sse(_Data, _Compar_1));
 
                         if constexpr (_Needle_length_el_magnitude > 2) {
-                            _Cmp = _mm_or_si128(_Cmp, _Traits::_Cmp_sse(_Data, Compar_2));
-                            _Cmp = _mm_or_si128(_Cmp, _Traits::_Cmp_sse(_Data, Compar_3));
+                            _Cmp = _mm_or_si128(_Cmp, _Traits::_Cmp_sse(_Data, _Compar_2));
+                            _Cmp = _mm_or_si128(_Cmp, _Traits::_Cmp_sse(_Data, _Compar_3));
                         }
 
                         if constexpr (_Needle_length_el_magnitude > 4) {
-                            _Cmp = _mm_or_si128(_Cmp, _Traits::_Cmp_sse(_Data, Compar_4));
-                            _Cmp = _mm_or_si128(_Cmp, _Traits::_Cmp_sse(_Data, Compar_5));
-                            _Cmp = _mm_or_si128(_Cmp, _Traits::_Cmp_sse(_Data, Compar_6));
-                            _Cmp = _mm_or_si128(_Cmp, _Traits::_Cmp_sse(_Data, Compar_7));
+                            _Cmp = _mm_or_si128(_Cmp, _Traits::_Cmp_sse(_Data, _Compar_4));
+                            _Cmp = _mm_or_si128(_Cmp, _Traits::_Cmp_sse(_Data, _Compar_5));
+                            _Cmp = _mm_or_si128(_Cmp, _Traits::_Cmp_sse(_Data, _Compar_6));
+                            _Cmp = _mm_or_si128(_Cmp, _Traits::_Cmp_sse(_Data, _Compar_7));
                         }
 
                         unsigned int _Bingo = _mm_movemask_epi8(_Cmp);
