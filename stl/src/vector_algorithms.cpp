@@ -7899,7 +7899,7 @@ namespace {
 #ifndef _M_ARM64EC
                 if (_Use_avx2() && static_cast<const _Ty*>(_Last) - static_cast<const _Ty*>(_First) >= 8) {
                     return _Bitmap_impl::_Impl_first_bitmap_avx<_Ty, _Pred>(_First, _Last, _Bitmap_bits);
-                } else 
+                } else
 #endif // !defined(_M_ARM64EC)
                 {
                     for (auto _Ptr = reinterpret_cast<const _Ty*>(_First); _Ptr != _Last; ++_Ptr) {
