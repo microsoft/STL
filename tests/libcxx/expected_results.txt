@@ -164,6 +164,9 @@ std/utilities/memory/specialized.algorithms/uninitialized.construct.default/pstl
 std/utilities/memory/specialized.algorithms/uninitialized.construct.value/pstl.uninitialized_value_construct_n.pass.cpp FAIL
 std/utilities/memory/specialized.algorithms/uninitialized.fill.n/pstl.uninitialized_fill_n.pass.cpp FAIL
 
+# LLVM-247521: LWG4116: `enumerate_view::iterator` and `cartesian_product_view::iterator` should not always provide `iterator_category`
+std/ranges/range.adaptors/range.enumerate/iterator/types.compile.pass.cpp FAIL
+
 # If any feature-test macro test is failing, this consolidated test will also fail.
 std/language.support/support.limits/support.limits.general/version.version.compile.pass.cpp FAIL
 
