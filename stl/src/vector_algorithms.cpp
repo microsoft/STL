@@ -7892,12 +7892,16 @@ namespace {
 #endif // ^^^ !defined(_M_ARM64) && !defined(_M_ARM64EC) ^^^
             }
 
+#ifndef _M_ARM64
             template <class _Ty, _Predicate _Pred>
             const void* __stdcall _Dispatch_bitmap(
                 const void* const _First, const void* const _Last, const unsigned char* const _Bitmap_bits) noexcept {
+#ifndef _M_ARM64EC
                 if (_Use_avx2() && static_cast<const _Ty*>(_Last) - static_cast<const _Ty*>(_First) >= 8) {
                     return _Bitmap_impl::_Impl_first_bitmap_avx<_Ty, _Pred>(_First, _Last, _Bitmap_bits);
-                } else {
+                } else 
+#endif // !defined(_M_ARM64EC)
+                {
                     for (auto _Ptr = reinterpret_cast<const _Ty*>(_First); _Ptr != _Last; ++_Ptr) {
                         const _Ty _Val = *_Ptr;
 
@@ -7930,6 +7934,7 @@ namespace {
                     return _Last;
                 }
             }
+#endif // !defined(_M_ARM64)
         } // namespace _First_of
 
         namespace _Last_of {
@@ -8410,6 +8415,7 @@ __declspec(noalias) size_t __stdcall __std_find_last_not_of_trivial_pos_2(const 
         _Haystack, _Haystack_length, _Needle, _Needle_length);
 }
 
+#ifndef _M_ARM64
 const void* __stdcall __std_find_first_of_bitmap_bits_1(
     const void* _First, const void* _Last, const unsigned char* _Bitmap_bits) noexcept {
     return _Find_meow_of::_First_of::_Dispatch_bitmap<uint8_t, _Find_meow_of::_Predicate::_Any_of>(
@@ -8433,6 +8439,7 @@ const void* __stdcall __std_find_first_not_of_bitmap_bits_2(
     return _Find_meow_of::_First_of::_Dispatch_bitmap<uint16_t, _Find_meow_of::_Predicate::_None_of>(
         _First, _Last, _Bitmap_bits);
 }
+#endif // !defined(_M_ARM64)
 
 } // extern "C"
 
