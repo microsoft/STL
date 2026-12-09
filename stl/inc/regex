@@ -79,7 +79,8 @@ _STD_BEGIN
 
 #if _VECTORIZED_FIND_FIRST_OF_BITMAP_BITS
 template <bool _Negated, class _Ty>
-_Ty* _Find_find_first_not_of_bitmap_bits(_Ty* const _First, _Ty* const _Last, const unsigned char* _Bitmap_bits) noexcept {
+_Ty* _Find_find_first_not_of_bitmap_bits(
+    _Ty* const _First, _Ty* const _Last, const unsigned char* _Bitmap_bits) noexcept {
     if constexpr (sizeof(_Ty) == 1) {
         if constexpr (_Negated) {
             return const_cast<_Ty*>(
