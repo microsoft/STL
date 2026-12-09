@@ -1441,6 +1441,18 @@ std/numerics/rand/rand.eng/rand.eng.sub/seed_result_type.pass.cpp:1 FAIL
 # This is SKIPPED because not all architectures are affected.
 std/utilities/charconv/charconv.from.chars/integral.pass.cpp:2 SKIPPED
 
+# Not analyzed.
+# MSVC warning C4018: '<': signed/unsigned mismatch
+std/library/description/conventions/expos.only.func/synth_three_way.pass.cpp:0 FAIL
+std/library/description/conventions/expos.only.func/synth_three_way.pass.cpp:1 FAIL
+std/utilities/tuple/tuple.tuple/tuple.rel/three_way.pass.cpp:0 FAIL
+std/utilities/tuple/tuple.tuple/tuple.rel/three_way.pass.cpp:1 FAIL
+
+# Not analyzed, likely MSVC compiler bug.
+# static_assert(IteratorValueTypeIs<View<std::nullptr_t>, Pattern<void*>, void*>);
+std/ranges/range.adaptors/range.join.with/range.join.with.iterator/types.compile.pass.cpp:0 FAIL
+std/ranges/range.adaptors/range.join.with/range.join.with.iterator/types.compile.pass.cpp:1 FAIL
+
 
 # *** MSVC-INTERNAL TEST HARNESS ISSUES (note: configuration :9 restricts these skips to be MSVC-internal) ***
 
