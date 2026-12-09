@@ -9,6 +9,7 @@
 #include <iterator>
 #include <map>
 #include <memory>
+#include <memory_resource>
 #include <set>
 #include <type_traits>
 #include <unordered_map>
@@ -794,6 +795,108 @@ void test_gh_1309() {
     construct_destroy_exact = false;
 }
 
+template <template <class...> class SetContainer, template <class...> class MapContainerDest>
+void test_uses_allocator_construction_set() {
+    using NH = typename SetContainer<int>::node_type;
+    static_assert(!std::uses_allocator<NH, std::allocator<int>>::value);
+    static_assert(!std::uses_allocator<NH, std::allocator<const char*>>::value);
+    static_assert(!std::uses_allocator<NH, std::pmr::polymorphic_allocator<int>>::value);
+    static_assert(!std::uses_allocator<NH, std::pmr::polymorphic_allocator<const char*>>::value);
+    static_assert(!std::uses_allocator_v<NH, std::allocator<int>>);
+    static_assert(!std::uses_allocator_v<NH, std::allocator<const char*>>);
+    static_assert(!std::uses_allocator_v<NH, std::pmr::polymorphic_allocator<int>>);
+    static_assert(!std::uses_allocator_v<NH, std::pmr::polymorphic_allocator<const char*>>);
+
+    SetContainer<int> cont{42};
+    MapContainerDest<int, NH> m1;
+    m1.emplace(172, cont.extract(42));
+
+    assert(cont.empty());
+    assert(m1.size() == 1);
+    assert(m1.begin()->first == 172);
+    assert(!m1.begin()->second.empty());
+    assert(m1.begin()->second.value() == 42);
+
+    MapContainerDest<int, NH> m2;
+    m2.emplace(29, NH{});
+    assert(m2.size() == 1);
+    assert(m2.begin()->first == 29);
+    assert(m2.begin()->second.empty());
+}
+
+template <template <class...> class MapContainer, template <class...> class MapContainerDest>
+void test_uses_allocator_construction_map() {
+    using NH = typename MapContainer<int, long>::node_type;
+    static_assert(!std::uses_allocator<NH, std::allocator<int>>::value);
+    static_assert(!std::uses_allocator<NH, std::allocator<const char*>>::value);
+    static_assert(!std::uses_allocator<NH, std::allocator<std::pair<const int, long>>>::value);
+    static_assert(!std::uses_allocator<NH, std::allocator<std::pair<const long, const char*>>>::value);
+    static_assert(!std::uses_allocator<NH, std::pmr::polymorphic_allocator<int>>::value);
+    static_assert(!std::uses_allocator<NH, std::pmr::polymorphic_allocator<const char*>>::value);
+    static_assert(!std::uses_allocator<NH, std::pmr::polymorphic_allocator<std::pair<const int, long>>>::value);
+    static_assert(!std::uses_allocator<NH, std::pmr::polymorphic_allocator<std::pair<const long, const char*>>>::value);
+    static_assert(!std::uses_allocator_v<NH, std::allocator<int>>);
+    static_assert(!std::uses_allocator_v<NH, std::allocator<const char*>>);
+    static_assert(!std::uses_allocator_v<NH, std::allocator<std::pair<const int, long>>>);
+    static_assert(!std::uses_allocator_v<NH, std::allocator<std::pair<const long, const char*>>>);
+    static_assert(!std::uses_allocator_v<NH, std::pmr::polymorphic_allocator<int>>);
+    static_assert(!std::uses_allocator_v<NH, std::pmr::polymorphic_allocator<const char*>>);
+    static_assert(!std::uses_allocator_v<NH, std::pmr::polymorphic_allocator<std::pair<const int, long>>>);
+    static_assert(!std::uses_allocator_v<NH, std::pmr::polymorphic_allocator<std::pair<const long, const char*>>>);
+
+    MapContainer<int, long> cont{{42, 95}};
+    MapContainerDest<int, NH> m1;
+    m1.emplace(172, cont.extract(42));
+
+    assert(cont.empty());
+    assert(m1.size() == 1);
+    assert(m1.begin()->first == 172);
+    assert(!m1.begin()->second.empty());
+    assert(m1.begin()->second.key() == 42);
+    assert(m1.begin()->second.mapped() == 95);
+
+    MapContainerDest<int, NH> m2;
+    m2.emplace(29, NH{});
+    assert(m2.size() == 1);
+    assert(m2.begin()->first == 29);
+    assert(m2.begin()->second.empty());
+}
+
+void test_uses_allocator_construction() {
+    test_uses_allocator_construction_set<std::pmr::set, std::pmr::map>();
+    test_uses_allocator_construction_set<std::pmr::set, std::pmr::multimap>();
+    test_uses_allocator_construction_set<std::pmr::set, std::pmr::unordered_map>();
+    test_uses_allocator_construction_set<std::pmr::set, std::pmr::unordered_multimap>();
+    test_uses_allocator_construction_set<std::pmr::multiset, std::pmr::map>();
+    test_uses_allocator_construction_set<std::pmr::multiset, std::pmr::multimap>();
+    test_uses_allocator_construction_set<std::pmr::multiset, std::pmr::unordered_map>();
+    test_uses_allocator_construction_set<std::pmr::multiset, std::pmr::unordered_multimap>();
+    test_uses_allocator_construction_set<std::pmr::unordered_set, std::pmr::map>();
+    test_uses_allocator_construction_set<std::pmr::unordered_set, std::pmr::multimap>();
+    test_uses_allocator_construction_set<std::pmr::unordered_set, std::pmr::unordered_map>();
+    test_uses_allocator_construction_set<std::pmr::unordered_set, std::pmr::unordered_multimap>();
+    test_uses_allocator_construction_set<std::pmr::unordered_multiset, std::pmr::map>();
+    test_uses_allocator_construction_set<std::pmr::unordered_multiset, std::pmr::multimap>();
+    test_uses_allocator_construction_set<std::pmr::unordered_multiset, std::pmr::unordered_map>();
+    test_uses_allocator_construction_set<std::pmr::unordered_multiset, std::pmr::unordered_multimap>();
+    test_uses_allocator_construction_map<std::pmr::map, std::pmr::map>();
+    test_uses_allocator_construction_map<std::pmr::map, std::pmr::multimap>();
+    test_uses_allocator_construction_map<std::pmr::map, std::pmr::unordered_map>();
+    test_uses_allocator_construction_map<std::pmr::map, std::pmr::unordered_multimap>();
+    test_uses_allocator_construction_map<std::pmr::multimap, std::pmr::map>();
+    test_uses_allocator_construction_map<std::pmr::multimap, std::pmr::multimap>();
+    test_uses_allocator_construction_map<std::pmr::multimap, std::pmr::unordered_map>();
+    test_uses_allocator_construction_map<std::pmr::multimap, std::pmr::unordered_multimap>();
+    test_uses_allocator_construction_map<std::pmr::unordered_map, std::pmr::map>();
+    test_uses_allocator_construction_map<std::pmr::unordered_map, std::pmr::multimap>();
+    test_uses_allocator_construction_map<std::pmr::unordered_map, std::pmr::unordered_map>();
+    test_uses_allocator_construction_map<std::pmr::unordered_map, std::pmr::unordered_multimap>();
+    test_uses_allocator_construction_map<std::pmr::unordered_multimap, std::pmr::map>();
+    test_uses_allocator_construction_map<std::pmr::unordered_multimap, std::pmr::multimap>();
+    test_uses_allocator_construction_map<std::pmr::unordered_multimap, std::pmr::unordered_map>();
+    test_uses_allocator_construction_map<std::pmr::unordered_multimap, std::pmr::unordered_multimap>();
+}
+
 int main() {
     test_map<std::map>();
     test_map<std::multimap>();
@@ -808,4 +911,6 @@ int main() {
     test_unordered_set<std::unordered_multiset>();
 
     test_gh_1309();
+
+    test_uses_allocator_construction();
 }
