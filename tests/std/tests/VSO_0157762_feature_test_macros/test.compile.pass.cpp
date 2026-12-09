@@ -314,6 +314,12 @@ STATIC_ASSERT(__cpp_lib_coroutine == 201902L);
 #endif
 
 #if _HAS_CXX20
+STATIC_ASSERT(__cpp_lib_destroy_at == 202611L);
+#elif defined(__cpp_lib_destroy_at)
+#error __cpp_lib_destroy_at is defined
+#endif
+
+#if _HAS_CXX20
 STATIC_ASSERT(__cpp_lib_destroying_delete == 201806L);
 #elif defined(__cpp_lib_destroying_delete)
 #error __cpp_lib_destroying_delete is defined

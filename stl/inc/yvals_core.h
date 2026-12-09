@@ -1693,6 +1693,7 @@ _EMIT_STL_ERROR(STL1004, "C++98 unexpected() is incompatible with C++23 unexpect
 #define __cpp_lib_constexpr_tuple                 201811L
 #define __cpp_lib_constexpr_utility               201811L
 #define __cpp_lib_constexpr_vector                201907L
+#define __cpp_lib_destroy_at                      202611L
 #define __cpp_lib_destroying_delete               201806L
 #define __cpp_lib_endian                          201907L
 #define __cpp_lib_erase_if                        202002L
