@@ -450,7 +450,11 @@ namespace test {
         }
 
         [[nodiscard]] constexpr ReferenceType operator*() const noexcept {
-            return static_cast<ReferenceType>(*ptr_);
+            if constexpr (std::is_constructible_v<ReferenceType, decltype(*ptr_)>) {
+                return static_cast<ReferenceType>(*ptr_);
+            } else {
+                return static_cast<ReferenceType>(std::move(*ptr_));
+            }
         }
 
         template <WrappedState OtherWrapped>
