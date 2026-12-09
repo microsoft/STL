@@ -42,7 +42,7 @@ void test_with_functor() {
     std::atomic<int> called_times{0};
 
     struct Functor {
-        void operator()() noexcept {
+        void operator()() {
             switch (called_times->fetch_add(1, std::memory_order_relaxed) + 1) {
             case 1:
                 assert(c->load(std::memory_order_relaxed) == 0);
@@ -98,7 +98,7 @@ void test_with_functor() {
 void test_token() {
     std::atomic<int> called_times{0};
 
-    auto f = [&]() noexcept { called_times.fetch_add(1, std::memory_order_relaxed); };
+    auto f = [&]() { called_times.fetch_add(1, std::memory_order_relaxed); };
 
     std::barrier b(2, f);
     auto t1 = b.arrive();
@@ -115,11 +115,11 @@ void test_token() {
     assert(called_times.load(std::memory_order_relaxed) == 1);
 }
 
-void barrier_callback_function() noexcept {}
+void barrier_callback_function() {}
 
 void test_functor_types() {
     struct f1 {
-        void operator()() noexcept {}
+        void operator()() {}
 
         f1(int, int, int) {}
 
@@ -133,11 +133,11 @@ void test_functor_types() {
     std::barrier b2{1, barrier_callback_function};
     b2.arrive_and_wait();
 
-    std::barrier b3{1, []() noexcept {}};
+    std::barrier b3{1, []() {}};
     b3.arrive_and_wait();
 
     struct f2 {
-        void operator()() noexcept {}
+        void operator()() {}
 
         f2() = default;
         f2(f2&&) {

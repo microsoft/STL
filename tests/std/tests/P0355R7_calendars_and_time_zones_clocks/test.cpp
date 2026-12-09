@@ -194,13 +194,28 @@ struct is_steady_type {
 };
 
 struct is_steady_not_static {
+    using rep            = long long;
+    using period         = micro;
+    using duration       = microseconds;
+    using time_point     = time_point<real_fake_clock>;
+    const bool is_steady = true;
+    static time_point now();
+};
+
+struct is_steady_not_constant {
     using rep        = long long;
     using period     = micro;
     using duration   = microseconds;
     using time_point = time_point<real_fake_clock>;
-    bool is_steady;
+    static const bool is_steady;
     static time_point now();
 };
+
+bool non_constant_true() {
+    return true;
+}
+
+const bool is_steady_not_constant::is_steady = non_constant_true();
 
 struct is_steady_wrong_type {
     using rep                      = long long;
@@ -292,6 +307,7 @@ static_assert(is_clock_v<time_point_different_clock_ok>);
 static_assert(!is_clock_v<is_steady_missing>);
 static_assert(!is_clock_v<is_steady_type>);
 static_assert(!is_clock_v<is_steady_not_static>);
+static_assert(!is_clock_v<is_steady_not_constant>);
 static_assert(!is_clock_v<is_steady_wrong_type>);
 
 static_assert(!is_clock_v<now_missing>);

@@ -5,6 +5,7 @@
 #include <concepts>
 #include <cstddef>
 #include <generator>
+#include <iterator>
 #include <memory>
 #include <memory_resource>
 #include <ranges>
@@ -61,6 +62,7 @@ void test_one() {
     static_assert(sizeof(Iter) == sizeof(void*)); // NB: implementation defined
 
     // Test member types
+    static_assert(same_as<typename Iter::iterator_concept, input_iterator_tag>);
     static_assert(same_as<typename Iter::value_type, gen_value_t<Ref, V>>);
     static_assert(same_as<typename Iter::difference_type, ptrdiff_t>);
 
