@@ -2821,6 +2821,8 @@ int main() {
         test_replace<uint32_t>(gen);
         test_replace<int64_t>(gen);
         test_replace<uint64_t>(gen);
+
+        test_regex(gen);
 #else // ^^^ defined(_CALL_ALL_X64_VECTOR_ALGORITHMS_ON_ARM64EC) / normal test coverage vvv
         test_vector_algorithms(gen, level);
 
