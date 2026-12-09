@@ -5,6 +5,7 @@
 #include <cassert>
 #include <cstdint>
 #include <random>
+#include <sstream>
 
 using namespace std;
 
@@ -63,6 +64,36 @@ bool test_modulus_bias() {
     return chi_squared <= threshold;
 }
 
+template <class IntType, IntType MinVal, IntType MaxVal>
+void test_8bit_distribution() {
+    mt19937 gen(1337);
+
+    uniform_int_distribution<IntType> dist_full(MinVal, MaxVal);
+    assert(dist_full.a() == MinVal);
+    assert(dist_full.b() == MaxVal);
+
+    for (int i = 0; i < 100; ++i) {
+        const IntType val = dist_full(gen);
+        assert(val >= MinVal);
+        assert(val <= MaxVal);
+    }
+
+    stringstream ss;
+    ss << dist_full;
+
+    uniform_int_distribution<IntType> dist_io(0, 0);
+    ss >> dist_io;
+    assert(dist_full == dist_io);
+}
+
+// P4037R1 Supporting signed char And unsigned char In <random>
+void test_p4037r1() {
+    test_8bit_distribution<signed char, -5, 7>();
+    test_8bit_distribution<signed char, -128, 127>();
+    test_8bit_distribution<unsigned char, 17, 29>();
+    test_8bit_distribution<unsigned char, 0, 255>();
+}
+
 int main() {
     // Four cases tested below:
     // (1) URBG provides enough bits to completely fill the underlying type
@@ -75,6 +106,8 @@ int main() {
     assert((basic_test<independent_bits_engine<mt19937, 25, uint32_t>>()));
 
     assert(test_modulus_bias());
+
+    test_p4037r1();
 
     return 0;
 }
