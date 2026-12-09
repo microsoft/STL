@@ -566,12 +566,6 @@ std/algorithms/alg.modifying.operations/alg.copy/ranges.copy.segmented.pass.cpp:
 std/algorithms/alg.modifying.operations/alg.move/ranges.move.segmented.pass.cpp:0 FAIL
 std/algorithms/alg.modifying.operations/alg.move/ranges.move.segmented.pass.cpp:1 FAIL
 
-# VSO-2574451 constexpr error with designated initializers: failure was caused by a read of a variable outside its lifetime
-std/ranges/range.adaptors/range.join.with/range.join.with.iterator/types.compile.pass.cpp:0 FAIL
-std/ranges/range.adaptors/range.join.with/range.join.with.iterator/types.compile.pass.cpp:1 FAIL
-std/ranges/range.adaptors/range.join.with/range.join.with.view/begin.pass.cpp:0 FAIL
-std/ranges/range.adaptors/range.join.with/range.join.with.view/begin.pass.cpp:1 FAIL
-
 # VSO-2574469 constexpr error in unique_ptr with a reference-to-function deleter: failure was caused by a read of an uninitialized symbol
 std/utilities/smartptr/unique.ptr/unique.ptr.class/unique.ptr.ctor/pointer_deleter.pass.cpp:0 FAIL
 std/utilities/smartptr/unique.ptr/unique.ptr.class/unique.ptr.ctor/pointer_deleter.pass.cpp:1 FAIL
