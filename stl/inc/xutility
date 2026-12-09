@@ -4992,6 +4992,10 @@ template <bool _Use_memcpy, class _OutCtgIt>
 _OutCtgIt _Impl_copy_memmeow_tail(
     const char* const _First_ch, const _OutCtgIt _Dest, const size_t _Byte_count, const size_t _Object_count) {
     _STL_INTERNAL_CHECK(_Byte_count == _Object_count * sizeof(*_Dest));
+    if (_Byte_count == 0) {
+        return _Dest;
+    }
+
     // (pre-verified contiguous iterator)
     const auto _Dest_ptr = _STD _To_address(_Dest);
     const auto _Dest_ch  = const_cast<char*>(reinterpret_cast<const volatile char*>(_Dest_ptr));
