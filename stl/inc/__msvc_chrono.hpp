@@ -83,6 +83,7 @@ namespace chrono {
                      || same_as<typename _Clock::time_point,
                          time_point<typename _Clock::time_point::clock, typename _Clock::duration>>;
         { _Clock::is_steady } -> std::same_as<const bool&>;
+        bool_constant<_Clock::is_steady>::value;
         { _Clock::now() } -> std::same_as<typename _Clock::time_point>;
     };
     _EXPORT_STD template <class _Clock>
