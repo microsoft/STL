@@ -625,9 +625,11 @@ void ordering_test_cases() {
 
         spaceship_test<std::strong_ordering>(sm1, sm1_equal, sm2);
         spaceship_test<std::strong_ordering>(sm1, s1, s2);
+        spaceship_test<std::strong_ordering>(sm1, std::string_view{s1}, std::string_view{s2});
         spaceship_test<std::strong_ordering>(sm1, s1.c_str(), s2.c_str());
         spaceship_test<std::strong_ordering>(sm3, 'c', 'm');
         spaceship_test<std::strong_ordering>(s1, sm1, sm2);
+        spaceship_test<std::strong_ordering>(std::string_view{s1}, sm1, sm2);
         spaceship_test<std::strong_ordering>(s1.c_str(), sm1, sm2);
         spaceship_test<std::strong_ordering>('c', sm3, sm4);
 
