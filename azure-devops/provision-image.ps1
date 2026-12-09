@@ -66,9 +66,9 @@ $PowerShellPath = [uri]::new($PowerShellUrl).Segments[-1] -ireplace '(PowerShell
 
 # https://www.python.org
 if ($Provisioning_x64) {
-  $PythonUrl = 'https://www.python.org/ftp/python/3.15.2/python-3.15.2-embed-amd64.zip'
+  $PythonUrl = 'https://www.python.org/ftp/python/3.15.3/python-3.15.3-embed-amd64.zip'
 } else {
-  $PythonUrl = 'https://www.python.org/ftp/python/3.15.2/python-3.15.2-embed-arm64.zip'
+  $PythonUrl = 'https://www.python.org/ftp/python/3.15.3/python-3.15.3-embed-arm64.zip'
 }
 $PythonPath = [uri]::new($PythonUrl).Segments[-1] -ireplace '(python-\d+\.\d+\.\d+)-embed-\w+\.zip', 'C:\$1'
 
