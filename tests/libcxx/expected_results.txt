@@ -566,17 +566,9 @@ std/utilities/variant/variant.relops/three_way.pass.cpp:1 FAIL
 std/algorithms/robust_re_difference_type.compile.pass.cpp:0 SKIPPED
 std/algorithms/robust_re_difference_type.compile.pass.cpp:1 SKIPPED
 
-# DevCom-10439137 VSO-1869865: Discarded id-expression causes unnecessary reading
-std/containers/sequences/array/array.cons/initialization.pass.cpp:0 FAIL
-std/containers/sequences/array/array.cons/initialization.pass.cpp:1 FAIL
-
 # DevCom-10456523 VSO-1880569: MSVC incorrectly raises constant evaluation failure in pointer comparison
 std/algorithms/robust_against_adl.compile.pass.cpp:0 FAIL
 std/algorithms/robust_against_adl.compile.pass.cpp:1 FAIL
-
-# VSO-1948221 x86chk ICE with constexpr type_info: Assertion failed: isIndirection()
-std/language.support/support.rtti/type.info/type_info.equal.pass.cpp:0 FAIL
-std/language.support/support.rtti/type.info/type_info.equal.pass.cpp:1 FAIL
 
 # VSO-2338880 constexpr error in vector::iterator's _Compat() check when using views::transform
 std/algorithms/alg.modifying.operations/alg.copy/ranges.copy_backward.pass.cpp:0 FAIL
@@ -593,10 +585,6 @@ std/ranges/range.adaptors/range.join.with/range.join.with.iterator/types.compile
 std/ranges/range.adaptors/range.join.with/range.join.with.iterator/types.compile.pass.cpp:1 FAIL
 std/ranges/range.adaptors/range.join.with/range.join.with.view/begin.pass.cpp:0 FAIL
 std/ranges/range.adaptors/range.join.with/range.join.with.view/begin.pass.cpp:1 FAIL
-
-# VSO-2574465 constexpr error with a static_assert accessing a local variable: failure was caused by a read of a variable outside its lifetime
-std/containers/views/mdspan/mdspan/index_operator.pass.cpp:0 FAIL
-std/containers/views/mdspan/mdspan/index_operator.pass.cpp:1 FAIL
 
 # VSO-2574469 constexpr error in unique_ptr with a reference-to-function deleter: failure was caused by a read of an uninitialized symbol
 std/utilities/smartptr/unique.ptr/unique.ptr.class/unique.ptr.ctor/pointer_deleter.pass.cpp:0 FAIL
