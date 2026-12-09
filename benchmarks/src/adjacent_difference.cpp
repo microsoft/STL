@@ -30,8 +30,8 @@ void bm(benchmark::State& state) {
         ranges::generate(input, [&] { return dis(gen); });
     } else {
         static_assert(is_unsigned_v<T>, "This avoids signed integers to avoid UB; they shouldn't perform differently");
-        uniform_int_distribution<conditional_t<sizeof(T) != 1, T, unsigned int>> dis(0, numeric_limits<T>::max());
-        ranges::generate(input, [&] { return static_cast<T>(dis(gen)); });
+        uniform_int_distribution<T> dis(0, numeric_limits<T>::max());
+        ranges::generate(input, [&] { return dis(gen); });
     }
 
     for (auto _ : state) {
