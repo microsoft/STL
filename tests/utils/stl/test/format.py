@@ -12,7 +12,7 @@ import os
 import re
 import shutil
 
-import lit
+import lit.Test
 
 from stl.test.tests import LibcxxTest, STLTest, TestType
 import stl.test.file_parsing
@@ -22,7 +22,7 @@ import stl.util
 @dataclass
 class TestStep:
     cmd: list[str] = field(default_factory=list)
-    workDir: os.PathLike = field(default=Path('.'))
+    workDir: str = field(default='.')
     env: dict[str, str] = field(default_factory=dict)
     shouldFail: bool = field(default=False)
 
@@ -45,19 +45,20 @@ def _mergeEnvironments(currentEnv, otherEnv):
 
     return resultEnv
 
-def _getEnvLst(sourcePath, localConfig):
+def _getEnvLst(sourcePath: str, localConfig) -> Path | None:
     envlstPath = getattr(localConfig, 'envlst_path', None)
-    if envlstPath is None:
-        cwd = Path(sourcePath)
-        if (cwd / 'env.lst').is_file():
-            envlstPath = cwd / 'env.lst'
-        else:
-            for parent in cwd.parents:
-                if (parent / 'env.lst').is_file():
-                    envlstPath = parent / 'env.lst'
-                    break
+    if envlstPath is not None:
+        return Path(envlstPath)
 
-    return envlstPath
+    cwd = Path(sourcePath)
+    if (cwd / 'env.lst').is_file():
+        return cwd / 'env.lst'
+
+    for parent in cwd.parents:
+        if (parent / 'env.lst').is_file():
+            return parent / 'env.lst'
+
+    return None
 
 def _isLegalDirectory(sourcePath, test_subdirs):
     for prefix in test_subdirs:
@@ -80,6 +81,7 @@ class STLTestFormat:
         envlstPath = _getEnvLst(sourcePath, localConfig)
 
         envEntries = None
+        envNumWidth = 0
         if envlstPath is not None:
             envEntries = stl.test.file_parsing.parse_env_lst_file(envlstPath)
             envNumWidth = len(str(len(envEntries)))
@@ -96,6 +98,7 @@ class STLTestFormat:
                     if any(re.search(ext, filename) for ext in localConfig.suffixes):
                         if envEntries is None:
                             litConfig.fatal("Could not find an env.lst file.")
+                            return
 
                         for envNum, envEntry in enumerate(envEntries):
                             yield testClass(testSuite, pathInSuite + (filename,),
@@ -115,8 +118,8 @@ class STLTestFormat:
     def getStages(self, test, litConfig):
         @dataclass
         class SharedState:
-            execFile: os.PathLike | None = field(default=None)
-            execDir: os.PathLike = field(default_factory=Path)
+            execFile: str | None = field(default=None)
+            execDir: str = field(default='.')
             env: dict[str, str] = field(default_factory=dict)
 
         execDir, _ = test.getTempPaths()
@@ -190,10 +193,6 @@ class STLTestFormat:
             if result:
                 return result
 
-            # This test is expected to fail at some point, but we're not sure if
-            # it should fail during the build phase or the test phase.
-            someFail = test.expectedResult and test.expectedResult.isFailure
-
             stages = self.getStages(test, litConfig)
 
             report = ''
@@ -212,7 +211,7 @@ class STLTestFormat:
 
                     report += stl.util.makeReport(cmd, out, err, rc)
                     if (step.shouldFail and rc == 0) or (not step.shouldFail and rc != 0):
-                        if someFail:
+                        if test.expectedToFail:
                             test.xfails = ['*']
                         return (lit.Test.FAIL, report)
 

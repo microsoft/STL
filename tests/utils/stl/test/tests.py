@@ -15,9 +15,9 @@ import shutil
 
 from lit.Test import Result, SKIPPED, Test, UNSUPPORTED
 from libcxx.test.dsl import Feature
-import lit
+import lit.TestRunner
 
-_compilerPathCache = dict()
+_compilerPathCache: dict[str, str | None] = dict()
 
 
 class TestType(Flag):
@@ -30,7 +30,7 @@ class TestType(Flag):
 
 
 class STLTest(Test):
-    compilerNotFound = set()
+    compilerNotFound: set[str] = set()
 
     def __init__(self, suite, pathInSuite, litConfig, testConfig, envlstEntry, envNum):
         self.envNum = envNum
@@ -46,10 +46,11 @@ class STLTest(Test):
         self.compileFlags = []
         self.cxx = None
         self.env = {}
+        self.expectedToFail = False
         self.fileDependencies = []
         self.flags = []
         self.linkFlags = []
-        self.testType = None
+        self.testType = TestType.UNKNOWN
 
         result = self._configureExpectedResult(litConfig)
         if result:
@@ -86,20 +87,28 @@ class STLTest(Test):
             return Result(UNSUPPORTED, 'clang does not support debug variants of the STL with ASan')
 
         self._configureTestType()
+        testTypeIsBuild = TestType.COMPILE in self.testType or TestType.LINK in self.testType
 
-        forceFail = self.expectedResult and self.expectedResult.isFailure
-        buildFail = forceFail and TestType.COMPILE|TestType.LINK in self.testType
+        # This test can be expected to fail because of expected_results.txt or an XFAIL directive in the test file.
+        self.expectedToFail = bool(self.expectedResult and self.expectedResult.isFailure) or self.isExpectedToFail()
 
-        if (litConfig.build_only and buildFail):
-            self.xfails = ['*']
-        elif (not litConfig.build_only and forceFail):
-            self.xfails = ['*']
+        # 1. If this isn't expected to fail, setting self.xfails to [] will leave the result as PASS or FAIL.
+        # 2. If this is expected to fail, and it's a build test, the failure must be expected during the build phase.
+        #    Setting self.xfails to ['*'] will tell LLVM lit to turn the result into XPASS or XFAIL.
+        # 3. If this is expected to fail, and we're configured to build and run it, then we also want XPASS or XFAIL.
+        # 4. If this is expected to fail, it's a runtime test, and we're configured to only build it, then we don't
+        #    know whether the failure is expected during the build phase or the run phase. Setting self.xfails to []
+        #    will lead to the result being PASS or XFAIL, which is desirable. If it builds, STLTestFormat.execute()
+        #    will return PASS. As self.xfails is [], LLVM lit leaves PASS unaltered. If it doesn't build,
+        #    STLTestFormat.execute() will notice that test.expectedToFail was set to True here, then it will
+        #    update test.xfails to ['*'] before returning FAIL. That will cause LLVM lit to produce XFAIL.
+        self.xfails = ['*'] if self.expectedToFail and (testTypeIsBuild or not litConfig.build_only) else []
 
         return None
 
     def _parseTest(self):
-        additionalCompileFlags = []
-        fileDependencies = []
+        additionalCompileFlags: list[str] = []
+        fileDependencies: list[str] = []
         parsers = [
             lit.TestRunner.IntegratedTestKeywordParser('FILE_DEPENDENCIES:',
                                                        lit.TestRunner.ParserKind.LIST,

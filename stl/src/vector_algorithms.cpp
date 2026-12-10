@@ -67,10 +67,12 @@ namespace {
         return (__processor_features_0_63 & _Mask_sve2) != 0;
     }
 
-    // IMPORTANT: __declspec(noinline) is necessary because any use of SVE intrinsics
-    // will generate an SVE prologue outside of branches like `if (_Use_FEAT_SVE())`.
-    __declspec(noinline) size_t _Sve_vl() noexcept {
-        return svcntb();
+    // If _Use_FEAT_SVE() is false, _Get_sve_vl_bytes() is zero.
+    // Otherwise, the SVE vector length is always a power of two.
+    // Arm Architecture Reference Manual for A-profile architecture, B1.4.2 "Configurable SVE vector lengths":
+    // "The architecturally defined SVL set is all powers of two from 128 to 2048 bits inclusive."
+    size_t _Get_sve_vl_bytes() noexcept {
+        return __arm64_sve_vl; // records the result of svcntb()
     }
 #endif // ^^^ defined(_M_ARM64) ^^^
 
@@ -2926,17 +2928,25 @@ namespace {
                     } else {
                         if constexpr (_Traits::_Tail_mask != 0) {
                             const size_t _Remaining_byte_size = _Byte_length(_First, _Last);
-                            bool _Last_portion;
+                            bool _Process_tail_bytes;
 
                             if constexpr (_Traits::_Has_portion_max) {
-                                _Last_portion = (_Remaining_byte_size & ~_Traits::_Vec_mask) == 0;
+                                // Was it the last portion?
+                                _Process_tail_bytes = (_Remaining_byte_size & ~_Traits::_Vec_mask) == 0;
+
+                                if (_Process_tail_bytes && _mm256_testz_si256(_Cur_idx, _Cur_idx)) {
+                                    // _Cur_idx has overflowed, this happens if the last portion was the whole portion,
+                                    // don't process tail bytes here then, as the match will have an incorrect index
+                                    // (it will be handled in the scalar part)
+                                    _Process_tail_bytes = false;
+                                }
                             } else {
-                                _Last_portion = true;
+                                _Process_tail_bytes = true;
                             }
 
                             const size_t _Tail_byte_size = _Remaining_byte_size & _Traits::_Tail_mask;
 
-                            if (_Last_portion && _Tail_byte_size != 0) {
+                            if (_Process_tail_bytes && _Tail_byte_size != 0) {
                                 const auto _Tail_mask = _Avx2_tail_mask_32(_Tail_byte_size);
                                 auto _Tail_vals       = _Traits::_Load_mask(_First, _Tail_mask);
                                 if constexpr (!_Is_signed && !_Traits::_Has_unsigned_cmp) {
@@ -3083,38 +3093,43 @@ namespace {
                 _Traits::_Exit_vectorized(); // TRANSITION, DevCom-10331414
             }
 
-            if constexpr (!_Is_signed && !_Traits::_Has_unsigned_cmp) {
-                constexpr _Ty _Correction = _Ty{1} << (sizeof(_Ty) * 8 - 1);
+            constexpr bool _Skip_scalar_tail =
+                (_Traits::_Tail_mask & sizeof(_Ty)) == sizeof(_Ty) && !_Traits::_Has_portion_max;
 
-                if constexpr ((_Mode & _Mode_min) != 0) {
-                    _Cur_min_val += _Correction;
-                }
+            if constexpr (!_Skip_scalar_tail) {
+                if constexpr (!_Is_signed && !_Traits::_Has_unsigned_cmp) {
+                    constexpr _Ty _Correction = _Ty{1} << (sizeof(_Ty) * 8 - 1);
 
-                if constexpr ((_Mode & _Mode_max) != 0) {
-                    _Cur_max_val += _Correction;
-                }
-            }
+                    if constexpr ((_Mode & _Mode_min) != 0) {
+                        _Cur_min_val += _Correction;
+                    }
 
-            for (auto _Ptr = static_cast<const _Ty*>(_First); _Ptr != _Last; ++_Ptr) {
-                if constexpr ((_Mode & _Mode_min) != 0) {
-                    if (*_Ptr < _Cur_min_val) {
-                        _Res_min     = _Ptr;
-                        _Cur_min_val = *_Ptr;
+                    if constexpr ((_Mode & _Mode_max) != 0) {
+                        _Cur_max_val += _Correction;
                     }
                 }
 
-                if constexpr (_Mode == _Mode_max) {
-                    if (_Cur_max_val < *_Ptr) {
-                        _Res_max     = _Ptr;
-                        _Cur_max_val = *_Ptr;
+                for (auto _Ptr = static_cast<const _Ty*>(_First); _Ptr != _Last; ++_Ptr) {
+                    if constexpr ((_Mode & _Mode_min) != 0) {
+                        if (*_Ptr < _Cur_min_val) {
+                            _Res_min     = _Ptr;
+                            _Cur_min_val = *_Ptr;
+                        }
                     }
-                } else if constexpr (_Mode == _Mode_both) {
-                    // Not using else after the _Cur_min part for _Mode_both!
-                    // * Needed for correctness if start with max, as we don't handle specially the first element.
-                    // * Promote branchless code generation.
-                    if (_Cur_max_val <= *_Ptr) {
-                        _Res_max     = _Ptr;
-                        _Cur_max_val = *_Ptr;
+
+                    if constexpr (_Mode == _Mode_max) {
+                        if (_Cur_max_val < *_Ptr) {
+                            _Res_max     = _Ptr;
+                            _Cur_max_val = *_Ptr;
+                        }
+                    } else if constexpr (_Mode == _Mode_both) {
+                        // Not using else after the _Cur_min part for _Mode_both!
+                        // * Needed for correctness if start with max, as we don't handle specially the first element.
+                        // * Promote branchless code generation.
+                        if (_Cur_max_val <= *_Ptr) {
+                            _Res_max     = _Ptr;
+                            _Cur_max_val = *_Ptr;
+                        }
                     }
                 }
             }
@@ -3325,25 +3340,29 @@ namespace {
                 _Advance_bytes(_First, sizeof(_Ty));
             }
 
+            constexpr bool _Skip_scalar_tail = (_Traits::_Tail_mask & sizeof(_Ty)) == sizeof(_Ty);
+
+            if constexpr (!_Skip_scalar_tail) {
 // Avoid auto-vectorization of the scalar tail, as this is not beneficial for performance.
 #pragma loop(no_vector)
-            for (auto _Ptr = static_cast<const _Ty*>(_First); _Ptr != _Last; ++_Ptr) {
-                if constexpr ((_Mode & _Mode_min) != 0) {
-                    if (*_Ptr < _Cur_min_val) {
-                        _Cur_min_val = *_Ptr;
+                for (auto _Ptr = static_cast<const _Ty*>(_First); _Ptr != _Last; ++_Ptr) {
+                    if constexpr ((_Mode & _Mode_min) != 0) {
+                        if (*_Ptr < _Cur_min_val) {
+                            _Cur_min_val = *_Ptr;
+                        }
                     }
-                }
 
-                if constexpr ((_Mode & _Mode_max) != 0) {
-                    if (_Cur_max_val < *_Ptr) {
-                        _Cur_max_val = *_Ptr;
+                    if constexpr ((_Mode & _Mode_max) != 0) {
+                        if (_Cur_max_val < *_Ptr) {
+                            _Cur_max_val = *_Ptr;
+                        }
                     }
-                }
 
-                // _Mode_both could have been handled separately with 'else'.
-                // We have _Cur_min_val / _Cur_max_val initialized by processing at least one element,
-                // so the 'else' would be correct here.
-                // But still separate 'if' statements promote branchless codegen.
+                    // _Mode_both could have been handled separately with 'else'.
+                    // We have _Cur_min_val / _Cur_max_val initialized by processing at least one element,
+                    // so the 'else' would be correct here.
+                    // But still separate 'if' statements promote branchless codegen.
+                }
             }
 
             if constexpr (_Mode == _Mode_min) {
@@ -5173,13 +5192,19 @@ namespace {
                         return _First;
                     }
 
-                    _Carry = static_cast<uint32_t>(__ull_rshift(_Msk_with_carry, static_cast<int>(_Tail)));
+                    if constexpr (sizeof(_Ty) < 4) {
+                        _Advance_bytes(_First, _Tail);
 
-                    _Advance_bytes(_First, _Tail);
+                        _Carry = static_cast<uint32_t>(__ull_rshift(_Msk_with_carry, static_cast<int>(_Tail)));
+                    }
                 }
 
-                _Mid1 = static_cast<const _Ty*>(_First);
-                _Rewind_bytes(_First, _lzcnt_u32(~_Carry));
+                if constexpr (sizeof(_Ty) < 4) {
+                    _Mid1 = static_cast<const _Ty*>(_First);
+                    _Rewind_bytes(_First, _lzcnt_u32(~_Carry));
+                } else {
+                    return _Last;
+                }
             } else if constexpr (sizeof(_Ty) < 8) {
                 if (_Count <= 8 / sizeof(_Ty) && _Length >= 16 && _Use_sse42()) {
                     const int _Bytes_count = static_cast<int>(_Count * sizeof(_Ty));
@@ -6962,7 +6987,7 @@ namespace {
                     return _Last1;
                 }
 
-                const size_t _Sve_vl_bytes    = svcntb();
+                const size_t _Sve_vl_bytes    = _Get_sve_vl_bytes();
                 const void* _Stop1            = _First1;
                 const size_t _Haystack_length = _Byte_length(_First1, _Last1);
                 _Advance_bytes(_Stop1, _Haystack_length & ~(_Sve_vl_bytes - 1));
@@ -7256,11 +7281,13 @@ namespace {
             struct _Find_first_of_traits;
 
             template <>
-            struct _Find_first_of_traits<uint32_t> {
-                static __m256i _Cmp_avx(const __m256i _Lhs, const __m256i _Rhs) noexcept {
-                    return _mm256_cmpeq_epi32(_Lhs, _Rhs);
-                }
+            struct _Find_first_of_traits<uint8_t> : _Finding::_Find_traits_1 {};
 
+            template <>
+            struct _Find_first_of_traits<uint16_t> : _Finding::_Find_traits_2 {};
+
+            template <>
+            struct _Find_first_of_traits<uint32_t> : _Finding::_Find_traits_4 {
                 template <size_t _Amount>
                 static __m256i _Spread_avx(__m256i _Val, const size_t _Needle_length_el) noexcept {
                     if constexpr (_Amount == 0) {
@@ -7304,11 +7331,7 @@ namespace {
             };
 
             template <>
-            struct _Find_first_of_traits<uint64_t> {
-                static __m256i _Cmp_avx(const __m256i _Lhs, const __m256i _Rhs) noexcept {
-                    return _mm256_cmpeq_epi64(_Lhs, _Rhs);
-                }
-
+            struct _Find_first_of_traits<uint64_t> : _Finding::_Find_traits_8 {
                 template <size_t _Amount>
                 static __m256i _Spread_avx(const __m256i _Val, const size_t _Needle_length_el) noexcept {
                     if constexpr (_Amount == 0) {
@@ -7464,6 +7487,112 @@ namespace {
                         _First1, _Haystack_length, _First2, _First2, _Last_needle_length_el);
                 }
             }
+
+            template <class _Ty, _Predicate _Pred>
+            const void* _Impl_needle_4_or_less(const void* _First1, size_t _Haystack_length, const void* const _First2,
+                const size_t _Needle_length) noexcept {
+                using _Traits   = _Find_first_of_traits<_Ty>;
+                const auto _Val = reinterpret_cast<const _Ty*>(_First2);
+
+                if (const size_t _Avx_size = _Haystack_length & ~size_t{0x1F}; _Avx_size != 0 && _Use_avx2()) {
+                    _Zeroupper_on_exit _Guard; // TRANSITION, DevCom-10331414
+
+                    const __m256i _Comparand0 = _Traits::_Set_avx(_Val[0]);
+                    const __m256i _Comparand1 = _Traits::_Set_avx(_Val[_Needle_length > 1 * sizeof(_Ty) ? 1 : 0]);
+                    const __m256i _Comparand2 = _Traits::_Set_avx(_Val[_Needle_length > 2 * sizeof(_Ty) ? 2 : 0]);
+                    const __m256i _Comparand3 = _Traits::_Set_avx(_Val[_Needle_length > 3 * sizeof(_Ty) ? 3 : 0]);
+                    const void* _Stop_at      = _First1;
+                    _Advance_bytes(_Stop_at, _Avx_size);
+
+                    do {
+                        const __m256i _Data = _mm256_loadu_si256(static_cast<const __m256i*>(_First1));
+                        __m256i _Cmp        = _Traits::_Cmp_avx(_Data, _Comparand0);
+                        _Cmp                = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, _Comparand1));
+                        _Cmp                = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, _Comparand2));
+                        _Cmp                = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, _Comparand3));
+                        unsigned int _Bingo = _mm256_movemask_epi8(_Cmp);
+
+                        if constexpr (_Pred == _Predicate::_None_of) {
+                            _Bingo ^= 0xFFFF'FFFF;
+                        }
+
+                        if (_Bingo != 0) {
+                            const unsigned long _Offset = _tzcnt_u32(_Bingo);
+                            _Advance_bytes(_First1, _Offset);
+                            return _First1;
+                        }
+
+                        _Advance_bytes(_First1, 32);
+                    } while (_First1 != _Stop_at);
+
+                    if (const size_t _Avx_tail_size = _Haystack_length & 0x1C; _Avx_tail_size != 0) {
+                        const __m256i _Tail_mask = _Avx2_tail_mask_32(_Avx_tail_size);
+                        const __m256i _Data      = _mm256_maskload_epi32(static_cast<const int*>(_First1), _Tail_mask);
+                        __m256i _Cmp             = _Traits::_Cmp_avx(_Data, _Comparand0);
+                        _Cmp                     = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, _Comparand1));
+                        _Cmp                     = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, _Comparand2));
+                        _Cmp                     = _mm256_or_si256(_Cmp, _Traits::_Cmp_avx(_Data, _Comparand3));
+                        unsigned int _Bingo      = _mm256_movemask_epi8(_mm256_and_si256(_Cmp, _Tail_mask));
+
+                        if constexpr (_Pred == _Predicate::_None_of) {
+                            _Bingo ^= (1 << _Avx_tail_size) - 1;
+                        }
+
+                        if (_Bingo != 0) {
+                            const unsigned long _Offset = _tzcnt_u32(_Bingo);
+                            _Advance_bytes(_First1, _Offset);
+                            return _First1;
+                        }
+
+                        _Advance_bytes(_First1, _Avx_tail_size);
+                    }
+
+                    if constexpr (sizeof(_Ty) >= 4) {
+                        return _First1;
+                    } else {
+                        _Haystack_length &= 0x3;
+                    }
+                } else if (const size_t _Sse_size = _Haystack_length & ~size_t{0xF}; _Sse_size != 0 && _Use_sse42()) {
+                    const __m128i _Comparand0 = _Traits::_Set_sse(_Val[0]);
+                    const __m128i _Comparand1 = _Traits::_Set_sse(_Val[_Needle_length > 1 * sizeof(_Ty) ? 1 : 0]);
+                    const __m128i _Comparand2 = _Traits::_Set_sse(_Val[_Needle_length > 2 * sizeof(_Ty) ? 2 : 0]);
+                    const __m128i _Comparand3 = _Traits::_Set_sse(_Val[_Needle_length > 3 * sizeof(_Ty) ? 3 : 0]);
+                    const void* _Stop_at      = _First1;
+                    _Advance_bytes(_Stop_at, _Sse_size);
+
+                    do {
+                        const __m128i _Data = _mm_loadu_si128(static_cast<const __m128i*>(_First1));
+                        __m128i _Cmp        = _Traits::_Cmp_sse(_Data, _Comparand0);
+                        _Cmp                = _mm_or_si128(_Cmp, _Traits::_Cmp_sse(_Data, _Comparand1));
+                        _Cmp                = _mm_or_si128(_Cmp, _Traits::_Cmp_sse(_Data, _Comparand2));
+                        _Cmp                = _mm_or_si128(_Cmp, _Traits::_Cmp_sse(_Data, _Comparand3));
+                        unsigned int _Bingo = _mm_movemask_epi8(_Cmp);
+
+                        if constexpr (_Pred == _Predicate::_None_of) {
+                            _Bingo ^= 0xFFFF;
+                        }
+
+                        if (_Bingo != 0) {
+                            unsigned long _Offset;
+                            // CodeQL [SM02313] _Offset is always initialized: we just tested `if (_Bingo != 0)`.
+                            _BitScanForward(&_Offset, _Bingo);
+                            _Advance_bytes(_First1, _Offset);
+                            return _First1;
+                        }
+
+                        _Advance_bytes(_First1, 16);
+                    } while (_First1 != _Stop_at);
+
+                    _Haystack_length &= 0xF;
+                }
+
+                const void* _Last1 = _First1;
+                _Advance_bytes(_Last1, _Haystack_length);
+                const void* _Last2 = _First2;
+                _Advance_bytes(_Last2, _Needle_length);
+                return _Fallback<_Ty, _Pred>(_First1, _Last1, _First2, _Last2);
+            }
+
 #endif // ^^^ !defined(_M_ARM64) && !defined(_M_ARM64EC) ^^^
 
             template <class _Ty>
@@ -7480,15 +7609,20 @@ namespace {
 #if defined(_M_ARM64) || defined(_M_ARM64EC)
                 return _Shuffle_impl_dispatch<_Ty, _Predicate::_Any_of>(_First1, _Last1, _First2, _Last2);
 #else // ^^^ defined(_M_ARM64) || defined(_M_ARM64EC) / !defined(_M_ARM64) && !defined(_M_ARM64EC) vvv
+                const auto _Needle_length = _Byte_length(_First2, _Last2);
+                if (_Needle_length <= 4 * sizeof(_Ty) && _Needle_length != 0) {
+                    return _Impl_needle_4_or_less<_Ty, _Predicate::_Any_of>(
+                        _First1, _Byte_length(_First1, _Last1), _First2, _Needle_length);
+                }
+
                 if constexpr (sizeof(_Ty) <= 2) {
                     if (_Use_sse42()) {
                         return _Impl_pcmpestri<_Ty, _Predicate::_Any_of>(
-                            _First1, _Byte_length(_First1, _Last1), _First2, _Byte_length(_First2, _Last2));
+                            _First1, _Byte_length(_First1, _Last1), _First2, _Needle_length);
                     }
                 } else {
                     if (_Use_avx2()) {
-                        return _Impl_4_8<_Ty>(
-                            _First1, _Byte_length(_First1, _Last1), _First2, _Byte_length(_First2, _Last2));
+                        return _Impl_4_8<_Ty>(_First1, _Byte_length(_First1, _Last1), _First2, _Needle_length);
                     }
                 }
 
@@ -9763,12 +9897,9 @@ namespace {
         template <class _Traits, class _Ty>
         __declspec(noalias) __declspec(noinline) void __stdcall _Replace_sve(
             void* _First, void* const _Last, const _Ty _Old_val, const _Ty _New_val) noexcept {
-            // Arm Architecture Reference Manual for A-profile architecture,
-            // B1.4.2 "Configurable SVE vector lengths":
-            // "The architecturally defined SVL set is all powers of two from 128 to 2048 bits inclusive."
-            const size_t _Sve_vl        = svcntb();
+            const size_t _Sve_vl_bytes  = _Get_sve_vl_bytes();
             const size_t _Size_bytes    = _Byte_length(_First, _Last);
-            const size_t _Full_vl_bytes = _Size_bytes & ~size_t{_Sve_vl - 1};
+            const size_t _Full_vl_bytes = _Size_bytes & ~size_t{_Sve_vl_bytes - 1};
 
             const void* _Stop_at = _First;
             _Advance_bytes(_Stop_at, _Full_vl_bytes);
@@ -9781,10 +9912,10 @@ namespace {
                 const auto _Data = _Traits::_Load(_True, _First);
                 const auto _Mask = _Traits::_Cmp(_True, _Data, _Comparand);
                 _Traits::_Store(_Mask, _First, _Replacement);
-                _Advance_bytes(_First, _Sve_vl);
+                _Advance_bytes(_First, _Sve_vl_bytes);
             }
 
-            if (const size_t _Tail_length = _Size_bytes & size_t{_Sve_vl - 1}; _Tail_length != 0) {
+            if (const size_t _Tail_length = _Size_bytes & size_t{_Sve_vl_bytes - 1}; _Tail_length != 0) {
                 const auto _Tail_mask = svwhilelt_b8(size_t{0}, _Tail_length);
                 const auto _Data      = _Traits::_Load(_Tail_mask, _First);
                 const auto _Mask      = _Traits::_Cmp(_Tail_mask, _Data, _Comparand);
@@ -10257,7 +10388,7 @@ namespace {
             using _Vec_t = svuint64_t;
 
             static size_t _Step() noexcept {
-                return svcntd();
+                return _Get_sve_vl_bytes() / 8; // i.e. svcntd()
             }
 
             static svbool_t _Whilelt(const size_t _Op1, const size_t _Op2) noexcept {
@@ -10303,7 +10434,7 @@ namespace {
             using _Vec_t = svuint32_t;
 
             static size_t _Step() noexcept {
-                return svcntw();
+                return _Get_sve_vl_bytes() / 4; // i.e. svcntw()
             }
 
             static svbool_t _Whilelt(const size_t _Op1, const size_t _Op2) noexcept {
@@ -10818,7 +10949,7 @@ extern "C" {
 
 void* __stdcall __std_remove_1(void* _First, void* const _Last, const uint8_t _Val) noexcept {
 #if defined(_M_ARM64) // not ARM64EC, which lacks SVE
-    if (_Use_FEAT_SVE() && _Sve_vl() > 16) {
+    if (_Use_FEAT_SVE() && _Get_sve_vl_bytes() > 16) {
         return _Removing::_Remove_impl_sve<_Removing::_Alg::_Remove, _Removing::_Sve_1>(_First, _Last, _First, _Val);
     }
 #endif // ^^^ defined(_M_ARM64) ^^^
@@ -10847,7 +10978,7 @@ void* __stdcall __std_remove_1(void* _First, void* const _Last, const uint8_t _V
 
 void* __stdcall __std_remove_2(void* _First, void* const _Last, const uint16_t _Val) noexcept {
 #if defined(_M_ARM64) // not ARM64EC, which lacks SVE
-    if (_Use_FEAT_SVE() && _Sve_vl() > 16) {
+    if (_Use_FEAT_SVE() && _Get_sve_vl_bytes() > 16) {
         return _Removing::_Remove_impl_sve<_Removing::_Alg::_Remove, _Removing::_Sve_2>(_First, _Last, _First, _Val);
     }
 #endif // ^^^ defined(_M_ARM64) ^^^
@@ -10944,7 +11075,7 @@ void* __stdcall __std_remove_copy_1(
 
 #if defined(_M_ARM64) // not ARM64EC, which lacks SVE
     // For 8-bit element types SVE is only faster than Neon at same VL for small input sizes.
-    const bool _Use_sve = _Use_FEAT_SVE() && (_Size_bytes <= 96 || _Sve_vl() > 16);
+    const bool _Use_sve = _Use_FEAT_SVE() && (_Size_bytes <= 96 || _Get_sve_vl_bytes() > 16);
     if (_Use_sve) {
         return _Removing::_Remove_impl_sve<_Removing::_Alg::_Remove_copy, _Removing::_Sve_1>(_First, _Last, _Out, _Val);
     }
@@ -11037,7 +11168,7 @@ void* __stdcall __std_remove_copy_8(
 
 #if defined(_M_ARM64) // not ARM64EC, which lacks SVE
     // For 64-bit element types SVE is only faster than the scalar fallback at VL128 for large input sizes.
-    const bool _Use_sve = _Use_FEAT_SVE() && (_Size_bytes > 512 || _Sve_vl() > 16);
+    const bool _Use_sve = _Use_FEAT_SVE() && (_Size_bytes > 512 || _Get_sve_vl_bytes() > 16);
     if (_Use_sve) {
         return _Removing::_Remove_impl_sve<_Removing::_Alg::_Remove_copy, _Removing::_Sve_8>(_First, _Last, _Out, _Val);
     }
@@ -11074,7 +11205,7 @@ void* __stdcall __std_unique_1(void* _First, void* const _Last) noexcept {
     const size_t _Size_bytes = _Byte_length(_First, _Last);
 
 #if defined(_M_ARM64) // not ARM64EC, which lacks SVE
-    const bool _Use_sve = _Use_FEAT_SVE() && (_Size_bytes <= 64 || _Sve_vl() > 16);
+    const bool _Use_sve = _Use_FEAT_SVE() && (_Size_bytes <= 64 || _Get_sve_vl_bytes() > 16);
     if (_Use_sve) {
         return _Removing::_Unique_impl_sve<_Removing::_Alg::_Remove, _Removing::_Sve_1, uint8_t>(
             _First, _Last, _First, _Size_bytes);
@@ -11112,7 +11243,7 @@ void* __stdcall __std_unique_2(void* _First, void* const _Last) noexcept {
     const size_t _Size_bytes = _Byte_length(_First, _Last);
 
 #if defined(_M_ARM64) // not ARM64EC, which lacks SVE
-    const bool _Use_sve = _Use_FEAT_SVE() && (_Size_bytes <= 512 || _Sve_vl() > 16);
+    const bool _Use_sve = _Use_FEAT_SVE() && (_Size_bytes <= 512 || _Get_sve_vl_bytes() > 16);
     if (_Use_sve) {
         return _Removing::_Unique_impl_sve<_Removing::_Alg::_Remove, _Removing::_Sve_2, uint16_t>(
             _First, _Last, _First, _Size_bytes);
@@ -11150,7 +11281,7 @@ void* __stdcall __std_unique_4(void* _First, void* const _Last) noexcept {
     const size_t _Size_bytes = _Byte_length(_First, _Last);
 
 #if defined(_M_ARM64) // not ARM64EC, which lacks SVE
-    const bool _Use_sve = _Use_FEAT_SVE() && (_Size_bytes >= 32 || _Sve_vl() > 16);
+    const bool _Use_sve = _Use_FEAT_SVE() && (_Size_bytes >= 32 || _Get_sve_vl_bytes() > 16);
     if (_Use_sve) {
         return _Removing::_Unique_impl_sve<_Removing::_Alg::_Remove, _Removing::_Sve_4, uint32_t>(
             _First, _Last, _First, _Size_bytes);
@@ -11195,7 +11326,7 @@ void* __stdcall __std_unique_8(void* _First, void* const _Last) noexcept {
     [[maybe_unused]] const size_t _Size_bytes = _Byte_length(_First, _Last);
 
 #if defined(_M_ARM64) // not ARM64EC, which lacks SVE
-    const bool _Use_sve = _Use_FEAT_SVE() && (_Size_bytes >= 256 || _Sve_vl() > 16);
+    const bool _Use_sve = _Use_FEAT_SVE() && (_Size_bytes >= 256 || _Get_sve_vl_bytes() > 16);
     if (_Use_sve) {
         return _Removing::_Unique_impl_sve<_Removing::_Alg::_Remove, _Removing::_Sve_8, uint64_t>(
             _First, _Last, _First, _Size_bytes);
@@ -11231,7 +11362,7 @@ void* __stdcall __std_unique_copy_1(const void* _First, const void* const _Last,
     const size_t _Size_bytes = _Byte_length(_First, _Last);
 
 #if defined(_M_ARM64) // not ARM64EC, which lacks SVE
-    if (_Use_FEAT_SVE() && _Sve_vl() > 16) {
+    if (_Use_FEAT_SVE() && _Get_sve_vl_bytes() > 16) {
         _Advance_bytes(_Dest, 1);
         return _Removing::_Unique_impl_sve<_Removing::_Alg::_Remove_copy, _Removing::_Sve_1, uint8_t>(
             _First, _Last, _Dest, _Size_bytes);
@@ -11267,7 +11398,7 @@ void* __stdcall __std_unique_copy_2(const void* _First, const void* const _Last,
     const size_t _Size_bytes = _Byte_length(_First, _Last);
 
 #if defined(_M_ARM64) // not ARM64EC, which lacks SVE
-    if (_Use_FEAT_SVE() && _Sve_vl() > 16) {
+    if (_Use_FEAT_SVE() && _Get_sve_vl_bytes() > 16) {
         _Advance_bytes(_Dest, 2);
         return _Removing::_Unique_impl_sve<_Removing::_Alg::_Remove_copy, _Removing::_Sve_2, uint16_t>(
             _First, _Last, _Dest, _Size_bytes);
@@ -11303,7 +11434,7 @@ void* __stdcall __std_unique_copy_4(const void* _First, const void* const _Last,
     const size_t _Size_bytes = _Byte_length(_First, _Last);
 
 #if defined(_M_ARM64) // not ARM64EC, which lacks SVE
-    if (_Use_FEAT_SVE() && _Sve_vl() > 16) {
+    if (_Use_FEAT_SVE() && _Get_sve_vl_bytes() > 16) {
         _Advance_bytes(_Dest, 4);
         return _Removing::_Unique_impl_sve<_Removing::_Alg::_Remove_copy, _Removing::_Sve_4, uint32_t>(
             _First, _Last, _Dest, _Size_bytes);
@@ -12112,7 +12243,7 @@ namespace {
         // will generate an SVE prologue outside of branches like `if (_Use_FEAT_SVE())`.
         __declspec(noinline) void _Impl_sve_1(char* const _Dest, const void* _Src, const size_t _Size_bits,
             const char _Elem0, const char _Elem1) noexcept {
-            const size_t _Step_size_bits = svcntb();
+            const size_t _Step_size_bits = _Get_sve_vl_bytes();
             const size_t _Step_bytes     = _Step_size_bits / 8;
             size_t _Remaining_bits       = _Size_bits;
             if (_Size_bits >= _Step_size_bits) {
@@ -12139,7 +12270,7 @@ namespace {
         // will generate an SVE prologue outside of branches like `if (_Use_FEAT_SVE())`.
         __declspec(noinline) void _Impl_sve_2(wchar_t* const _Dest, const void* _Src, const size_t _Size_bits,
             const wchar_t _Elem0, const wchar_t _Elem1) noexcept {
-            const size_t _Step_size_bits = svcntb();
+            const size_t _Step_size_bits = _Get_sve_vl_bytes();
             const size_t _Step_bytes     = _Step_size_bits / 8;
             size_t _Remaining_bits       = _Size_bits;
             if (_Size_bits >= _Step_size_bits) {
@@ -12534,7 +12665,7 @@ namespace {
         // will generate an SVE prologue outside of branches like `if (_Use_FEAT_SVE())`.
         __declspec(noinline) bool _Impl_sve_1(void* const _Dest, const char* const _Src, const size_t _Size_bytes,
             const size_t _Size_convert, const size_t _Size_chars, const char _Elem0, const char _Elem1) noexcept {
-            const size_t _Step_in    = svcntb();
+            const size_t _Step_in    = _Get_sve_vl_bytes();
             const size_t _Step_out   = _Step_in / 8;
             const char* _Src_end     = _Src + _Size_convert;
             uint8_t* _Dest_bytes     = static_cast<uint8_t*>(_Dest);
@@ -12568,7 +12699,7 @@ namespace {
         // will generate an SVE prologue outside of branches like `if (_Use_FEAT_SVE())`.
         __declspec(noinline) bool _Impl_sve_2(void* const _Dest, const wchar_t* const _Src, const size_t _Size_bytes,
             const size_t _Size_convert, const size_t _Size_chars, const wchar_t _Elem0, const wchar_t _Elem1) noexcept {
-            const size_t _Step_in    = svcntb();
+            const size_t _Step_in    = _Get_sve_vl_bytes();
             const size_t _Step_out   = _Step_in / 8;
             const size_t _Half_step  = _Step_in / 2;
             const wchar_t* _Src_end  = _Src + _Size_convert;
@@ -12617,7 +12748,7 @@ __declspec(noalias) bool __stdcall __std_bitset_from_string_1(void* const _Dest,
     const size_t _Size_convert = (_Size_chars <= _Size_bits) ? _Size_chars : _Size_bits;
 
 #if defined(_M_ARM64) // not ARM64EC, which lacks SVE
-    if (_Use_FEAT_SVE() && _Size_convert >= _Sve_vl()) {
+    if (_Use_FEAT_SVE() && _Size_convert >= _Get_sve_vl_bytes()) {
         return _Impl_sve_1(_Dest, _Src, _Size_bytes, _Size_convert, _Size_chars, _Elem0, _Elem1);
     }
 #endif // ^^^ defined(_M_ARM64) ^^^
@@ -12644,7 +12775,7 @@ __declspec(noalias) bool __stdcall __std_bitset_from_string_2(void* const _Dest,
     const size_t _Size_convert = (_Size_chars <= _Size_bits) ? _Size_chars : _Size_bits;
 
 #if defined(_M_ARM64) // not ARM64EC, which lacks SVE
-    if (_Use_FEAT_SVE() && _Size_convert >= _Sve_vl()) {
+    if (_Use_FEAT_SVE() && _Size_convert >= _Get_sve_vl_bytes()) {
         return _Impl_sve_2(_Dest, _Src, _Size_bytes, _Size_convert, _Size_chars, _Elem0, _Elem1);
     }
 #endif // ^^^ defined(_M_ARM64) ^^^

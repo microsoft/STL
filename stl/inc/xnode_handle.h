@@ -207,6 +207,9 @@ public:
     }
 };
 
+template <class _Node, class _Alloc, template <class...> class _Base, class... _Types, class _Alloc2>
+struct uses_allocator<_Node_handle<_Node, _Alloc, _Base, _Types...>, _Alloc2> : false_type {};
+
 _STD_END
 #pragma pop_macro("new")
 _STL_RESTORE_CLANG_WARNINGS

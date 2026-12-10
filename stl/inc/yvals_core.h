@@ -87,6 +87,7 @@
 // P3503R3 Make Type-Erased Allocator Use In promise And packaged_task Consistent
 // P3612R1 Harmonize Proxy-Reference Operations
 //     (deprecation controlled by _HAS_CXX26)
+// P4037R1 Supporting signed char And unsigned char In <random>
 
 // _HAS_CXX17 controls:
 // N4190 Removing auto_ptr, random_shuffle(), And Old <functional> Stuff
@@ -320,6 +321,7 @@
 // P2905R2 Runtime Format Strings
 // P2909R4 Fix Formatting Of Code Units As Integers
 // P2997R1 Removing The Common Reference Requirement From The Indirectly Invocable Concepts
+// P3029R1 Improving mdspan And span CTAD
 // P3136R1 Retiring Niebloids
 // P3323R1 Forbid atomic<cv T>, Specify atomic_ref<cv T>
 //     (for atomic_ref<cv T>)
@@ -891,7 +893,7 @@
 
 #define _CPPLIB_VER       650
 #define _MSVC_STL_VERSION 145
-#define _MSVC_STL_UPDATE  202611L
+#define _MSVC_STL_UPDATE  202612L
 
 #ifndef _ALLOW_COMPILER_AND_STL_VERSION_MISMATCH
 #if defined(__CUDACC__) && defined(__CUDACC_VER_MAJOR__)
@@ -1402,7 +1404,16 @@ _EMIT_STL_ERROR(STL1004, "C++98 unexpected() is incompatible with C++23 unexpect
 #define _CXX20_REMOVE_CISO646
 #endif // ^^^ warning disabled ^^^
 
-// STL4037 warned that std::complex has unspecified behavior for types other than cv-unqualified floating-point types.
+#if !defined(_SILENCE_NONFLOATING_COMPLEX_DEPRECATION_WARNING)
+#define _DEPRECATE_NONFLOATING_COMPLEX                                                 \
+    [[deprecated("warning STL4037: "                                                   \
+                 "The effect of instantiating the template std::complex for any "      \
+                 "type other than float, double, or long double is unspecified. "      \
+                 "You can define _SILENCE_NONFLOATING_COMPLEX_DEPRECATION_WARNING to " \
+                 "suppress this warning.")]]
+#else // ^^^ warning enabled / warning disabled vvv
+#define _DEPRECATE_NONFLOATING_COMPLEX
+#endif // ^^^ warning disabled ^^^
 
 // STL4038 is used to warn that "The contents of <meow> are available only with C++NN or later."
 
