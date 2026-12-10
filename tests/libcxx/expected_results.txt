@@ -1454,6 +1454,11 @@ std/utilities/tuple/tuple.tuple/tuple.rel/three_way.pass.cpp:1 FAIL
 std/ranges/range.adaptors/range.join.with/range.join.with.iterator/types.compile.pass.cpp:0 FAIL
 std/ranges/range.adaptors/range.join.with/range.join.with.iterator/types.compile.pass.cpp:1 FAIL
 
+# Not analyzed. SKIPPED because this is x86-specific.
+# MSVC warning C4244: 'argument': conversion from '__int64' to 'size_t', possible loss of data
+std/containers/views/mdspan/mdspan/index_operator.pass.cpp:0 SKIPPED
+std/containers/views/mdspan/mdspan/index_operator.pass.cpp:1 SKIPPED
+
 
 # *** MSVC-INTERNAL TEST HARNESS ISSUES (note: configuration :9 restricts these skips to be MSVC-internal) ***
 
