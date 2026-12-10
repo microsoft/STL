@@ -2704,8 +2704,8 @@ bool _Regex_match4(_It _First, _It _Last, const basic_regex<_Elem, _RxTraits>& _
 
     alignas(_Loop_vals_v3_t<_Iter_diff_t<_It>>) alignas(_Rx_capture_range_t<_It>) //
         alignas(_Rx_state_frame_t<_It>) unsigned char _Stackbuf[4096];
-    _Matcher3<_Elem, _RxTraits, _It, void> _Mx(
-        _First, _Last, _Re._Get_traits(), _Re._Get(), _Re.mark_count() + 1, _Re.flags(), _Flgs, _Stackbuf, true);
+    _Matcher3<_Elem, _RxTraits, _It, void> _Mx(_STD _Get_unwrapped(_First), _STD _Get_unwrapped(_Last),
+        _Re._Get_traits(), _Re._Get(), _Re.mark_count() + 1, _Re.flags(), _Flgs, _Stackbuf, true);
 
     return _Mx._Match2();
 }
@@ -2755,8 +2755,7 @@ _NODISCARD bool regex_match(_BidIt _First, _BidIt _Last, const basic_regex<_Elem
     regex_constants::match_flag_type _Flgs = regex_constants::match_default) {
     // try to match regular expression to target text
     _STD _Adl_verify_range(_First, _Last);
-    return _STD _Regex_match4(
-        _STD _Get_unwrapped(_First), _STD _Get_unwrapped(_Last), _Re, _Flgs | regex_constants::match_any);
+    return _STD _Regex_match4(_First, _Last, _Re, _Flgs | regex_constants::match_any);
 }
 
 _EXPORT_STD template <class _Elem, class _RxTraits>
@@ -2809,8 +2808,8 @@ bool _Regex_search4(const _It _First, const _It _Last, const basic_regex<_Elem, 
 
     alignas(_Loop_vals_v3_t<_Iter_diff_t<_It>>) alignas(_Rx_capture_range_t<_It>) //
         alignas(_Rx_state_frame_t<_It>) unsigned char _Stackbuf[4096];
-    _Matcher3<_Elem, _RxTraits, _It, void> _Mx(
-        _First, _Last, _Re._Get_traits(), _Re._Get(), _Re.mark_count() + 1, _Re.flags(), _Flgs, _Stackbuf, false);
+    _Matcher3<_Elem, _RxTraits, _It, void> _Mx(_STD _Get_unwrapped(_First), _STD _Get_unwrapped(_Last),
+        _Re._Get_traits(), _Re._Get(), _Re.mark_count() + 1, _Re.flags(), _Flgs, _Stackbuf, false);
 
     return _Mx._Search();
 }
@@ -2860,8 +2859,7 @@ _NODISCARD bool regex_search(_BidIt _First, _BidIt _Last, const basic_regex<_Ele
     regex_constants::match_flag_type _Flgs = regex_constants::match_default) {
     // search for regular expression match in target text
     _STD _Adl_verify_range(_First, _Last);
-    return _STD _Regex_search4(
-        _STD _Get_unwrapped(_First), _STD _Get_unwrapped(_Last), _Re, _Flgs | regex_constants::match_any);
+    return _STD _Regex_search4(_First, _Last, _Re, _Flgs | regex_constants::match_any);
 }
 
 _EXPORT_STD template <class _Elem, class _RxTraits>
