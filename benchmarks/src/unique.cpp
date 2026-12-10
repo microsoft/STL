@@ -17,13 +17,12 @@ enum class alg_type { std_fn, rng };
 template <alg_type Type, class T>
 void u(benchmark::State& state) {
     std::mt19937_64 gen(22033);
-    using TD = std::conditional_t<sizeof(T) == 1, int, T>;
-    std::binomial_distribution<TD> dis(5);
+    std::binomial_distribution<T> dis(5);
 
     std::vector<T, not_highly_aligned_allocator<T>> src(2552);
     std::iota(src.begin(), src.begin() + 390, T{0});
     std::iota(src.end() - 390, src.end(), T{0});
-    std::generate(src.begin() + 390, src.end() - 390, [&] { return static_cast<T>(dis(gen)); });
+    std::generate(src.begin() + 390, src.end() - 390, [&] { return dis(gen); });
 
     std::vector<T, not_highly_aligned_allocator<T>> v;
     v.reserve(src.size());
@@ -41,11 +40,10 @@ void u(benchmark::State& state) {
 template <alg_type Type, class T>
 void uc(benchmark::State& state) {
     std::mt19937_64 gen(22033);
-    using TD = std::conditional_t<sizeof(T) == 1, int, T>;
-    std::binomial_distribution<TD> dis(5);
+    std::binomial_distribution<T> dis(5);
 
     std::vector<T, not_highly_aligned_allocator<T>> src(2552);
-    std::generate(src.begin(), src.end(), [&] { return static_cast<T>(dis(gen)); });
+    std::generate(src.begin(), src.end(), [&] { return dis(gen); });
 
     std::vector<T, not_highly_aligned_allocator<T>> v(src.size());
     for (auto _ : state) {
