@@ -1336,7 +1336,8 @@ _NODISCARD _CONSTEXPR20 bool is_permutation(_FwdIt1 _First1, _FwdIt1 _Last1, _Fw
                       _RANGES equal_to,
 #endif
                       equal_to<>, equal_to<bool>>) {
-        return _STD _Is_permutation_of_bool(_UFirst1, _ULast1, _UFirst2, _UFirst2 + (_ULast1 - _UFirst1));
+        return _STD _Is_permutation_of_bool(
+            _UFirst1, _ULast1, _UFirst2, _UFirst2 + static_cast<_Iter_diff_t<decltype(_UFirst2)>>(_ULast1 - _UFirst1));
     }
 
     for (;; ++_UFirst1, (void) ++_UFirst2) { // trim matching prefix
