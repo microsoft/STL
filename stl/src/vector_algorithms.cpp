@@ -7655,7 +7655,6 @@ namespace {
                 return _Fallback<_Ty, _Pred>(_First1, _Last1, _First2, _Last2);
             }
 
-
             template <class _Ty, _Predicate _Pred>
             const void* _Disp_short_needle(const void* _First1, size_t _Haystack_length, const void* const _First2,
                 const size_t _Needle_length_el) noexcept {
@@ -7667,8 +7666,6 @@ namespace {
                     return _Impl_short_needle<_Ty, _Pred, 8>(_First1, _Haystack_length, _First2, _Needle_length_el);
                 }
             }
-
-
 #endif // ^^^ !defined(_M_ARM64) && !defined(_M_ARM64EC) ^^^
 
             template <class _Ty>
