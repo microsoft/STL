@@ -18,7 +18,7 @@ using namespace std;
 
 template <class T>
 void bm(benchmark::State& state) {
-    mt19937 gen(96337);
+    mt19937_64 gen(96337);
 
     const size_t size = static_cast<size_t>(state.range(0));
 
@@ -30,8 +30,7 @@ void bm(benchmark::State& state) {
         ranges::generate(input, [&] { return dis(gen); });
     } else {
         static_assert(is_unsigned_v<T>, "This avoids signed integers to avoid UB; they shouldn't perform differently");
-        uniform_int_distribution<T> dis(0, numeric_limits<T>::max());
-        ranges::generate(input, [&] { return dis(gen); });
+        ranges::generate(input, [&gen] { return static_cast<T>(gen()); });
     }
 
     for (auto _ : state) {
