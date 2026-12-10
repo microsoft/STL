@@ -7659,20 +7659,12 @@ namespace {
             template <class _Ty, _Predicate _Pred>
             const void* _Disp_short_needle(const void* _First1, size_t _Haystack_length, const void* const _First2,
                 const size_t _Needle_length_el) noexcept {
-                switch (_Needle_length_el) {
-                case 1:
-                case 2:
+                if (_Needle_length_el <= 2) {
                     return _Impl_short_needle<_Ty, _Pred, 2>(_First1, _Haystack_length, _First2, _Needle_length_el);
-                case 3:
-                case 4:
+                } else if (_Needle_length_el <= 4) {
                     return _Impl_short_needle<_Ty, _Pred, 4>(_First1, _Haystack_length, _First2, _Needle_length_el);
-                case 5:
-                case 6:
-                case 7:
-                case 8:
+                } else {
                     return _Impl_short_needle<_Ty, _Pred, 8>(_First1, _Haystack_length, _First2, _Needle_length_el);
-                default:
-                    __assume(false);
                 }
             }
 
