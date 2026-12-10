@@ -413,7 +413,7 @@ constexpr void check_is_exhaustive() {
     // rank() is equal to 1
     check(extents<int, 0>{}, array{1}, true);
     check(dextents<int, 1>{0}, array{2}, true);
-    check(extents<int, 1>{}, array{3}, false);
+    check(extents<int, 1>{}, array{3}, true);
     check(dextents<int, 1>{2}, array{2}, false);
     check(extents<int, 3>{}, array{1}, true);
     check(dextents<int, 1>{4}, array{1}, true);
@@ -467,20 +467,28 @@ constexpr void check_is_exhaustive() {
     check(dextents<int, 3>{3, 0, 3}, array{1, 4, 8}, true);
     check(dextents<int, 3>{0, 1, 1}, array{1, 1, 1}, true);
 
+    // Products of earlier extents or strides may overflow when a later extent is zero.
+    check(dextents<unsigned short, 3>{65'535, 65'535, 0}, array{65'535, 1, 1}, true);
+
     // required_span_size() is equal to 1
     check(extents<int, 1>{}, array{1}, true);
-    check(dextents<int, 1>{1}, array{3}, false);
+    check(dextents<int, 1>{1}, array{3}, true);
     check(extents<int, 1, dynamic_extent>{1}, array{1, 1}, true);
-    check(extents<int, 1, 1, 1>{}, array{1, 2, 1}, false);
+    check(extents<int, 1, 1, 1>{}, array{1, 2, 1}, true);
 
-    // Mapping is exhaustive, but is_exhaustive() should return false because of the way standard defined this function
-    check(extents<int, 3, 1>{}, array{1, 4}, false);
-    check(dextents<int, 3>{5, 1, 2}, array{2, 11, 1}, false);
-    check(dextents<int, 3>{2, 3, 1}, array{3, 1, 8}, false);
-    check(extents<int, 1, dynamic_extent, 7>{6}, array{50, 7, 1}, false);
-    check(dextents<int, 2>{1, 2}, array{5, 1}, false);
-    check(extents<int, 6, 1>{}, array{1, 10}, false);
-    check(dextents<int, 3>{2, 1, 2}, array{3, 3, 1}, false);
+    // Strides of singleton dimensions do not affect exhaustiveness.
+    check(extents<int, 3, 1>{}, array{1, 4}, true);
+    check(dextents<int, 3>{5, 1, 2}, array{2, 11, 1}, true);
+    check(dextents<int, 3>{2, 3, 1}, array{3, 1, 8}, true);
+    check(extents<int, 1, dynamic_extent, 7>{6}, array{50, 7, 1}, true);
+    check(dextents<int, 2>{1, 2}, array{5, 1}, true);
+    check(dextents<int, 2>{1, 3}, array{1, 2}, false);
+    check(dextents<int, 2>{1, 1}, array{7, 9}, true);
+    check(extents<int, 6, 1>{}, array{1, 10}, true);
+    check(dextents<int, 3>{2, 1, 3}, array{1, 314159, 2}, true);
+    check(dextents<int, 3>{2, 1, 3}, array{3, 314159, 1}, true);
+    check(dextents<int, 3>{2, 1, 3}, array{1, 314159, 3}, false);
+    check(dextents<int, 3>{2, 1, 3}, array{4, 314159, 1}, false);
 }
 
 constexpr void check_call_operator() {
