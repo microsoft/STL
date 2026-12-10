@@ -485,8 +485,10 @@ constexpr void check_is_exhaustive() {
     check(dextents<int, 2>{1, 3}, array{1, 2}, false);
     check(dextents<int, 2>{1, 1}, array{7, 9}, true);
     check(extents<int, 6, 1>{}, array{1, 10}, true);
-    check(dextents<int, 3>{2, 1, 2}, array{1, 5, 2}, true);
-    check(dextents<int, 3>{2, 1, 2}, array{3, 3, 1}, false);
+    check(dextents<int, 3>{2, 1, 3}, array{1, 314159, 2}, true);
+    check(dextents<int, 3>{2, 1, 3}, array{3, 314159, 1}, true);
+    check(dextents<int, 3>{2, 1, 3}, array{1, 314159, 3}, false);
+    check(dextents<int, 3>{2, 1, 3}, array{4, 314159, 1}, false);
 }
 
 constexpr void check_call_operator() {

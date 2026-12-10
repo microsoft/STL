@@ -990,8 +990,8 @@ public:
         } else if constexpr (extents_type::rank() == 1) {
             return this->_Array[0] == 1 || this->_Exts.extent(0) <= 1;
         } else {
-            // Recognize row-major and column-major layouts before computing dynamic extent products.
-            if constexpr (extents_type::rank() == 2 && extents_type::rank_dynamic() != 0) {
+            // Recognize row-major and column-major layouts before computing the extent product.
+            if constexpr (extents_type::rank() == 2) {
                 if ((this->_Array[0] == 1 && this->_Array[1] == this->_Exts.extent(0))
                     || (this->_Array[1] == 1 && this->_Array[0] == this->_Exts.extent(1))) {
                     return true;
