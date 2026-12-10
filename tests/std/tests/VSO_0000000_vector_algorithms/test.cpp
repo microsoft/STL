@@ -2704,7 +2704,7 @@ void test_case_first_char_not_in_char_class(const basic_string<T>& input_haystac
 }
 
 template <class T, class D>
-void test_basic_regex_dis(mt19937_64& gen, D& dis_hay) {
+void test_regex_helper_function_dis(mt19937_64& gen, D& dis_hay) {
     basic_string<T> input_haystack;
     input_haystack.reserve(haystackDataCount);
 
@@ -2735,20 +2735,169 @@ void test_basic_regex_dis(mt19937_64& gen, D& dis_hay) {
 }
 
 template <class T>
-void test_basic_regex(mt19937_64& gen) {
+void test_regex_helper_function(mt19937_64& gen) {
     using dis_int_type = conditional_t<is_signed_v<T>, int32_t, uint32_t>;
 
     uniform_int_distribution<dis_int_type> dis_in_small_class('\0', 0xFF);
-    test_basic_regex_dis<T>(gen, dis_in_small_class);
+    test_regex_helper_function_dis<T>(gen, dis_in_small_class);
     if constexpr (sizeof(T) >= 2) {
         uniform_int_distribution<dis_int_type> dis_out_of_small_class('\0', 0x1FF);
-        test_basic_regex_dis<T>(gen, dis_out_of_small_class);
+        test_regex_helper_function_dis<T>(gen, dis_out_of_small_class);
+    }
+}
+
+template <class T>
+bool regex_class_contains(const bitset<256>& bits, const bool negated, const T ch) {
+    const auto uch = static_cast<make_unsigned_t<T>>(ch);
+    if constexpr (sizeof(T) > 1) {
+        if (uch >= 256) {
+            return negated;
+        }
+    }
+
+    return bits[uch] != negated;
+}
+
+template <class T>
+void append_regex_hex_escape(basic_string<T>& pattern, const size_t value) {
+    static constexpr char hex_digits[] = "0123456789ABCDEF";
+    pattern.push_back(static_cast<T>('\\'));
+    pattern.push_back(static_cast<T>('x'));
+    pattern.push_back(static_cast<T>(hex_digits[value >> 4]));
+    pattern.push_back(static_cast<T>(hex_digits[value & 0xF]));
+}
+
+template <class T>
+basic_string<T> make_regex_class_rep_pattern(const bitset<256>& bits, const bool negated, const bool use_ranges) {
+    basic_string<T> pattern;
+    pattern.push_back(static_cast<T>('['));
+    if (negated) {
+        pattern.push_back(static_cast<T>('^'));
+    }
+
+    for (size_t first = 0; first != bits.size();) {
+        if (!bits[first]) {
+            ++first;
+            continue;
+        }
+
+        size_t last = first + 1;
+        while (last != bits.size() && bits[last]) {
+            ++last;
+        }
+
+        if (use_ranges && last - first >= 3) {
+            append_regex_hex_escape(pattern, first);
+            pattern.push_back(static_cast<T>('-'));
+            append_regex_hex_escape(pattern, last - 1);
+        } else {
+            for (size_t i = first; i != last; ++i) {
+                append_regex_hex_escape(pattern, i);
+            }
+        }
+
+        first = last;
+    }
+
+    pattern.push_back(static_cast<T>(']'));
+    pattern.push_back(static_cast<T>('*'));
+    return pattern;
+}
+
+template <class T>
+void test_case_regex_class_rep(const basic_string<T>& input_haystack, const basic_regex<T>& re, const size_t expected) {
+    match_results<typename basic_string<T>::const_iterator> str_match;
+    assert(regex_search(input_haystack, str_match, re));
+    assert(str_match.position(0) == 0);
+    assert(static_cast<size_t>(str_match.length(0)) == expected);
+
+    const T* const first = input_haystack.data();
+    const T* const last  = first + input_haystack.size();
+    match_results<const T*> ptr_match;
+    assert(regex_search(first, last, ptr_match, re));
+    assert(ptr_match[0].first == first);
+    assert(ptr_match[0].second == first + expected);
+}
+
+template <class T>
+void test_regex_class_rep_with_bits(mt19937_64& gen, const bitset<256>& bits, const bool negated,
+    const regex_constants::syntax_option_type flags, const vector<T>& candidates) {
+    // collate translates range endpoints through regex_traits::transform; keep the pattern to single characters
+    const bool use_ranges = (flags & regex_constants::collate) == 0;
+    const basic_regex<T> re(make_regex_class_rep_pattern<T>(bits, negated, use_ranges), flags);
+
+    vector<T> matching;
+    vector<T> mismatching;
+    for (const T ch : candidates) {
+        (regex_class_contains(bits, negated, ch) ? matching : mismatching).push_back(ch);
+    }
+
+    if (matching.empty()) {
+        return;
+    }
+
+    uniform_int_distribution<size_t> matching_dis(0, matching.size() - 1);
+    uniform_int_distribution<size_t> mismatching_dis(0, mismatching.empty() ? 0 : mismatching.size() - 1);
+
+    basic_string<T> input_haystack;
+    input_haystack.reserve(haystackDataCount);
+
+    for (;;) {
+        test_case_regex_class_rep(input_haystack, re, input_haystack.size());
+
+        if (!mismatching.empty() && !input_haystack.empty()) {
+            uniform_int_distribution<size_t> pos_dis(0, input_haystack.size() - 1);
+            const size_t pos    = pos_dis(gen);
+            const T saved       = input_haystack[pos];
+            input_haystack[pos] = mismatching[mismatching_dis(gen)];
+            test_case_regex_class_rep(input_haystack, re, pos);
+            input_haystack[pos] = saved;
+        }
+
+        if (input_haystack.size() == haystackDataCount) {
+            break;
+        }
+
+        input_haystack.push_back(matching[matching_dis(gen)]);
+    }
+}
+
+template <class T>
+void test_regex_class_rep(mt19937_64& gen) {
+    // Exercises the bitmap-based search used for simple loops over bracket expressions, like [abc]* or [^abc]*.
+    // For wider character types, also test values outside of the bitmap that alias bitmap values modulo 256.
+    vector<T> candidates;
+    for (size_t i = 0; i != 256; ++i) {
+        candidates.push_back(static_cast<T>(i));
+        if constexpr (sizeof(T) > 1) {
+            candidates.push_back(static_cast<T>(i + 0x100));
+            candidates.push_back(static_cast<T>(i + 0xFF00));
+        }
+    }
+
+    uniform_real_distribution<double> density_dis(0.0, 1.0);
+    uniform_int_distribution<size_t> bit_dis(0, 255);
+
+    for (int sets = 0; sets != 8; ++sets) {
+        bitset<256> bits;
+        bernoulli_distribution set_bit_dis(density_dis(gen));
+        for (size_t i = 0; i != bits.size(); ++i) {
+            bits[i] = set_bit_dis(gen);
+        }
+        bits[bit_dis(gen)] = true;
+
+        test_regex_class_rep_with_bits(gen, bits, false, regex_constants::ECMAScript, candidates);
+        test_regex_class_rep_with_bits(gen, bits, true, regex_constants::ECMAScript, candidates);
+        test_regex_class_rep_with_bits(
+            gen, bits, false, regex_constants::ECMAScript | regex_constants::collate, candidates);
     }
 }
 
 void test_regex(mt19937_64& gen) {
-    test_basic_regex<char>(gen);
-    test_basic_regex<wchar_t>(gen);
+    test_regex_helper_function<char>(gen);
+    test_regex_helper_function<wchar_t>(gen);
+    test_regex_class_rep<char>(gen);
+    test_regex_class_rep<wchar_t>(gen);
 }
 
 void test_various_containers() {
@@ -2869,7 +3018,7 @@ int main() {
             const auto start_time = steady_clock::now();
             test_regex(gen);
             const auto finish_time = steady_clock::now();
-            elapsed_time[make_pair(1020, "test_regex")] += finish_time - start_time;
+            elapsed_time[make_pair(1030, "test_regex")] += finish_time - start_time;
         }
 #endif // ^^^ !defined(TEST_PART) || TEST_PART == PART_TEST_REGEX ^^^
 #endif // ^^^ normal test coverage ^^^
