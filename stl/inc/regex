@@ -2692,20 +2692,20 @@ _OutIt _Format_sed(const match_results<_BidIt, _Alloc>& _Match, _OutIt _Out, _In
     return _Out;
 }
 
-template <class _It, class _Elem, class _RxTraits>
-bool _Regex_match4(_It _First, _It _Last, const basic_regex<_Elem, _RxTraits>& _Re,
+template <class _BidIt, class _Elem, class _RxTraits>
+bool _Regex_match4(_BidIt _First, _BidIt _Last, const basic_regex<_Elem, _RxTraits>& _Re,
     const regex_constants::match_flag_type _Flgs) { // try to match regular expression to target text
-    static_assert(_Is_ranges_bidi_iter_v<_It>,
+    static_assert(_Is_ranges_bidi_iter_v<_BidIt>,
         "regex_match requires bidirectional iterators or stronger. See N5014 [re.alg.match]/1.");
 
     if (_Re._Empty()) {
         return false;
     }
 
-    using _It_unwrap = _Remove_cvref_t<decltype(_STD _Get_unwrapped(_First))>;
-    alignas(_Loop_vals_v3_t<_Iter_diff_t<_It_unwrap>>) alignas(_Rx_capture_range_t<_It_unwrap>) //
-        alignas(_Rx_state_frame_t<_It_unwrap>) unsigned char _Stackbuf[4096];
-    _Matcher3<_Elem, _RxTraits, _It_unwrap, void> _Mx(_STD _Get_unwrapped(_First), _STD _Get_unwrapped(_Last),
+    using _It = _Remove_cvref_t<decltype(_STD _Get_unwrapped(_First))>;
+    alignas(_Loop_vals_v3_t<_Iter_diff_t<_It>>) alignas(_Rx_capture_range_t<_It>) //
+        alignas(_Rx_state_frame_t<_It>) unsigned char _Stackbuf[4096];
+    _Matcher3<_Elem, _RxTraits, _It, void> _Mx(_STD _Get_unwrapped(_First), _STD _Get_unwrapped(_Last),
         _Re._Get_traits(), _Re._Get(), _Re.mark_count() + 1, _Re.flags(), _Flgs, _Stackbuf, true);
 
     return _Mx._Match2();
@@ -2796,21 +2796,21 @@ _NODISCARD bool regex_match(const basic_string<_Elem, _StTraits, _StAlloc>& _Str
     return _STD _Regex_match4(_First, _First + _Str.size(), _Re, _Flgs | regex_constants::match_any);
 }
 
-template <class _It, class _Elem, class _RxTraits>
-bool _Regex_search4(const _It _First, const _It _Last, const basic_regex<_Elem, _RxTraits>& _Re,
+template <class _BidIt, class _Elem, class _RxTraits>
+bool _Regex_search4(const _BidIt _First, const _BidIt _Last, const basic_regex<_Elem, _RxTraits>& _Re,
     const regex_constants::match_flag_type _Flgs) {
     // search for regular expression match in target text
-    static_assert(_Is_ranges_bidi_iter_v<_It>,
+    static_assert(_Is_ranges_bidi_iter_v<_BidIt>,
         "regex_search requires bidirectional iterators or stronger. See N5014 [re.alg.search]/1.");
 
     if (_Re._Empty()) {
         return false;
     }
 
-    using _It_unwrap = _Remove_cvref_t<decltype(_STD _Get_unwrapped(_First))>;
-    alignas(_Loop_vals_v3_t<_Iter_diff_t<_It_unwrap>>) alignas(_Rx_capture_range_t<_It_unwrap>) //
-        alignas(_Rx_state_frame_t<_It_unwrap>) unsigned char _Stackbuf[4096];
-    _Matcher3<_Elem, _RxTraits, _It_unwrap, void> _Mx(_STD _Get_unwrapped(_First), _STD _Get_unwrapped(_Last),
+    using _It = _Remove_cvref_t<decltype(_STD _Get_unwrapped(_First))>;
+    alignas(_Loop_vals_v3_t<_Iter_diff_t<_It>>) alignas(_Rx_capture_range_t<_It>) //
+        alignas(_Rx_state_frame_t<_It>) unsigned char _Stackbuf[4096];
+    _Matcher3<_Elem, _RxTraits, _It, void> _Mx(_STD _Get_unwrapped(_First), _STD _Get_unwrapped(_Last),
         _Re._Get_traits(), _Re._Get(), _Re.mark_count() + 1, _Re.flags(), _Flgs, _Stackbuf, false);
 
     return _Mx._Search();
