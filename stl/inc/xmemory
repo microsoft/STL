@@ -1643,7 +1643,7 @@ template <class _Alloc>
 struct _Container_proxy_ptr12 : _Basic_container_proxy_ptr12 {
     _Alloc& _Al;
 
-    // allocates a new proxy unbounded object with `_Mycont == nullptr`
+    // allocates a new unbound proxy object with `_Mycont == nullptr`
     // `_Bind()` should be called later to properly bind the proxy.
     _CONSTEXPR20 _Container_proxy_ptr12(_Alloc& _Al_, _Leave_proxy_unbound) : _Al(_Al_) {
         _Ptr = _Unfancy(_Al_.allocate(1));
