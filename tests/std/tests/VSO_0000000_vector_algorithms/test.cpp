@@ -2704,18 +2704,24 @@ void test_case_first_char_not_in_char_class(const basic_string<T>& input_haystac
 }
 
 template <class T, class D>
-void test_basic_regex_dis(mt19937_64& gen, D& dis_hay, D& dis_needle) {
+void test_basic_regex_dis(mt19937_64& gen, D& dis_hay) {
     basic_string<T> input_haystack;
     input_haystack.reserve(haystackDataCount);
 
+    using uchar = unsigned char;
+    array<uchar, 256> needle_elements;
+    iota(needle_elements.begin(), needle_elements.end(), uchar{0});
+
     for (;;) {
+        shuffle(needle_elements.begin(), needle_elements.end(), gen);
+
         _Bitmap bm{};
 
         test_case_first_char_not_in_char_class<true, T>(input_haystack, bm);
         test_case_first_char_not_in_char_class<false, T>(input_haystack, bm);
 
-        for (size_t attempts = 0; attempts < needleDataCount; ++attempts) {
-            bm._Mark(static_cast<unsigned char>(dis_needle(gen)));
+        for (size_t attempts = 0; attempts < 256; ++attempts) {
+            bm._Mark(needle_elements[attempts]);
             test_case_first_char_not_in_char_class<true, T>(input_haystack, bm);
             test_case_first_char_not_in_char_class<false, T>(input_haystack, bm);
         }
@@ -2733,10 +2739,10 @@ void test_basic_regex(mt19937_64& gen) {
     using dis_int_type = conditional_t<is_signed_v<T>, int32_t, uint32_t>;
 
     uniform_int_distribution<dis_int_type> dis_in_small_class('\0', 0xFF);
-    test_basic_regex_dis<T>(gen, dis_in_small_class, dis_in_small_class);
+    test_basic_regex_dis<T>(gen, dis_in_small_class);
     if constexpr (sizeof(T) >= 2) {
         uniform_int_distribution<dis_int_type> dis_out_of_small_class('\0', 0x1FF);
-        test_basic_regex_dis<T>(gen, dis_out_of_small_class, dis_in_small_class);
+        test_basic_regex_dis<T>(gen, dis_out_of_small_class);
     }
 }
 
