@@ -1559,7 +1559,7 @@ _EMIT_STL_ERROR(STL1004, "C++98 unexpected() is incompatible with C++23 unexpect
 
 // Enforcement of allocators being capable of round-trip rebind
 #ifndef _ENFORCE_SELF_REBINDABLE_ALLOCATORS
-#define _ENFORCE_SELF_REBINDABLE_ALLOCATORS !(_HAS_DEPRECATED_ALLOCATOR_MEMBERS)
+#define _ENFORCE_SELF_REBINDABLE_ALLOCATORS 1
 #endif // !defined(_ENFORCE_SELF_REBINDABLE_ALLOCATORS)
 
 // C++14
