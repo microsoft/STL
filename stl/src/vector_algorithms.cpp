@@ -7505,12 +7505,12 @@ namespace {
                     _Compar_1 = _Traits::_Set_avx(_Val[_Needle_length_el > 1 ? 1 : 0]);
 
                     if constexpr (_Needle_length_el_magnitude > 2) {
-                        _Compar_2 = _Traits::_Set_avx(_Val[_Needle_length_el > 2 ? 2 : 0]);
+                        _Compar_2 = _Traits::_Set_avx(_Val[2]);
                         _Compar_3 = _Traits::_Set_avx(_Val[_Needle_length_el > 3 ? 3 : 0]);
                     }
 
                     if constexpr (_Needle_length_el_magnitude > 4) {
-                        _Compar_4 = _Traits::_Set_avx(_Val[_Needle_length_el > 4 ? 4 : 0]);
+                        _Compar_4 = _Traits::_Set_avx(_Val[4]);
                         _Compar_5 = _Traits::_Set_avx(_Val[_Needle_length_el > 5 ? 5 : 0]);
                         _Compar_6 = _Traits::_Set_avx(_Val[_Needle_length_el > 6 ? 6 : 0]);
                         _Compar_7 = _Traits::_Set_avx(_Val[_Needle_length_el > 7 ? 7 : 0]);
@@ -7596,12 +7596,12 @@ namespace {
                     _Compar_1 = _Traits::_Set_sse(_Val[_Needle_length_el > 1 ? 1 : 0]);
 
                     if constexpr (_Needle_length_el_magnitude > 2) {
-                        _Compar_2 = _Traits::_Set_sse(_Val[_Needle_length_el > 2 ? 2 : 0]);
+                        _Compar_2 = _Traits::_Set_sse(_Val[2]);
                         _Compar_3 = _Traits::_Set_sse(_Val[_Needle_length_el > 3 ? 3 : 0]);
                     }
 
                     if constexpr (_Needle_length_el_magnitude > 4) {
-                        _Compar_4 = _Traits::_Set_sse(_Val[_Needle_length_el > 4 ? 4 : 0]);
+                        _Compar_4 = _Traits::_Set_sse(_Val[4]);
                         _Compar_5 = _Traits::_Set_sse(_Val[_Needle_length_el > 5 ? 5 : 0]);
                         _Compar_6 = _Traits::_Set_sse(_Val[_Needle_length_el > 6 ? 6 : 0]);
                         _Compar_7 = _Traits::_Set_sse(_Val[_Needle_length_el > 7 ? 7 : 0]);
