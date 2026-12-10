@@ -2702,9 +2702,10 @@ bool _Regex_match4(_It _First, _It _Last, const basic_regex<_Elem, _RxTraits>& _
         return false;
     }
 
-    alignas(_Loop_vals_v3_t<_Iter_diff_t<_It>>) alignas(_Rx_capture_range_t<_It>) //
-        alignas(_Rx_state_frame_t<_It>) unsigned char _Stackbuf[4096];
-    _Matcher3<_Elem, _RxTraits, _It, void> _Mx(_STD _Get_unwrapped(_First), _STD _Get_unwrapped(_Last),
+    using _It_unrwap = _Remove_cvref_t<decltype(_STD _Get_unwrapped(_First))>;
+    alignas(_Loop_vals_v3_t<_Iter_diff_t<_It_unrwap>>) alignas(_Rx_capture_range_t<_It_unrwap>) //
+        alignas(_Rx_state_frame_t<_It_unrwap>) unsigned char _Stackbuf[4096];
+    _Matcher3<_Elem, _RxTraits, _It_unrwap, void> _Mx(_STD _Get_unwrapped(_First), _STD _Get_unwrapped(_Last),
         _Re._Get_traits(), _Re._Get(), _Re.mark_count() + 1, _Re.flags(), _Flgs, _Stackbuf, true);
 
     return _Mx._Match2();
@@ -2806,9 +2807,10 @@ bool _Regex_search4(const _It _First, const _It _Last, const basic_regex<_Elem, 
         return false;
     }
 
-    alignas(_Loop_vals_v3_t<_Iter_diff_t<_It>>) alignas(_Rx_capture_range_t<_It>) //
-        alignas(_Rx_state_frame_t<_It>) unsigned char _Stackbuf[4096];
-    _Matcher3<_Elem, _RxTraits, _It, void> _Mx(_STD _Get_unwrapped(_First), _STD _Get_unwrapped(_Last),
+    using _It_unrwap = _Remove_cvref_t<decltype(_STD _Get_unwrapped(_First))>;
+    alignas(_Loop_vals_v3_t<_Iter_diff_t<_It_unrwap>>) alignas(_Rx_capture_range_t<_It_unrwap>) //
+        alignas(_Rx_state_frame_t<_It_unrwap>) unsigned char _Stackbuf[4096];
+    _Matcher3<_Elem, _RxTraits, _It_unrwap, void> _Mx(_STD _Get_unwrapped(_First), _STD _Get_unwrapped(_Last),
         _Re._Get_traits(), _Re._Get(), _Re.mark_count() + 1, _Re.flags(), _Flgs, _Stackbuf, false);
 
     return _Mx._Search();
