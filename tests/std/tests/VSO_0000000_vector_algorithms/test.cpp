@@ -2691,10 +2691,15 @@ FwdIt last_known_good_first_char_not_in_char_class(FwdIt first, FwdIt last, Unar
 
 template <bool Negated, class T>
 void test_case_first_char_not_in_char_class(const basic_string<T>& input_haystack, const _Bitmap& bm) {
-    const auto actual = _Find_first_char_not_in_char_class<Negated, T>(
-        input_haystack.begin(), input_haystack.end(), _Rx_translate_identity{}, &bm);
-    const auto expected = last_known_good_first_char_not_in_char_class<Negated, T>(
-        input_haystack.begin(), input_haystack.end(), _Rx_translate_identity{}, &bm);
+    // We are testing internal functiuon that is expected to be called with unwrapped iterators
+    // So we call it with pointers instead of basic_string iterators
+    const auto input_begin = input_haystack.data();
+    const auto input_end   = input_begin + input_haystack.size();
+
+    const auto actual =
+        _Find_first_char_not_in_char_class<Negated, T>(input_begin, input_end, _Rx_translate_identity{}, &bm);
+    const auto expected =
+        last_known_good_first_char_not_in_char_class<Negated, T>(input_begin, input_end, _Rx_translate_identity{}, &bm);
     assert(actual == expected);
 }
 
