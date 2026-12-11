@@ -320,6 +320,24 @@ CONSTEXPR20 void test_transform_helper(const size_t length) {
         assert(not_ret.in == source1.end());
         assert(not_ret.out == not_actual.begin() + static_cast<ptrdiff_t>(length));
     }
+
+    { // One of the ranges is unbounded, so the other one determines the count
+        and_actual.assign(and_actual.size(), false);
+        const auto and_ret =
+            ranges::transform(first1, last1, first2, unreachable_sentinel, and_actual.begin(), logical_and<>{});
+        assert(and_actual == and_expected);
+        assert(and_ret.in1 == last1);
+        assert(and_ret.in2 == first2 + static_cast<ptrdiff_t>(length));
+        assert(and_ret.out == and_actual.begin() + static_cast<ptrdiff_t>(length));
+
+        or_actual.assign(or_actual.size(), false);
+        const auto or_ret = ranges::transform(first1, unreachable_sentinel, cfirst2,
+            cfirst2 + static_cast<ptrdiff_t>(length), or_actual.begin(), logical_or<>{});
+        assert(or_actual == or_expected);
+        assert(or_ret.in1 == last1);
+        assert(or_ret.in2 == cfirst2 + static_cast<ptrdiff_t>(length));
+        assert(or_ret.out == or_actual.begin() + static_cast<ptrdiff_t>(length));
+    }
 #endif // _HAS_CXX20
 }
 
