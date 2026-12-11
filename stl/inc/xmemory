@@ -778,9 +778,9 @@ constexpr _Pocma_values _Choose_pocma_v = allocator_traits<_Alloc>::is_always_eq
 template <class _Alloc, class _Value_type>
 using _Rebind_alloc_t = typename allocator_traits<_Alloc>::template rebind_alloc<_Value_type>;
 
+#if _ENFORCE_SELF_REBINDABLE_ALLOCATORS
 struct _Rebind_test {};
 
-#if _ENFORCE_SELF_REBINDABLE_ALLOCATORS
 template <class _Alloc>
 constexpr bool _Self_rebindable_check =
     is_same_v<_Alloc, _Rebind_alloc_t<_Rebind_alloc_t<_Alloc, _Rebind_test>, typename _Alloc::value_type>>;
