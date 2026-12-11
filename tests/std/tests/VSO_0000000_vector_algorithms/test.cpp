@@ -2770,6 +2770,12 @@ void append_regex_hex_escape(basic_string<T>& pattern, const size_t value) {
 template <class T>
 basic_string<T> make_regex_class_rep_pattern(const bitset<256>& bits, const bool negated, const bool use_ranges) {
     basic_string<T> pattern;
+
+    // 123 -> [^\x31\x32\x33]*
+    // [^]* is four characters, any class character is encoded in another four characters.
+    // Fewer without negation, with ranges and escapes, bet we use just one pass and reserve maximum.
+    pattern.reserve(4 * bits.size() + 4);
+
     pattern.push_back(static_cast<T>('['));
     if (negated) {
         pattern.push_back(static_cast<T>('^'));
@@ -2828,6 +2834,9 @@ void test_regex_class_rep_with_bits(mt19937_64& gen, const bitset<256>& bits, co
 
     vector<T> matching;
     vector<T> mismatching;
+    matching.reserve(256);
+    mismatching.reserve(256);
+
     for (const T ch : candidates) {
         (regex_class_contains(bits, negated, ch) ? matching : mismatching).push_back(ch);
     }
@@ -2867,6 +2876,7 @@ void test_regex_class_rep(mt19937_64& gen) {
     // Exercises the bitmap-based search used for simple loops over bracket expressions, like [abc]* or [^abc]*.
     // For wider character types, also test values outside of the bitmap that alias bitmap values modulo 256.
     vector<T> candidates;
+    candidates.reserve((sizeof(T) > 1) ? 256 * 3 : 256);
     for (size_t i = 0; i != 256; ++i) {
         candidates.push_back(static_cast<T>(i));
         if constexpr (sizeof(T) > 1) {
