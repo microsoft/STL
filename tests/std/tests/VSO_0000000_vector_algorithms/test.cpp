@@ -2773,7 +2773,7 @@ basic_string<T> make_regex_class_rep_pattern(const bitset<256>& bits, const bool
 
     // 123 -> [^\x31\x32\x33]*
     // [^]* is four characters, any class character is encoded in another four characters.
-    // Fewer without negation, with ranges and escapes, bet we use just one pass and reserve maximum.
+    // Fewer without negation, with ranges and escapes, but we use just one pass and reserve maximum.
     pattern.reserve(4 * bits.size() + 4);
 
     pattern.push_back(static_cast<T>('['));
