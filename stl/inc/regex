@@ -4429,7 +4429,7 @@ _FwdIt _Find_first_char_not_in_char_class(_FwdIt _First, _FwdIt _Last, _UnaryOp 
 }
 
 template <bool _Negated, class _Elem, class _FwdIt, class _UnaryOp>
-_FwdIt _Find_first_char_not_in_bitmap(_FwdIt _First, _FwdIt _Last, _UnaryOp _Translator, const _Bitmap* _Small) {
+_FwdIt _Find_first_char_not_in_bitmap(_FwdIt _First, _FwdIt _Last, _UnaryOp _Translator, const _Bitmap* const _Small) {
 #if _VECTORIZED_FIND_FIRST_OF_BITMAP_BITS
     if constexpr (is_same_v<_UnaryOp, _Rx_translate_identity> && sizeof(_Elem) <= 2
                   && is_integral_v<_Elem> && _Iterator_is_contiguous<_FwdIt>) {
@@ -4444,7 +4444,7 @@ _FwdIt _Find_first_char_not_in_bitmap(_FwdIt _First, _FwdIt _Last, _UnaryOp _Tra
     } else
 #endif // ^^^ _VECTORIZED_FIND_FIRST_OF_BITMAP_BITS ^^^
     {
-        const auto _Pred = [_Small](const _Elem& _Ch, const unsigned char _Uchar) {
+        const auto _Pred = [_Small](const _Elem& _Ch, const unsigned char _Uchar) noexcept {
             if constexpr (sizeof(_Elem) == 1) {
                 (void) _Ch;
                 return _Small->_Find(_Uchar);
