@@ -2872,6 +2872,14 @@ void test_regex_class_rep_with_bits(mt19937_64& gen, const bitset<256>& bits, co
 }
 
 template <class T>
+void test_regex_class_rep_with_bits(mt19937_64& gen, const bitset<256>& bits, const vector<T>& candidates) {
+    test_regex_class_rep_with_bits(gen, bits, false, regex_constants::ECMAScript, candidates);
+    test_regex_class_rep_with_bits(gen, bits, true, regex_constants::ECMAScript, candidates);
+    test_regex_class_rep_with_bits(
+        gen, bits, false, regex_constants::ECMAScript | regex_constants::collate, candidates);
+}
+
+template <class T>
 void test_regex_class_rep(mt19937_64& gen) {
     // Exercises the bitmap-based search used for simple loops over bracket expressions, like [abc]* or [^abc]*.
     // For wider character types, also test values outside of the bitmap that alias bitmap values modulo 256.
@@ -2885,8 +2893,14 @@ void test_regex_class_rep(mt19937_64& gen) {
         }
     }
 
+    const bitset<256> no_bits{};
+    bitset<256> all_bits{};
+    all_bits.flip();
+
+    test_regex_class_rep_with_bits(gen, no_bits, candidates);
+    test_regex_class_rep_with_bits(gen, all_bits, candidates);
+
     uniform_real_distribution<double> density_dis(0.0, 1.0);
-    uniform_int_distribution<size_t> bit_dis(0, 255);
 
     for (int sets = 0; sets != 8; ++sets) {
         bitset<256> bits;
@@ -2894,12 +2908,8 @@ void test_regex_class_rep(mt19937_64& gen) {
         for (size_t i = 0; i != bits.size(); ++i) {
             bits[i] = set_bit_dis(gen);
         }
-        bits[bit_dis(gen)] = true;
 
-        test_regex_class_rep_with_bits(gen, bits, false, regex_constants::ECMAScript, candidates);
-        test_regex_class_rep_with_bits(gen, bits, true, regex_constants::ECMAScript, candidates);
-        test_regex_class_rep_with_bits(
-            gen, bits, false, regex_constants::ECMAScript | regex_constants::collate, candidates);
+        test_regex_class_rep_with_bits(gen, bits, candidates);
     }
 }
 
