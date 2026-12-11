@@ -4432,7 +4432,7 @@ template <bool _Negated, class _Elem, class _FwdIt, class _UnaryOp>
 _FwdIt _Find_first_char_not_in_bitmap(_FwdIt _First, _FwdIt _Last, _UnaryOp _Translator, const _Bitmap* const _Small) {
 #if _VECTORIZED_FIND_FIRST_OF_BITMAP_BITS
     if constexpr (is_same_v<_UnaryOp, _Rx_translate_identity> && sizeof(_Elem) <= 2
-                  && is_integral_v<_Elem> && _Iterator_is_contiguous<_FwdIt>) {
+                  && is_integral_v<_Elem> && _Iterator_is_contiguous<_FwdIt> && !_Iterator_is_volatile<_FwdIt>) {
         const auto _First_ptr = _STD _To_address(_First);
         const auto _Result =
             _Find_find_first_not_of_bitmap_bits<_Negated>(_First_ptr, _STD _To_address(_Last), _Small->_Bitmap_bits());
