@@ -1296,9 +1296,6 @@ std/iterators/iterator.primitives/range.iter.ops/range.iter.ops.advance/iterator
 # Not analyzed. Says "no exception is thrown while an exception of type std::format_error was expected".
 std/time/time.syn/formatter.local_info.pass.cpp FAIL
 
-# Not analyzed. Attempting to delete `nullptr_t`.
-std/utilities/memory/util.smartptr/util.smartptr.shared/util.smartptr.shared.const/pointer_deleter.pass.cpp FAIL
-
 # Not analyzed. Various assertions.
 std/time/time.clock/time.clock.utc/time.clock.utc.members/to_sys.pass.cpp FAIL
 std/time/time.zone/time.zone.timezone/time.zone.members/get_info.local_time.pass.cpp FAIL
