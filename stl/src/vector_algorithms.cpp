@@ -6533,7 +6533,6 @@ namespace {
                 const void* _Stop                 = _First;
                 _Advance_bytes(_Stop, _Haystack_length_vec * sizeof(_Ty));
 
-
                 while (_First != _Stop) {
                     const __m256i _Data      = _Bitmap_details::_Load_avx_256_8(reinterpret_cast<const _Ty*>(_First));
                     const __m256i _Mask_part = _Bitmap_details::_Bitmap_step(_Bitmap, _Data);
