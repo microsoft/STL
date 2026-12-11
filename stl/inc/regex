@@ -4415,8 +4415,22 @@ _NODISCARD _InIt _Find_not_unchecked(_InIt _First, const _InIt _Last, const _Ty&
     }
 }
 
+template <bool _Negated, class _Elem, class _FwdIt, class _UnaryOp, class _BiPred>
+_FwdIt _Find_first_char_not_in_char_class(_FwdIt _First, _FwdIt _Last, _UnaryOp _Translator, _BiPred _Pr) {
+    for (; _First != _Last; ++_First) {
+        const _Elem _Ch   = _Translator(*_First);
+        const auto _Uchar = static_cast<unsigned char>(_Ch);
+        if (_Pr(_Ch, _Uchar) == _Negated) {
+            break;
+        }
+    }
+
+    return _First;
+}
+
+
 template <bool _Negated, class _Elem, class _FwdIt, class _UnaryOp>
-_FwdIt _Find_first_char_not_in_char_class(_FwdIt _First, _FwdIt _Last, _UnaryOp _Translator, const _Bitmap* _Small) {
+_FwdIt _Find_first_char_not_in_bitmap(_FwdIt _First, _FwdIt _Last, _UnaryOp _Translator, const _Bitmap* _Small) {
 #if _VECTORIZED_FIND_FIRST_OF_BITMAP_BITS
     if constexpr (is_same_v<_UnaryOp, _Rx_translate_identity> && sizeof(_Elem) <= 2
                   && is_integral_v<_Elem> && _Iterator_is_contiguous<_FwdIt>) {
@@ -4440,15 +4454,7 @@ _FwdIt _Find_first_char_not_in_char_class(_FwdIt _First, _FwdIt _Last, _UnaryOp 
             }
         };
 
-        for (; _First != _Last; ++_First) {
-            const _Elem _Ch   = _Translator(*_First);
-            const auto _Uchar = static_cast<unsigned char>(_Ch);
-            if (_Pred(_Ch, _Uchar) == _Negated) {
-                break;
-            }
-        }
-
-        return _First;
+        return _Find_first_char_not_in_char_class<_Negated, _Elem>(_First, _Last, _Translator, _Pred);
     }
 }
 
@@ -4776,30 +4782,30 @@ bool _Matcher3<_Elem, _RxTraits, _It, _Alloc>::_Match_pat(_Node_base* _Nx) { // 
                                     _Cur = _Last;
                                 } else {
                                     if (_Rep_subtype == _Fl_rep_class_small_pos_icase) {
-                                        _Cur = _STD _Find_first_char_not_in_char_class<false, _Elem>(
+                                        _Cur = _STD _Find_first_char_not_in_bitmap<false, _Elem>(
                                             _Cur, _Last, _Rx_translate_icase<_RxTraits>{_Traits}, _Nclass->_Small);
                                     } else if (_Rep_subtype == _Fl_rep_class_small_neg_icase) {
-                                        _Cur = _STD _Find_first_char_not_in_char_class<true, _Elem>(
+                                        _Cur = _STD _Find_first_char_not_in_bitmap<true, _Elem>(
                                             _Cur, _Last, _Rx_translate_icase<_RxTraits>{_Traits}, _Nclass->_Small);
                                     } else if constexpr (_Is_implementation_handled_regex_traits<_RxTraits>) {
                                         if (_Rep_subtype == _Fl_rep_class_small_pos_coll
                                             || _Rep_subtype == _Fl_rep_class_small_pos_def) {
-                                            _Cur = _STD _Find_first_char_not_in_char_class<false, _Elem>(
+                                            _Cur = _STD _Find_first_char_not_in_bitmap<false, _Elem>(
                                                 _Cur, _Last, _Rx_translate_identity{}, _Nclass->_Small);
                                         } else {
                                             _STL_INTERNAL_CHECK(_Rep_subtype == _Fl_rep_class_small_neg_def);
-                                            _Cur = _STD _Find_first_char_not_in_char_class<true, _Elem>(
+                                            _Cur = _STD _Find_first_char_not_in_bitmap<true, _Elem>(
                                                 _Cur, _Last, _Rx_translate_identity{}, _Nclass->_Small);
                                         }
                                     } else if (_Rep_subtype == _Fl_rep_class_small_pos_def) {
-                                        _Cur = _STD _Find_first_char_not_in_char_class<false, _Elem>(
+                                        _Cur = _STD _Find_first_char_not_in_bitmap<false, _Elem>(
                                             _Cur, _Last, _Rx_translate_identity{}, _Nclass->_Small);
                                     } else if (_Rep_subtype == _Fl_rep_class_small_neg_def) {
-                                        _Cur = _STD _Find_first_char_not_in_char_class<true, _Elem>(
+                                        _Cur = _STD _Find_first_char_not_in_bitmap<true, _Elem>(
                                             _Cur, _Last, _Rx_translate_identity{}, _Nclass->_Small);
                                     } else {
                                         _STL_INTERNAL_CHECK(_Rep_subtype == _Fl_rep_class_small_pos_coll);
-                                        _Cur = _STD _Find_first_char_not_in_char_class<false, _Elem>(
+                                        _Cur = _STD _Find_first_char_not_in_bitmap<false, _Elem>(
                                             _Cur, _Last, _Rx_translate_collate<_RxTraits>{_Traits}, _Nclass->_Small);
                                     }
                                 }

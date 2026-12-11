@@ -2668,7 +2668,7 @@ void test_string(mt19937_64& gen) {
 }
 
 template <bool Negated, class Elem, class FwdIt, class UnaryOp>
-FwdIt last_known_good_first_char_not_in_char_class(FwdIt first, FwdIt last, UnaryOp translator, const _Bitmap* small) {
+FwdIt last_known_good_first_char_not_in_bitmap(FwdIt first, FwdIt last, UnaryOp translator, const _Bitmap* small) {
     const auto pred = [small](const Elem& ch, const unsigned char uchar) {
         if constexpr (sizeof(Elem) == 1) {
             (void) ch;
@@ -2690,16 +2690,16 @@ FwdIt last_known_good_first_char_not_in_char_class(FwdIt first, FwdIt last, Unar
 }
 
 template <bool Negated, class T>
-void test_case_first_char_not_in_char_class(const basic_string<T>& input_haystack, const _Bitmap& bm) {
+void test_case_first_char_not_in_bitmap(const basic_string<T>& input_haystack, const _Bitmap& bm) {
     // We are testing internal functiuon that is expected to be called with unwrapped iterators
     // So we call it with pointers instead of basic_string iterators
     const auto input_begin = input_haystack.data();
     const auto input_end   = input_begin + input_haystack.size();
 
     const auto actual =
-        _Find_first_char_not_in_char_class<Negated, T>(input_begin, input_end, _Rx_translate_identity{}, &bm);
+        _Find_first_char_not_in_bitmap<Negated, T>(input_begin, input_end, _Rx_translate_identity{}, &bm);
     const auto expected =
-        last_known_good_first_char_not_in_char_class<Negated, T>(input_begin, input_end, _Rx_translate_identity{}, &bm);
+        last_known_good_first_char_not_in_bitmap<Negated, T>(input_begin, input_end, _Rx_translate_identity{}, &bm);
     assert(actual == expected);
 }
 
@@ -2717,13 +2717,13 @@ void test_regex_helper_function_dis(mt19937_64& gen, D& dis_hay) {
 
         _Bitmap bm{};
 
-        test_case_first_char_not_in_char_class<true, T>(input_haystack, bm);
-        test_case_first_char_not_in_char_class<false, T>(input_haystack, bm);
+        test_case_first_char_not_in_bitmap<true, T>(input_haystack, bm);
+        test_case_first_char_not_in_bitmap<false, T>(input_haystack, bm);
 
         for (size_t attempts = 0; attempts < 256; ++attempts) {
             bm._Mark(needle_elements[attempts]);
-            test_case_first_char_not_in_char_class<true, T>(input_haystack, bm);
-            test_case_first_char_not_in_char_class<false, T>(input_haystack, bm);
+            test_case_first_char_not_in_bitmap<true, T>(input_haystack, bm);
+            test_case_first_char_not_in_bitmap<false, T>(input_haystack, bm);
         }
 
         if (input_haystack.size() == haystackDataCount) {
