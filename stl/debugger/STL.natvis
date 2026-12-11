@@ -499,8 +499,10 @@ SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
       </Expand>
   </Type>
 
-  <!-- VC 2017, second toolset update -->
-  <Type Name="std::_Ref_count_resource_alloc&lt;*&gt;">
+  <!-- VS 2026 18.14: _Ref_count_resource_alloc2 -->
+  <!-- VC 2017, second toolset update: _Ref_count_resource_alloc -->
+  <Type Name="std::_Ref_count_resource_alloc2&lt;*&gt;">
+      <AlternativeType Name="std::_Ref_count_resource_alloc&lt;*&gt;" />
       <DisplayString>custom deleter, custom allocator</DisplayString>
       <Expand>
           <Item Condition="_Uses != 0" Name="[original ptr]">_Mypair._Myval2._Myval2</Item>
