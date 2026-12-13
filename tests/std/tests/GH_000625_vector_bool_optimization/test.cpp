@@ -10,9 +10,12 @@
 #include <functional>
 #include <memory>
 #include <random>
-#include <ranges>
 #include <utility>
 #include <vector>
+
+#if _HAS_CXX20
+#include <ranges>
+#endif // _HAS_CXX20
 
 #if _HAS_CXX20
 #define CONSTEXPR20 constexpr
@@ -337,6 +340,17 @@ CONSTEXPR20 void test_transform_helper(const size_t length) {
         assert(or_ret.in1 == last1);
         assert(or_ret.in2 == cfirst2 + static_cast<ptrdiff_t>(length));
         assert(or_ret.out == or_actual.begin() + static_cast<ptrdiff_t>(length));
+    }
+
+    for (const size_t length2 : {size_t{0}, length / 2}) { // The second range is shorter, so it determines the count
+        const auto count2 = static_cast<ptrdiff_t>(length2);
+        vector<bool> actual(length + 3, true);
+        const auto ret = ranges::transform(first1, last1, first2, first2 + count2, actual.begin(), logical_and<>{});
+        assert(ret.in1 == first1 + count2);
+        assert(ret.in2 == first2 + count2);
+        assert(ret.out == actual.begin() + count2);
+        assert(equal(actual.begin(), ret.out, and_expected.begin()));
+        assert(find(ret.out, actual.end(), false) == actual.end()); // the tail is unchanged
     }
 #endif // _HAS_CXX20
 }
