@@ -5658,7 +5658,7 @@ namespace ranges {
         template <class _Ty, output_iterator<const _Ty&> _It>
         static constexpr _It operator()(_It _First, iter_difference_t<_It> _Count, const _Ty& _Value) {
             if (_Count > 0) {
-                if constexpr (_Is_vb_iterator<_It, true>) {
+                if constexpr (_Is_vb_iterator<_It, true> && is_same_v<_Ty, bool>) {
                     const auto _Last = _First + _Count;
                     _STD _Fill_vbool(_First, _Last, _Value);
                     return _Last;
@@ -6562,6 +6562,12 @@ namespace ranges {
             requires indirect_binary_predicate<ranges::equal_to, projected<_It, _Pj>, const _Ty*>
         _NODISCARD static constexpr _It operator()(_It _First, _Se _Last, const _Ty& _Val, _Pj _Proj = {}) {
             _STD _Adl_verify_range(_First, _Last);
+            if constexpr (_Is_vb_iterator<_It> && is_same_v<_Ty, bool> && same_as<_Pj, identity>
+                          && sized_sentinel_for<_Se, _It>) {
+                // Return directly to avoid copying the result through a temporary
+                return _STD _Find_vbool(_First, _First + (_Last - _First), _Val);
+            }
+
             auto _UResult = _RANGES _Find_unchecked(_RANGES _Unwrap_iter<_Se>(_STD move(_First)),
                 _RANGES _Unwrap_sent<_It>(_STD move(_Last)), _Val, _STD _Pass_fn(_Proj));
 
@@ -6573,7 +6579,13 @@ namespace ranges {
             requires indirect_binary_predicate<ranges::equal_to, projected<iterator_t<_Rng>, _Pj>, const _Ty*>
         _NODISCARD static constexpr borrowed_iterator_t<_Rng> operator()(
             _Rng&& _Range, const _Ty& _Val, _Pj _Proj = {}) {
-            auto _First   = _RANGES begin(_Range);
+            auto _First = _RANGES begin(_Range);
+            if constexpr (_Is_vb_iterator<iterator_t<_Rng>> && is_same_v<_Ty, bool> && same_as<_Pj, identity>
+                          && sized_sentinel_for<sentinel_t<_Rng>, iterator_t<_Rng>>) {
+                // Return directly to avoid copying the result through a temporary
+                return _STD _Find_vbool(_First, _First + (_RANGES end(_Range) - _First), _Val);
+            }
+
             auto _UResult = _RANGES _Find_unchecked(
                 _RANGES _Unwrap_range_iter<_Rng>(_STD move(_First)), _Uend(_Range), _Val, _STD _Pass_fn(_Proj));
 

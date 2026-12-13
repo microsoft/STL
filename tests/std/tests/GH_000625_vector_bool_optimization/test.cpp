@@ -637,6 +637,81 @@ CONSTEXPR20 bool test_fill() {
     return true;
 }
 
+#if _HAS_CXX20
+// Alternates its value on each conversion, to check that a non-bool value is converted per element
+struct alternating_bool {
+    mutable int conversions = 0;
+
+    constexpr operator bool() const noexcept {
+        return ++conversions % 2 == 1;
+    }
+};
+
+CONSTEXPR20 bool test_fill_non_bool() {
+    const size_t length = 3 * blockSize + 5;
+    vector<bool> dest(length, false);
+
+    alternating_bool value;
+    assert(ranges::fill(dest.begin(), dest.begin(), value) == dest.begin());
+    assert(ranges::fill_n(dest.begin(), 0, value) == dest.begin());
+    assert(value.conversions == 0);
+
+    assert(ranges::fill(dest, value) == dest.end());
+    assert(value.conversions == static_cast<int>(length));
+    for (size_t i = 0; i < length; ++i) {
+        assert(dest[i] == (i % 2 == 0));
+    }
+
+    dest.assign(length, false);
+    value.conversions = 0;
+    assert(ranges::fill_n(dest.begin(), static_cast<ptrdiff_t>(length), value) == dest.end());
+    assert(value.conversions == static_cast<int>(length));
+    for (size_t i = 0; i < length; ++i) {
+        assert(dest[i] == (i % 2 == 0));
+    }
+    return true;
+}
+
+template <class T>
+struct small_difference_allocator {
+    using value_type      = T;
+    using size_type       = size_t;
+    using difference_type = short;
+
+    small_difference_allocator() = default;
+    template <class U>
+    constexpr small_difference_allocator(const small_difference_allocator<U>&) noexcept {}
+
+    constexpr T* allocate(const size_t n) {
+        return allocator<T>{}.allocate(n);
+    }
+    constexpr void deallocate(T* const p, const size_t n) noexcept {
+        allocator<T>{}.deallocate(p, n);
+    }
+
+    template <class U>
+    constexpr bool operator==(const small_difference_allocator<U>&) const noexcept {
+        return true;
+    }
+};
+
+// The shorter length must be found before narrowing to the first range's difference_type
+void test_transform_different_difference_types() {
+    const size_t short_length = 64;
+    const size_t long_length  = 40000; // doesn't fit in short
+
+    vector<bool, small_difference_allocator<bool>> source1(short_length, true);
+    vector<bool> source2(long_length, true);
+    vector<bool> dest(long_length, false);
+
+    const auto ret = ranges::transform(source1, source2, dest.begin(), logical_and<>{});
+    assert(ret.in1 == source1.end());
+    assert(ret.in2 == source2.begin() + static_cast<ptrdiff_t>(short_length));
+    assert(ret.out == dest.begin() + static_cast<ptrdiff_t>(short_length));
+    assert(ranges::count(dest, true) == static_cast<ptrdiff_t>(short_length));
+}
+#endif // _HAS_CXX20
+
 CONSTEXPR20 void test_find_helper(const size_t length) {
     // No offset
     {
@@ -2156,6 +2231,7 @@ static_assert(test_gh_5345<120>());
 static_assert(test_gh_5345<120, 31>());
 
 static_assert(test_fill());
+static_assert(test_fill_non_bool());
 static_assert(test_find());
 static_assert(test_count());
 static_assert(test_transform());
@@ -2169,6 +2245,10 @@ static_assert(test_copy_part_2());
 
 int main() {
     test_fill();
+#if _HAS_CXX20
+    test_fill_non_bool();
+    test_transform_different_difference_types();
+#endif // _HAS_CXX20
     test_find();
     test_count();
     test_transform();

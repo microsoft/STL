@@ -48,6 +48,42 @@ void copy_dest_misaligned(benchmark::State& state) {
     }
 }
 
+void ranges_copy_block_aligned(benchmark::State& state) {
+    const auto size     = static_cast<size_t>(state.range(0));
+    vector<bool> source = random_vector<bool>(size);
+    vector<bool> dest(size, false);
+
+    for (auto _ : state) {
+        benchmark::DoNotOptimize(source);
+        ranges::copy(source.cbegin(), source.cend(), dest.begin());
+        benchmark::DoNotOptimize(dest);
+    }
+}
+
+void ranges_copy_source_misaligned(benchmark::State& state) {
+    const auto size     = static_cast<size_t>(state.range(0));
+    vector<bool> source = random_vector<bool>(size);
+    vector<bool> dest(size, false);
+
+    for (auto _ : state) {
+        benchmark::DoNotOptimize(source);
+        ranges::copy(source.cbegin() + 1, source.cend(), dest.begin());
+        benchmark::DoNotOptimize(dest);
+    }
+}
+
+void ranges_copy_dest_misaligned(benchmark::State& state) {
+    const auto size     = static_cast<size_t>(state.range(0));
+    vector<bool> source = random_vector<bool>(size);
+    vector<bool> dest(size, false);
+
+    for (auto _ : state) {
+        benchmark::DoNotOptimize(source);
+        ranges::copy(source.cbegin(), source.cend() - 1, dest.begin() + 1);
+        benchmark::DoNotOptimize(dest);
+    }
+}
+
 // Special benchmark for matching char alignment
 void copy_matching_alignment(benchmark::State& state) {
     const auto size     = static_cast<size_t>(state.range(0));
@@ -102,6 +138,10 @@ BENCHMARK(copy_block_aligned)->RangeMultiplier(64)->Range(64, 64 << 10);
 BENCHMARK(copy_source_misaligned)->RangeMultiplier(64)->Range(64, 64 << 10);
 BENCHMARK(copy_dest_misaligned)->RangeMultiplier(64)->Range(64, 64 << 10);
 BENCHMARK(copy_matching_alignment)->RangeMultiplier(64)->Range(64, 64 << 10);
+
+BENCHMARK(ranges_copy_block_aligned)->RangeMultiplier(64)->Range(64, 64 << 10);
+BENCHMARK(ranges_copy_source_misaligned)->RangeMultiplier(64)->Range(64, 64 << 10);
+BENCHMARK(ranges_copy_dest_misaligned)->RangeMultiplier(64)->Range(64, 64 << 10);
 
 BENCHMARK(copy_both_single_blocks);
 BENCHMARK(copy_source_single_block);

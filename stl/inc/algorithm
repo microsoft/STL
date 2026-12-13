@@ -4512,8 +4512,7 @@ namespace ranges {
                 if (_First1._Myoff == 0 && _First2._Myoff == 0 && _Output._Myoff == 0) {
                     iter_difference_t<_It1> _Count;
                     if constexpr (sized_sentinel_for<_Se1, _It1> && sized_sentinel_for<_Se2, _It2>) {
-                        _Count = (_STD min) (static_cast<iter_difference_t<_It1>>(_Last1 - _First1),
-                            static_cast<iter_difference_t<_It1>>(_Last2 - _First2));
+                        _Count = _RANGES _Idl_dist_min(_Last1 - _First1, _Last2 - _First2);
                     } else if constexpr (sized_sentinel_for<_Se1, _It1>) {
                         _Count = static_cast<iter_difference_t<_It1>>(_Last1 - _First1);
                     } else {
@@ -4972,7 +4971,7 @@ namespace ranges {
             _STD _Adl_verify_range(_First, _Last);
             auto _UFirst      = _RANGES _Unwrap_iter<_Se>(_STD move(_First));
             const auto _ULast = _RANGES _Unwrap_sent<_It>(_STD move(_Last));
-            if constexpr (_Is_vb_iterator<decltype(_UFirst), true>
+            if constexpr (_Is_vb_iterator<decltype(_UFirst), true> && is_same_v<_Ty, bool>
                           && sized_sentinel_for<_Unwrap_sent_t<_Se, _It>, decltype(_UFirst)>) {
                 const auto _ULast_iter = _UFirst + (_ULast - _UFirst);
                 _STD _Fill_vbool(_UFirst, _ULast_iter, _Value);
