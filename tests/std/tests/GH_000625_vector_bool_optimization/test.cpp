@@ -865,6 +865,22 @@ CONSTEXPR20 void test_find_helper(const size_t length) {
                == next(input_false.cbegin(), static_cast<ptrdiff_t>(length + 1)));
 #endif // _HAS_CXX20
     }
+
+#if _HAS_CXX20
+    { // Value not found, and empty ranges
+        const vector<bool> input(length + 1, false);
+        const auto first = input.cbegin();
+        const auto last  = input.cend();
+        assert(ranges::find(first, last, true) == last);
+        assert(ranges::find(next(first), last, true) == last);
+        assert(ranges::find(input, true) == last);
+        assert(ranges::find(ranges::subrange(next(first), last), true) == last);
+
+        assert(ranges::find(first, first, false) == first);
+        assert(ranges::find(next(first), next(first), false) == next(first));
+        assert(ranges::find(ranges::subrange(next(first), next(first)), false) == next(first));
+    }
+#endif // _HAS_CXX20
 }
 
 CONSTEXPR20 bool test_find() {
