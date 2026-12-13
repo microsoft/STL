@@ -373,6 +373,46 @@ CONSTEXPR20 bool test_transform() {
     return true;
 }
 
+#if _HAS_CXX20
+// Misaligned inputs or output take the ranges::transform fallback loop
+CONSTEXPR20 void test_transform_misaligned_helper(const size_t length) {
+    const vector<bool> source1(source_raw, source_raw + static_cast<ptrdiff_t>(length));
+    const vector<bool> source2(rbegin(source_raw), rbegin(source_raw) + static_cast<ptrdiff_t>(length));
+
+    constexpr ptrdiff_t offsets[][3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}, {1, 1, 1}};
+    const auto count                 = static_cast<ptrdiff_t>(length) - 1;
+    for (const auto& off : offsets) {
+        const auto in1 = source1.begin() + off[0];
+        const auto in2 = source2.begin() + off[1];
+
+        vector<bool> and_actual(length + 3, false);
+        const auto and_out = and_actual.begin() + off[2];
+        const auto and_ret = ranges::transform(in1, in1 + count, in2, in2 + count, and_out, logical_and<>{});
+        assert(and_ret.in1 == in1 + count);
+        assert(and_ret.in2 == in2 + count);
+        assert(and_ret.out == and_out + count);
+        for (ptrdiff_t i = 0; i < count; ++i) {
+            assert(and_out[i] == (in1[i] && in2[i]));
+        }
+
+        vector<bool> not_actual(length + 3, false);
+        const auto not_out = not_actual.begin() + off[2];
+        const auto not_ret = ranges::transform(in1, in1 + count, not_out, logical_not<>{});
+        assert(not_ret.in == in1 + count);
+        assert(not_ret.out == not_out + count);
+        for (ptrdiff_t i = 0; i < count; ++i) {
+            assert(not_out[i] == !in1[i]);
+        }
+    }
+}
+
+CONSTEXPR20 bool test_transform_misaligned() {
+    test_transform_misaligned_helper(15);
+    test_transform_misaligned_helper(3 * blockSize + 5);
+    return true;
+}
+#endif // _HAS_CXX20
+
 CONSTEXPR20 bool test_meow_of_helper(const size_t length_before, const size_t length, const size_t length_after) {
     const size_t total_length = length_before + length + length_after;
 
@@ -2292,6 +2332,7 @@ static_assert(test_fill_non_bool());
 static_assert(test_find());
 static_assert(test_count());
 static_assert(test_transform());
+static_assert(test_transform_misaligned());
 static_assert(test_meow_of());
 
 #if defined(__clang__) || defined(__EDG__) // TRANSITION, VSO-2574489
@@ -2310,6 +2351,9 @@ int main() {
     test_find();
     test_count();
     test_transform();
+#if _HAS_CXX20
+    test_transform_misaligned();
+#endif // _HAS_CXX20
     test_meow_of();
     test_copy_part_1();
     test_copy_part_2();
