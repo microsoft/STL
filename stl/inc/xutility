@@ -6564,7 +6564,6 @@ namespace ranges {
             _STD _Adl_verify_range(_First, _Last);
             if constexpr (_Is_vb_iterator<_It> && is_same_v<_Ty, bool> && same_as<_Pj, identity>
                           && sized_sentinel_for<_Se, _It>) {
-                // Return directly to avoid copying the result through a temporary
                 return _STD _Find_vbool(_First, _First + (_Last - _First), _Val);
             }
 
@@ -6582,7 +6581,6 @@ namespace ranges {
             auto _First = _RANGES begin(_Range);
             if constexpr (_Is_vb_iterator<iterator_t<_Rng>> && is_same_v<_Ty, bool> && same_as<_Pj, identity>
                           && sized_sentinel_for<sentinel_t<_Rng>, iterator_t<_Rng>>) {
-                // Return directly to avoid copying the result through a temporary
                 return _STD _Find_vbool(_First, _First + (_RANGES end(_Range) - _First), _Val);
             }
 

@@ -342,7 +342,7 @@ CONSTEXPR20 void test_transform_helper(const size_t length) {
         assert(or_ret.out == or_actual.begin() + static_cast<ptrdiff_t>(length));
     }
 
-    for (const size_t length2 : {size_t{0}, length / 2}) { // The second range is shorter, so it determines the count
+    for (const size_t length2 : {size_t{0}, length / 2}) { // Shorter second range
         const auto count2 = static_cast<ptrdiff_t>(length2);
         vector<bool> actual(length + 3, true);
         const auto ret = ranges::transform(first1, last1, first2, first2 + count2, actual.begin(), logical_and<>{});
@@ -350,7 +350,7 @@ CONSTEXPR20 void test_transform_helper(const size_t length) {
         assert(ret.in2 == first2 + count2);
         assert(ret.out == actual.begin() + count2);
         assert(equal(actual.begin(), ret.out, and_expected.begin()));
-        assert(find(ret.out, actual.end(), false) == actual.end()); // the tail is unchanged
+        assert(find(ret.out, actual.end(), false) == actual.end());
     }
 #endif // _HAS_CXX20
 }
@@ -723,6 +723,49 @@ void test_transform_different_difference_types() {
     assert(ret.in2 == source2.begin() + static_cast<ptrdiff_t>(short_length));
     assert(ret.out == dest.begin() + static_cast<ptrdiff_t>(short_length));
     assert(ranges::count(dest, true) == static_cast<ptrdiff_t>(short_length));
+}
+
+namespace iter_move_adl {
+    template <class T>
+    struct counting_allocator {
+        using value_type = T;
+
+        counting_allocator() = default;
+        template <class U>
+        constexpr counting_allocator(const counting_allocator<U>&) noexcept {}
+
+        constexpr T* allocate(const size_t n) {
+            return allocator<T>{}.allocate(n);
+        }
+        constexpr void deallocate(T* const p, const size_t n) noexcept {
+            allocator<T>{}.deallocate(p, n);
+        }
+
+        template <class U>
+        constexpr bool operator==(const counting_allocator<U>&) const noexcept {
+            return true;
+        }
+    };
+
+    int iter_move_calls = 0;
+
+    bool iter_move(const vector<bool, counting_allocator<bool>>::iterator& it) {
+        ++iter_move_calls;
+        return *it;
+    }
+} // namespace iter_move_adl
+
+void test_move_adl_iter_move() {
+    const size_t length = 3 * blockSize + 5;
+    vector<bool, iter_move_adl::counting_allocator<bool>> source(length, true);
+    vector<bool> dest(length, false);
+
+    iter_move_adl::iter_move_calls = 0;
+    const auto ret                 = ranges::move(source, dest.begin());
+    assert(ret.in == source.end());
+    assert(ret.out == dest.end());
+    assert(iter_move_adl::iter_move_calls == static_cast<int>(length));
+    assert(ranges::count(dest, true) == static_cast<ptrdiff_t>(length));
 }
 #endif // _HAS_CXX20
 
@@ -2262,6 +2305,7 @@ int main() {
 #if _HAS_CXX20
     test_fill_non_bool();
     test_transform_different_difference_types();
+    test_move_adl_iter_move();
 #endif // _HAS_CXX20
     test_find();
     test_count();
