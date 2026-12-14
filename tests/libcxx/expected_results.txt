@@ -605,8 +605,12 @@ std/utilities/smartptr/unique.ptr/unique.ptr.class/unique.ptr.ctor/pointer_delet
 # VSO-2574489 constexpr ICE-on-valid with vector<bool>
 std/algorithms/alg.modifying.operations/alg.copy/copy_n.pass.cpp:0 FAIL
 std/algorithms/alg.modifying.operations/alg.copy/copy_n.pass.cpp:1 FAIL
+std/algorithms/alg.modifying.operations/alg.copy/ranges.copy_n.pass.cpp:0 FAIL
+std/algorithms/alg.modifying.operations/alg.copy/ranges.copy_n.pass.cpp:1 FAIL
 std/algorithms/alg.modifying.operations/alg.move/move.pass.cpp:0 FAIL
 std/algorithms/alg.modifying.operations/alg.move/move.pass.cpp:1 FAIL
+std/algorithms/alg.modifying.operations/alg.move/ranges.move.pass.cpp:0 FAIL
+std/algorithms/alg.modifying.operations/alg.move/ranges.move.pass.cpp:1 FAIL
 std/algorithms/alg.nonmodifying/alg.equal/equal.pass.cpp:0 FAIL
 std/algorithms/alg.nonmodifying/alg.equal/equal.pass.cpp:1 FAIL
 std/algorithms/alg.nonmodifying/alg.equal/ranges.equal.pass.cpp:0 FAIL
