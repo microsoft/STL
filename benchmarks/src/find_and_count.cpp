@@ -110,6 +110,4 @@ BENCHMARK(bm<uint64_t, not_highly_aligned_allocator, Op::Count>)->Apply(common_a
 BENCHMARK(bm<point, not_highly_aligned_allocator, Op::FindSized>)->Apply(common_args);
 BENCHMARK(bm<point, not_highly_aligned_allocator, Op::Count>)->Apply(common_args);
 
-BENCHMARK(bm<bool, not_highly_aligned_allocator, Op::FindSized, false, true>)->Apply(common_args);
-
 BENCHMARK_MAIN();
