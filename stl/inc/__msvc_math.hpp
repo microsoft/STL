@@ -14,6 +14,8 @@
 
 #include <yvals_core.h>
 
+#include <__msvc_common_math.hpp>
+
 #if _STL_COMPILER_PREPROCESSOR
 #pragma pack(push, _CRT_PACKING)
 #pragma warning(push, _STL_WARNING_LEVEL)
@@ -286,7 +288,7 @@ inline namespace _Msvc_math {
     _STL_DEF_LASTARG_FAMILY2(_CONSTEXPR_CMATH23, scalbn, int)
     _STL_DEF_LASTARG_FAMILY2(_CONSTEXPR_CMATH23, scalbln, long)
     _STL_DEF_FAMILY1(_CONSTEXPR_CMATH26, cbrt)
-    // abs() is in <__msvc_stdlib.hpp>
+    // abs(int), abs(long), and abs(long long) are defined in <__msvc_common_math.hpp>
     _STL_DEF_FAMILY1(_CONSTEXPR_CMATH23, fabs)
     _STL_DEF_FAMILY2(_CONSTEXPR_CMATH26, hypot)
     _STL_DEF_FAMILY2(_CONSTEXPR_CMATH26, pow)
