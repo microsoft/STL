@@ -2183,7 +2183,7 @@ public:
 
     bool _Search();
     template <class _BidIt, class _Alsubmatch>
-    void _Copy_captures2(match_results<_BidIt, _Alsubmatch>& _Matches, _BidIt _Orig_last);
+    void _Copy_captures(match_results<_BidIt, _Alsubmatch>& _Matches, _BidIt _Orig_last);
 
 private:
     long long _Complexity_limit;
@@ -2737,7 +2737,7 @@ bool _Regex_match4(_BidIt _First, _BidIt _Last, match_results<_BidIt, _Alloc>& _
 
     _Matches._Org         = _First;
     _Matches._Pfx().first = _STD move(_First);
-    _Mx._Copy_captures2(_Matches, _STD move(_Last));
+    _Mx._Copy_captures(_Matches, _STD move(_Last));
 
     return true;
 }
@@ -2842,7 +2842,7 @@ bool _Regex_search4(_BidIt _First, _BidIt _Last, match_results<_BidIt, _Alloc>& 
 
     // update _Matches
     _Matches._Pfx().first = _STD move(_First);
-    _Mx._Copy_captures2(_Matches, _STD move(_Last));
+    _Mx._Copy_captures(_Matches, _STD move(_Last));
     return true;
 }
 
@@ -5201,7 +5201,7 @@ constexpr void _Assign_wrapped(_Iter& _It, _UIter&& _UIt, const _Iter& _It_in_ra
 
 template <class _Elem, class _RxTraits, class _It, class _Alloc>
 template <class _BidIt, class _Alsubmatch>
-void _Matcher4<_Elem, _RxTraits, _It, _Alloc>::_Copy_captures2(
+void _Matcher4<_Elem, _RxTraits, _It, _Alloc>::_Copy_captures(
     match_results<_BidIt, _Alsubmatch>& _Matches, const _BidIt _Orig_last) { // copy captures into match_results
     _Matches._Resize(_Ncap);
     const auto& _Result = _Longest ? _Res : _Tgt_state;
