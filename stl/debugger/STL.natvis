@@ -499,7 +499,7 @@ SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
       </Expand>
   </Type>
 
-  <!-- VS 2026 18.14: _Ref_count_resource_alloc2 -->
+  <!-- MSVC Build Tools 14.53: _Ref_count_resource_alloc2 -->
   <!-- VC 2017, second toolset update: _Ref_count_resource_alloc -->
   <Type Name="std::_Ref_count_resource_alloc2&lt;*&gt;">
       <AlternativeType Name="std::_Ref_count_resource_alloc&lt;*&gt;" />
