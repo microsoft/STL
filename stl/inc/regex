@@ -2173,7 +2173,7 @@ public:
         _Mflags |= _Mf;
     }
 
-    bool _Match2() { // try to match
+    bool _Match() { // try to match
         _Tgt_state._Cur = _Begin;
         _Frames_count   = 0;
         _Matched        = false;
@@ -2707,7 +2707,7 @@ bool _Regex_match4(_It _First, _It _Last, const basic_regex<_Elem, _RxTraits>& _
     _Matcher4<_Elem, _RxTraits, _It, void> _Mx(
         _First, _Last, _Re._Get_traits(), _Re._Get(), _Re.mark_count() + 1, _Re.flags(), _Flgs, _Stackbuf, true);
 
-    return _Mx._Match2();
+    return _Mx._Match();
 }
 
 template <class _BidIt, class _Alloc, class _Elem, class _RxTraits>
@@ -2731,7 +2731,7 @@ bool _Regex_match4(_BidIt _First, _BidIt _Last, match_results<_BidIt, _Alloc>& _
     _Matcher4<_Elem, _RxTraits, _It, void> _Mx(_STD _Get_unwrapped(_First), _STD _Get_unwrapped(_Last),
         _Re._Get_traits(), _Re._Get(), _Re.mark_count() + 1, _Re.flags(), _Flgs, _Stackbuf, true);
 
-    if (!_Mx._Match2()) {
+    if (!_Mx._Match()) {
         return false;
     }
 
@@ -5488,7 +5488,7 @@ bool _Matcher4<_Elem, _RxTraits, _It, _Alloc>::_Search() {
     auto _First = _Begin;
     auto _Last  = _End;
 
-    if (_Match2()) {
+    if (_Match()) {
         return true;
     }
 
@@ -5500,13 +5500,13 @@ bool _Matcher4<_Elem, _RxTraits, _It, _Alloc>::_Search() {
     _Mflags = (_Mflags | regex_constants::match_prev_avail) & ~regex_constants::_Match_not_null;
     while ((_First = _Skip2(++_First, _Last, _Start, 0U)) != _Last) {
         _Begin = _First;
-        if (_Match2()) { // found match starting at _First
+        if (_Match()) { // found match starting at _First
             return true;
         }
     }
 
     _Begin = _Last;
-    return _Match2();
+    return _Match();
 }
 
 template <class _FwdIt, class _Elem, class _RxTraits>
