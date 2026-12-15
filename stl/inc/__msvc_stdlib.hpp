@@ -217,37 +217,30 @@ typedef struct _lldiv_t {
     long long rem;
 } lldiv_t;
 
-// stdlib functions that became constexpr in C++23
-#if _HAS_CXX23 && defined(_MSVC_LIBC_MATH)
-#define _CONSTEXPR_CSTDLIB23 constexpr
-#else // ^^^ constexpr in C++23 and later / inline when /Zc:cmath- opts out of constexpr, and in C++20 and earlier vvv
-#define _CONSTEXPR_CSTDLIB23 inline
-#endif // ^^^ inline when /Zc:cmath- opts out of constexpr, and in C++20 and earlier ^^^
-
 extern "C++" {
 inline namespace _Msvc_stdlib {
     // abs(int) is defined in <__msvc_common_math.hpp>
 
-    [[nodiscard]] _Check_return_ _CONSTEXPR_CSTDLIB23 long __cdecl labs(_In_ long _Xx) noexcept /* strengthened */ {
+    [[nodiscard]] _Check_return_ _CONSTEXPR_CMATH23 long __cdecl labs(_In_ long _Xx) noexcept /* strengthened */ {
         return _Xx >= 0 ? _Xx : -_Xx;
     }
 
-    [[nodiscard]] _Check_return_ _CONSTEXPR_CSTDLIB23 long long __cdecl llabs(_In_ long long _Xx) noexcept
+    [[nodiscard]] _Check_return_ _CONSTEXPR_CMATH23 long long __cdecl llabs(_In_ long long _Xx) noexcept
     /* strengthened */ {
         return _Xx >= 0 ? _Xx : -_Xx;
     }
 
-    [[nodiscard]] _Check_return_ _CONSTEXPR_CSTDLIB23 div_t __cdecl div(
+    [[nodiscard]] _Check_return_ _CONSTEXPR_CMATH23 div_t __cdecl div(
         _In_ int _Numerator, _In_ int _Denominator) noexcept /* strengthened */ {
         return {_Numerator / _Denominator, _Numerator % _Denominator};
     }
 
-    [[nodiscard]] _Check_return_ _CONSTEXPR_CSTDLIB23 ldiv_t __cdecl ldiv(
+    [[nodiscard]] _Check_return_ _CONSTEXPR_CMATH23 ldiv_t __cdecl ldiv(
         _In_ long _Numerator, _In_ long _Denominator) noexcept /* strengthened */ {
         return {_Numerator / _Denominator, _Numerator % _Denominator};
     }
 
-    [[nodiscard]] _Check_return_ _CONSTEXPR_CSTDLIB23 lldiv_t __cdecl lldiv(
+    [[nodiscard]] _Check_return_ _CONSTEXPR_CMATH23 lldiv_t __cdecl lldiv(
         _In_ long long _Numerator, _In_ long long _Denominator) noexcept /* strengthened */ {
         return {_Numerator / _Denominator, _Numerator % _Denominator};
     }
@@ -296,19 +289,17 @@ extern "C++" {
 inline namespace _Msvc_stdlib {
     // abs(long) and abs(long long) are defined in <__msvc_common_math.hpp>
 
-    [[nodiscard]] _CONSTEXPR_CSTDLIB23 ldiv_t div(long const _Numerator, long const _Denominator) noexcept
+    [[nodiscard]] _CONSTEXPR_CMATH23 ldiv_t div(long const _Numerator, long const _Denominator) noexcept
     /* strengthened */ {
         return {_Numerator / _Denominator, _Numerator % _Denominator};
     }
 
-    [[nodiscard]] _CONSTEXPR_CSTDLIB23 lldiv_t div(long long const _Numerator, long long const _Denominator) noexcept
+    [[nodiscard]] _CONSTEXPR_CMATH23 lldiv_t div(long long const _Numerator, long long const _Denominator) noexcept
     /* strengthened */ {
         return {_Numerator / _Denominator, _Numerator % _Denominator};
     }
 } // namespace _Msvc_stdlib
 } // extern "C++"
-
-#undef _CONSTEXPR_CSTDLIB23
 
 
 // Structs used to fool the compiler into not generating floating point
