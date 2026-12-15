@@ -8,15 +8,33 @@
 #ifndef __MSVC_COMMON_MATH_HPP
 #define __MSVC_COMMON_MATH_HPP
 
-#include <yvals_core.h>
+#ifndef _STL_COMPILER_PREPROCESSOR
+#if defined(RC_INVOKED) || defined(Q_MOC_RUN) || defined(__midl)
+#define _STL_COMPILER_PREPROCESSOR 0
+#else
+#define _STL_COMPILER_PREPROCESSOR 1
+#endif
+#endif // ^^^ !defined(_STL_COMPILER_PREPROCESSOR) ^^^
 
 #if _STL_COMPILER_PREPROCESSOR
+
+#include <corecrt.h>
+
 #pragma pack(push, _CRT_PACKING)
-#pragma warning(push, _STL_WARNING_LEVEL)
-#pragma warning(disable : _STL_DISABLED_WARNINGS)
-_STL_DISABLE_CLANG_WARNINGS
+#pragma warning(push)
+#pragma warning(disable : _UCRT_DISABLED_WARNINGS)
+_UCRT_DISABLE_CLANG_WARNINGS
 #pragma push_macro("new")
 #undef new
+
+// Math functions that became constexpr in C++23
+#ifndef _CONSTEXPR_CMATH23
+#if _HAS_CXX23 && defined(_MSVC_LIBC_MATH)
+#define _CONSTEXPR_CMATH23 constexpr
+#else // ^^^ constexpr in C++23 and later / inline when /Zc:cmath- opts out of constexpr, and in C++20 and earlier vvv
+#define _CONSTEXPR_CMATH23 inline
+#endif // ^^^ inline when /Zc:cmath- opts out of constexpr, and in C++20 and earlier ^^^
+#endif // ^^^ !defined(_CONSTEXPR_CMATH23) ^^^
 
 extern "C++" {
 inline namespace _Msvc_math {
@@ -35,7 +53,7 @@ inline namespace _Msvc_math {
 } // extern "C++"
 
 #pragma pop_macro("new")
-_STL_RESTORE_CLANG_WARNINGS
+_UCRT_RESTORE_CLANG_WARNINGS
 #pragma warning(pop)
 #pragma pack(pop)
 #endif // _STL_COMPILER_PREPROCESSOR

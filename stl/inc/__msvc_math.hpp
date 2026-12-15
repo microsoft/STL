@@ -12,20 +12,39 @@
 // If the UCRT's <math.h> is somehow included later, prevent it from having any effect.
 #define _INC_MATH
 
-#include <yvals_core.h>
-
 #include <__msvc_common_math.hpp>
 
 #if _STL_COMPILER_PREPROCESSOR
 #pragma pack(push, _CRT_PACKING)
-#pragma warning(push, _STL_WARNING_LEVEL)
-#pragma warning(disable : _STL_DISABLED_WARNINGS)
-_STL_DISABLE_CLANG_WARNINGS
+#pragma warning(push)
+#pragma warning(disable : _UCRT_DISABLED_WARNINGS)
+_UCRT_DISABLE_CLANG_WARNINGS
 #pragma push_macro("new")
 #undef new
 
+#ifndef _INLINE_VAR
+#if _HAS_CXX17
+#define _INLINE_VAR inline
+#else
+#define _INLINE_VAR
+#endif
+#endif // ^^^ !defined(_INLINE_VAR) ^^^
+
+// Math functions that became constexpr in C++26
+#ifndef _CONSTEXPR_CMATH26
+#if _HAS_CXX26 && defined(_MSVC_LIBC_MATH)
+#define _CONSTEXPR_CMATH26 constexpr
+#else // ^^^ constexpr in C++26 and later / inline when /Zc:cmath- opts out of constexpr, and in C++23 and earlier vvv
+#define _CONSTEXPR_CMATH26 inline
+#endif // ^^^ inline when /Zc:cmath- opts out of constexpr, and in C++23 and earlier ^^^
+#endif // ^^^ !defined(_CONSTEXPR_CMATH26) ^^^
+
+#ifndef _CONSTEXPR_CMATH26_NYI
+#define _CONSTEXPR_CMATH26_NYI inline // TRANSITION, GH-3789
+#endif // ^^^ !defined(_CONSTEXPR_CMATH26_NYI) ^^^
+
 extern "C++" {
-namespace _Msvc { // duplicate type traits not provided by <yvals_core.h>
+namespace _Msvc { // duplicate type traits
     template <class _Ty>
     constexpr bool _Is_arithmetic_v = false;
 
@@ -201,13 +220,13 @@ inline namespace _Msvc_math {
     _NODISCARD specs_decl_dbl double __cdecl name(double) noexcept /* strengthened */;                  \
     } /* extern "C" */                                                                                  \
     _NODISCARD specs_def_lng long double __cdecl name##l(long double _Xx) noexcept /* strengthened */ { \
-        return _CSTD name(static_cast<double>(_Xx));                                                    \
+        return ::name(static_cast<double>(_Xx));                                                        \
     }
 
 // Some functions that are needed for C++26 constexpr cmath are not yet implemented by libc.
 // We polyfill the library with the UCRT and mark these functions with this macro.
 // The resulting declarations are not able to be used during constant evaluation yet.
-#define _CONSTEXPR_CMATH26_NYI_DECL _EMPTY_ARGUMENT // TRANSITION, GH-3789
+#define _CONSTEXPR_CMATH26_NYI_DECL // TRANSITION, GH-3789
 
 // On x86, when not using /arch:SSE2 or greater, floating-point operations are performed
 // using the x87 instruction set and FLT_EVAL_METHOD is 2. (When /fp:fast is used,
@@ -345,7 +364,7 @@ inline namespace _Msvc_math {
     }
     _NODISCARD _CONSTEXPR_CMATH26 long double __cdecl atan2l(long double _Xx0, long double _Xx1) noexcept
     /* strengthened */ {
-        return _CSTD atan2(static_cast<double>(_Xx0), static_cast<double>(_Xx1));
+        return ::atan2(static_cast<double>(_Xx0), static_cast<double>(_Xx1));
     }
 
     // _NODISCARD is desirable, despite the out-param
@@ -383,7 +402,7 @@ inline namespace _Msvc_math {
 } // extern "C++"
 
 #pragma pop_macro("new")
-_STL_RESTORE_CLANG_WARNINGS
+_UCRT_RESTORE_CLANG_WARNINGS
 #pragma warning(pop)
 #pragma pack(pop)
 #endif // _STL_COMPILER_PREPROCESSOR
