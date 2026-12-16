@@ -1703,7 +1703,7 @@ public:
         const _Fancy_t _Fancy = _Other.get();
 
         if (_Fancy) {
-            const _Raw_t _Raw = _Fancy;
+            const _Raw_t _Raw = _Fancy_t(_Fancy);
             const auto _Rx =
                 new _Ref_count_resource<_Fancy_t, _Deleter_t>(_Fancy, _STD forward<_Dx>(_Other.get_deleter()));
             _Set_ptr_rep_and_enable_shared(_Raw, _Rx);
