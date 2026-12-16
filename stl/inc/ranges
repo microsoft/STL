@@ -3759,6 +3759,8 @@ namespace ranges {
                         ++_Cur;
                         if (_Cur == _End) {
                             _Trailing_empty = true;
+                        } else if constexpr (!forward_range<_Vw>) {
+                            _Trailing_empty = true;
                         }
                     }
                 } else {
