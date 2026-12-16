@@ -55,6 +55,9 @@ concept CartesianIsSizedSentinel =
 template <class... Ranges>
 concept CanViewCartesianProduct = requires(Ranges&&... rs) { views::cartesian_product(forward<Ranges>(rs)...); };
 
+template <class It>
+concept HasIteratorCategory = requires { typename It::iterator_category; };
+
 template <class T>
 concept UnsignedIntegerLike = _Integer_like<T> && !_Signed_integer_like<T>;
 
@@ -377,7 +380,10 @@ constexpr bool test_one(Expected&& expected_range, First&& first, Rest&&... rest
         static_assert(input_iterator<I>);
 
         // Check iterator_category
-        static_assert(same_as<typename I::iterator_category, input_iterator_tag>);
+        static_assert(HasIteratorCategory<I> == forward_range<VFirst>);
+        if constexpr (forward_range<VFirst>) {
+            static_assert(same_as<typename I::iterator_category, input_iterator_tag>);
+        }
 
         // Check iterator_concept
         using IterConcept = I::iterator_concept;
@@ -549,7 +555,10 @@ constexpr bool test_one(Expected&& expected_range, First&& first, Rest&&... rest
         static_assert(input_iterator<CI>);
 
         // Check iterator_category
-        static_assert(same_as<typename CI::iterator_category, input_iterator_tag>);
+        static_assert(HasIteratorCategory<CI> == forward_range<const VFirst>);
+        if constexpr (forward_range<const VFirst>) {
+            static_assert(same_as<typename CI::iterator_category, input_iterator_tag>);
+        }
 
         // Check iterator_concept
         using IterConcept = CI::iterator_concept;

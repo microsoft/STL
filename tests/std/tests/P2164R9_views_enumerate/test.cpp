@@ -18,6 +18,9 @@ using namespace std;
 template <class Rng>
 concept CanViewEnumerate = requires(Rng&& r) { views::enumerate(forward<Rng>(r)); };
 
+template <class It>
+concept HasIteratorCategory = requires { typename It::iterator_category; };
+
 struct ImmovableReference {
     ImmovableReference(ImmovableReference&&) = delete;
     operator int(); // not defined
@@ -333,9 +336,10 @@ constexpr bool test_one(Rng&& rng, Expected&& expected) {
 
     { // Validate enumerate_view::iterator<not const>
         // Check iterator_category
-        static_assert(same_as<typename iterator_t<R>::iterator_category, input_iterator_tag>);
+        static_assert(HasIteratorCategory<iterator_t<R>> == forward_range<R>);
 
         if constexpr (forward_range<R>) {
+            static_assert(same_as<typename iterator_t<R>::iterator_category, input_iterator_tag>);
             [[maybe_unused]] const iterator_t<R> defaulted;
         }
 
@@ -441,11 +445,12 @@ constexpr bool test_one(Rng&& rng, Expected&& expected) {
 
     if constexpr (CanMemberBegin<const R>) { // Validate enumerate_view::iterator<const>
         // Check iterator_category
-        static_assert(same_as<typename iterator_t<const R>::iterator_category, input_iterator_tag>);
+        static_assert(HasIteratorCategory<iterator_t<const R>> == forward_range<const R>);
 
         constexpr bool constructible_from_nonconst =
             convertible_to<iterator_t<V>, iterator_t<const V>> && convertible_to<sentinel_t<V>, sentinel_t<const V>>;
         if constexpr (forward_range<const R>) {
+            static_assert(same_as<typename iterator_t<const R>::iterator_category, input_iterator_tag>);
             [[maybe_unused]] const iterator_t<const R> const_defaulted;
         }
 

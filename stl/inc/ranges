@@ -5136,8 +5136,16 @@ namespace ranges {
     private:
         /* [[no_unique_address]] */ _Vw _Range{};
 
+        template <class>
+        struct _Category_base {};
+
+        template <forward_range _Base>
+        struct _Category_base<_Base> {
+            using iterator_category = input_iterator_tag;
+        };
+
         template <bool _Const>
-        class _Iterator {
+        class _Iterator : public _Category_base<_Maybe_const<_Const, _Vw>> {
         private:
             friend enumerate_view;
 
@@ -5153,12 +5161,11 @@ namespace ranges {
                 : _Current(_STD move(_Current_)), _Pos(_Pos_) {}
 
         public:
-            using iterator_category = input_iterator_tag;
-            using iterator_concept  = conditional_t<random_access_range<_Base_t>, random_access_iterator_tag,
+            using iterator_concept = conditional_t<random_access_range<_Base_t>, random_access_iterator_tag,
                 conditional_t<bidirectional_range<_Base_t>, bidirectional_iterator_tag,
                     conditional_t<forward_range<_Base_t>, forward_iterator_tag, input_iterator_tag>>>;
-            using difference_type   = range_difference_t<_Base_t>;
-            using value_type        = tuple<difference_type, range_value_t<_Base_t>>;
+            using difference_type  = range_difference_t<_Base_t>;
+            using value_type       = tuple<difference_type, range_value_t<_Base_t>>;
 
             _Iterator()
                 requires default_initializable<_Base_iterator>
@@ -8807,11 +8814,17 @@ namespace ranges {
 
         /* [[no_unique_address]] */ tuple<_First, _Rest...> _Bases;
 
-        template <bool _Const>
-        class _Iterator {
-        public:
-            using iterator_category = input_iterator_tag;
+        template <class>
+        struct _Category_base {};
 
+        template <forward_range _FirstBase>
+        struct _Category_base<_FirstBase> {
+            using iterator_category = input_iterator_tag;
+        };
+
+        template <bool _Const>
+        class _Iterator : public _Category_base<_Maybe_const<_Const, _First>> {
+        public:
             using iterator_concept = conditional_t<_Cartesian_product_is_random_access<_Const, _First, _Rest...>,
                 random_access_iterator_tag,
                 conditional_t<_Cartesian_product_is_bidirectional<_Const, _First, _Rest...>, bidirectional_iterator_tag,

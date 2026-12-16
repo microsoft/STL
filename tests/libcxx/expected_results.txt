@@ -149,6 +149,9 @@ std/numerics/c.math/islessequal.pass.cpp:1 FAIL
 std/numerics/c.math/isunordered.pass.cpp:0 FAIL
 std/numerics/c.math/isunordered.pass.cpp:1 FAIL
 
+# LLVM-247521: LWG-4116 "`enumerate_view::iterator` and `cartesian_product_view::iterator` should not always provide `iterator_category`"
+std/ranges/range.adaptors/range.enumerate/iterator/types.compile.pass.cpp FAIL
+
 # If any feature-test macro test is failing, this consolidated test will also fail.
 std/language.support/support.limits/support.limits.general/version.version.compile.pass.cpp FAIL
 
