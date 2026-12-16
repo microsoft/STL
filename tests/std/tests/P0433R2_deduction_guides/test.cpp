@@ -889,6 +889,12 @@ void test_unordered_set_or_unordered_multiset() {
     static_assert(is_same_v<decltype(us14), US<long, MyHash, equal_to<long>, MyAlloc<long>>>);
     static_assert(is_same_v<decltype(us15), US<long, MyHash, MyEqual, MyAlloc<long>>>);
 
+    // LWG-2713: Deduce the key and allocator without an explicit bucket count.
+    US from_iters(first, last, myal);
+    US from_il(il, myal);
+    static_assert(is_same_v<decltype(from_iters), US<long, hash<long>, equal_to<long>, MyAlloc<long>>>);
+    static_assert(is_same_v<decltype(from_il), US<long, hash<long>, equal_to<long>, MyAlloc<long>>>);
+
 #if _HAS_CXX23
     US us16(from_range, first);
     US us17(from_range, first, 7);
