@@ -275,6 +275,10 @@ void test_case_sub_match_compare(const string* const left, CompareFunc compareFu
     assert(compareFunc(leftMatch.compare(rightStr), 0));
     // compare(const value_type*)
     assert(compareFunc(leftMatch.compare(rightStr.c_str()), 0));
+#if _HAS_CXX17
+    // compare(basic_string_view<value_type>)
+    assert(compareFunc(leftMatch.compare(string_view{rightStr}), 0));
+#endif // _HAS_CXX17
 
     // Operators are in N4567 28.9.2[re.submatch.op] order
 
@@ -302,38 +306,56 @@ void test_case_sub_match_compare(const string* const left, CompareFunc compareFu
     assert(isLess != (leftMatch >= rightStr));
     assert(isGreater != (leftMatch <= rightStr));
 
+#if _HAS_CXX17
+    // Operators with basic_string_view on left
+    assert(isEqual == (string_view{leftStr} == rightMatch));
+    assert(isEqual != (string_view{leftStr} != rightMatch)); // 20
+    assert(isLess == (string_view{leftStr} < rightMatch));
+    assert(isGreater == (string_view{leftStr} > rightMatch));
+    assert(isLess != (string_view{leftStr} >= rightMatch));
+    assert(isGreater != (string_view{leftStr} <= rightMatch));
+
+    // Operators with basic_string_view on right
+    assert(isEqual == (leftMatch == string_view{rightStr})); // 25
+    assert(isEqual != (leftMatch != string_view{rightStr}));
+    assert(isLess == (leftMatch < string_view{rightStr}));
+    assert(isGreater == (leftMatch > string_view{rightStr}));
+    assert(isLess != (leftMatch >= string_view{rightStr}));
+    assert(isGreater != (leftMatch <= string_view{rightStr})); // 30
+#endif // _HAS_CXX17
+
     // Operators with const value_type* on the left
     assert(isEqual == (leftStr.c_str() == rightMatch));
-    assert(isEqual != (leftStr.c_str() != rightMatch)); // 20
+    assert(isEqual != (leftStr.c_str() != rightMatch));
     assert(isLess == (leftStr.c_str() < rightMatch));
     assert(isGreater == (leftStr.c_str() > rightMatch));
-    assert(isLess != (leftStr.c_str() >= rightMatch));
+    assert(isLess != (leftStr.c_str() >= rightMatch)); // 35
     assert(isGreater != (leftStr.c_str() <= rightMatch));
 
     // Operators with const value_type* on the right
-    assert(isEqual == (leftMatch == rightStr.c_str())); // 25
+    assert(isEqual == (leftMatch == rightStr.c_str()));
     assert(isEqual != (leftMatch != rightStr.c_str()));
     assert(isLess == (leftMatch < rightStr.c_str()));
-    assert(isGreater == (leftMatch > rightStr.c_str()));
+    assert(isGreater == (leftMatch > rightStr.c_str())); // 40
     assert(isLess != (leftMatch >= rightStr.c_str()));
-    assert(isGreater != (leftMatch <= rightStr.c_str())); // 30
+    assert(isGreater != (leftMatch <= rightStr.c_str()));
 
     // Operators with const value_type& on the left
     if (leftStr.size() == 1) {
         assert(isEqual == (leftStr[0] == rightMatch));
         assert(isEqual != (leftStr[0] != rightMatch));
-        assert(isLess == (leftStr[0] < rightMatch));
+        assert(isLess == (leftStr[0] < rightMatch)); // 45
         assert(isGreater == (leftStr[0] > rightMatch));
-        assert(isLess != (leftStr[0] >= rightMatch)); // 35
+        assert(isLess != (leftStr[0] >= rightMatch));
         assert(isGreater != (leftStr[0] <= rightMatch));
     }
 
     // Operators with const value_type& on the right
     if (rightStr.size() == 1) {
         assert(isEqual == (leftMatch == rightStr[0]));
-        assert(isEqual != (leftMatch != rightStr[0]));
+        assert(isEqual != (leftMatch != rightStr[0])); // 50
         assert(isLess == (leftMatch < rightStr[0]));
-        assert(isGreater == (leftMatch > rightStr[0])); // 40
+        assert(isGreater == (leftMatch > rightStr[0]));
         assert(isLess != (leftMatch >= rightStr[0]));
         assert(isGreater != (leftMatch <= rightStr[0]));
     }
