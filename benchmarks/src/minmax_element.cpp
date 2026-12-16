@@ -34,8 +34,8 @@ void bm(benchmark::State& state) {
         normal_distribution<T> dis(0, 100000.0);
         ranges::generate(a, [&] { return dis(gen); });
     } else {
-        uniform_int_distribution<conditional_t<sizeof(T) != 1, T, int>> dis(1, 20);
-        ranges::generate(a, [&] { return static_cast<T>(dis(gen)); });
+        uniform_int_distribution<T> dis(1, 20);
+        ranges::generate(a, [&] { return dis(gen); });
     }
 
     for (auto _ : state) {
