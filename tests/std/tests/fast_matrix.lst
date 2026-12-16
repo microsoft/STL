@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 # This is for tests that take a long time to execute, so run only one configuration.
-# Keep synchronized with fast_no_asan_matrix.lst.
 
 RUNALL_INCLUDE .\prefix.lst
 RUNALL_CROSSLIST

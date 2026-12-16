@@ -13,14 +13,10 @@ creates a 1ES Hosted Pool that will spin up copies of the image as worker VMs, a
 
 .PARAMETER Arch
 The architecture can be either x64 or arm64.
-
-.PARAMETER DiskType
-The disk type can be either NVMe or SCSI.
 #>
 [CmdletBinding(PositionalBinding=$false)]
 Param(
-  [Parameter(Mandatory)][ValidateSet('x64', 'arm64')][String]$Arch,
-  [Parameter(Mandatory)][ValidateSet('NVMe', 'SCSI')][String]$DiskType
+  [Parameter(Mandatory)][ValidateSet('x64', 'arm64')][String]$Arch
 )
 
 $ErrorActionPreference = 'Stop'
@@ -62,23 +58,23 @@ foreach ($workload in $VisualStudioWorkloads) {
 
 # https://github.com/PowerShell/PowerShell/releases/latest
 if ($Provisioning_x64) {
-  $PowerShellUrl = 'https://github.com/PowerShell/PowerShell/releases/download/v7.7.0/PowerShell-7.7.0-win-x64.zip'
+  $PowerShellUrl = 'https://github.com/PowerShell/PowerShell/releases/download/v7.7.1/PowerShell-7.7.1-win-x64.zip'
 } else {
-  $PowerShellUrl = 'https://github.com/PowerShell/PowerShell/releases/download/v7.7.0/PowerShell-7.7.0-win-arm64.zip'
+  $PowerShellUrl = 'https://github.com/PowerShell/PowerShell/releases/download/v7.7.1/PowerShell-7.7.1-win-arm64.zip'
 }
 $PowerShellPath = [uri]::new($PowerShellUrl).Segments[-1] -ireplace '(PowerShell-\d+\.\d+\.\d+)-win-\w+\.zip', 'C:\$1'
 
 # https://www.python.org
 if ($Provisioning_x64) {
-  $PythonUrl = 'https://www.python.org/ftp/python/3.15.2/python-3.15.2-embed-amd64.zip'
+  $PythonUrl = 'https://www.python.org/ftp/python/3.15.3/python-3.15.3-embed-amd64.zip'
 } else {
-  $PythonUrl = 'https://www.python.org/ftp/python/3.15.2/python-3.15.2-embed-arm64.zip'
+  $PythonUrl = 'https://www.python.org/ftp/python/3.15.3/python-3.15.3-embed-arm64.zip'
 }
 $PythonPath = [uri]::new($PythonUrl).Segments[-1] -ireplace '(python-\d+\.\d+\.\d+)-embed-\w+\.zip', 'C:\$1'
 
 # https://developer.nvidia.com/cuda-toolkit
 if ($Provisioning_x64) {
-  $CudaUrl = 'https://developer.download.nvidia.com/compute/cuda/13.5.0/local_installers/cuda_13.5.0_windows_x86_64.exe'
+  $CudaUrl = 'https://developer.download.nvidia.com/compute/cuda/13.5.1/local_installers/cuda_13.5.1_windows_x86_64.exe'
 } else {
   $CudaUrl = 'CUDA supports ARM64, but is not yet installed here'
 }
@@ -172,8 +168,7 @@ Function DownloadAndExtract {
   SleepyDeleteFile -Path $zipPath
 }
 
-# Native NVMe support is opt-in for Windows Server 2025.
-# TRANSITION, this will be enabled by default for the next version of Windows Server.
+# TRANSITION, native NVMe support will be enabled by default in Windows Server 2028.
 Function EnableNativeNVMe {
   $registryKey = 'HKLM:\SYSTEM\CurrentControlSet\Policies\Microsoft\FeatureManagement\Overrides'
   $valueName = '1176759950'
@@ -215,10 +210,8 @@ Write-Host 'Enabling long paths...'
 New-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' -Name 'LongPathsEnabled' `
   -Value 1 -PropertyType DWORD -Force | Out-Null
 
-if ($DiskType -ieq 'NVMe') {
-  Write-Host 'Enabling native NVMe...'
-  EnableNativeNVMe
-}
+Write-Host 'Enabling native NVMe...'
+EnableNativeNVMe
 
 # Tell create-1es-hosted-pool.ps1 that we succeeded.
 Write-Host 'PROVISION_IMAGE_SUCCEEDED'
