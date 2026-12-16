@@ -3376,16 +3376,6 @@ namespace {
             }
         }
 
-#if !defined(_M_ARM64) && !defined(_M_ARM64EC)
-        // TRANSITION, DevCom-10767462
-        template <_Min_max_mode _Mode, class _Traits, bool _Is_signed>
-        auto _Minmax_impl_wrap(const void* const _First, const void* const _Last) noexcept {
-            auto _Rx = _Minmax_impl<_Mode, _Traits, _Is_signed>(_First, _Last);
-            _mm256_zeroupper();
-            return _Rx;
-        }
-#endif // ^^^ !defined(_M_ARM64) && !defined(_M_ARM64EC) ^^^
-
         template <_Min_max_mode _Mode, class _Traits, bool _Is_signed>
         auto __stdcall _Minmax_disp(const void* const _First, const void* const _Last) noexcept {
 #if defined(_M_ARM64) || defined(_M_ARM64EC)
@@ -3398,11 +3388,7 @@ namespace {
             }
 #else // ^^^ defined(_M_ARM64) || defined(_M_ARM64EC) / !defined(_M_ARM64) && !defined(_M_ARM64EC) vvv
             if (_Byte_length(_First, _Last) >= 32 && _Use_avx2()) {
-                if constexpr (std::is_floating_point_v<typename _Traits::_Avx::_Signed_t>) {
-                    return _Minmax_impl_wrap<_Mode, typename _Traits::_Avx, _Is_signed>(_First, _Last);
-                } else {
-                    return _Minmax_impl<_Mode, typename _Traits::_Avx, _Is_signed>(_First, _Last);
-                }
+                return _Minmax_impl<_Mode, typename _Traits::_Avx, _Is_signed>(_First, _Last);
             }
 
             if (_Byte_length(_First, _Last) >= 16 && _Use_sse42()) {
