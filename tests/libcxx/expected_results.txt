@@ -1077,14 +1077,6 @@ std/algorithms/alg.modifying.operations/alg.fill/fill_n.pass.cpp:0 SKIPPED
 std/algorithms/alg.modifying.operations/alg.fill/fill_n.pass.cpp:1 SKIPPED
 std/algorithms/alg.modifying.operations/alg.random.shuffle/ranges_shuffle.pass.cpp:0 SKIPPED
 std/algorithms/alg.modifying.operations/alg.random.shuffle/ranges_shuffle.pass.cpp:1 SKIPPED
-std/algorithms/alg.nonmodifying/alg.find.first.of/pstl.find_first_of_pred.pass.cpp:0 SKIPPED
-std/algorithms/alg.nonmodifying/alg.find.first.of/pstl.find_first_of_pred.pass.cpp:1 SKIPPED
-std/algorithms/alg.nonmodifying/alg.find.first.of/pstl.find_first_of.pass.cpp:0 SKIPPED
-std/algorithms/alg.nonmodifying/alg.find.first.of/pstl.find_first_of.pass.cpp:1 SKIPPED
-std/algorithms/alg.nonmodifying/mismatch/pstl.mismatch_pred.pass.cpp:0 SKIPPED
-std/algorithms/alg.nonmodifying/mismatch/pstl.mismatch_pred.pass.cpp:1 SKIPPED
-std/algorithms/alg.nonmodifying/mismatch/pstl.mismatch.pass.cpp:0 SKIPPED
-std/algorithms/alg.nonmodifying/mismatch/pstl.mismatch.pass.cpp:1 SKIPPED
 std/containers/associative/map/map.access/iterator.pass.cpp:0 SKIPPED
 std/containers/associative/map/map.access/iterator.pass.cpp:1 SKIPPED
 std/iterators/predef.iterators/move.iterators/move.iter.ops/move.iter.op.-/sentinel.pass.cpp:0 SKIPPED
@@ -1387,12 +1379,6 @@ std/utilities/utility/mem.res/mem.res.global/new_delete_resource.align.pass.cpp 
 # Not analyzed.
 # Assertion failed: globalMemCounter.checkAlignedNewCalledEq(2)
 std/utilities/utility/mem.res/mem.res.monotonic.buffer/mem.res.monotonic.buffer.mem/allocate_overaligned_request.pass.cpp FAIL
-
-# Not analyzed.
-# MSVC warning C4018: '>': signed/unsigned mismatch
-# Clang error: comparison of integers of different signs: [...] [-Werror,-Wsign-compare]
-std/algorithms/alg.nonmodifying/alg.search/pstl.search_n_pred.pass.cpp FAIL
-std/algorithms/alg.nonmodifying/alg.search/pstl.search_n.pass.cpp FAIL
 
 # Need to analyze again, see abandoned https://reviews.llvm.org/D141004 "[libc++][test] Port memory_resource tests to MSVCSTL".
 std/utilities/utility/mem.res/mem.res.pool/mem.res.pool.ctor/ctor_does_not_allocate.pass.cpp FAIL

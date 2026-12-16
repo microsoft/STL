@@ -2292,21 +2292,22 @@ _NODISCARD _FwdIt search_n(_ExPo&&, const _FwdIt _First, _FwdIt _Last, const _Di
     }
 
     _STD _Adl_verify_range(_First, _Last);
-    auto _UFirst      = _STD _Get_unwrapped(_First);
-    const auto _ULast = _STD _Get_unwrapped(_Last);
+    const auto _SCount = static_cast<_Iter_diff_t<_FwdIt>>(_Count);
+    auto _UFirst       = _STD _Get_unwrapped(_First);
+    const auto _ULast  = _STD _Get_unwrapped(_Last);
     if constexpr (remove_reference_t<_ExPo>::_Parallelize) {
         const size_t _Hw_threads = __std_parallel_algorithms_hw_threads();
         if (_Hw_threads > 1) {
             const auto _Haystack_count = _STD distance(_UFirst, _ULast);
-            if (_Count > _Haystack_count) {
+            if (_SCount > _Haystack_count) {
                 return _Last;
             }
 
-            // +1 can't overflow because _Count > 0
-            const auto _Candidates = static_cast<_Iter_diff_t<_FwdIt>>(_Haystack_count - _Count + 1);
+            // +1 can't overflow because _SCount > 0
+            const auto _Candidates = static_cast<_Iter_diff_t<_FwdIt>>(_Haystack_count - _SCount + 1);
             _TRY_BEGIN
-            _Static_partitioned_search_n3 _Operation{_Hw_threads, _Candidates, _UFirst, _ULast,
-                static_cast<_Iter_diff_t<_FwdIt>>(_Count), _Val, _STD _Pass_fn(_Pred)};
+            _Static_partitioned_search_n3 _Operation{
+                _Hw_threads, _Candidates, _UFirst, _ULast, _SCount, _Val, _STD _Pass_fn(_Pred)};
             _STD _Run_chunked_parallel_work(_Hw_threads, _Operation);
             _STD _Seek_wrapped(_Last, _Operation._Results._Get_result());
             return _Last;
@@ -2316,7 +2317,7 @@ _NODISCARD _FwdIt search_n(_ExPo&&, const _FwdIt _First, _FwdIt _Last, const _Di
         }
     }
 
-    _STD _Seek_wrapped(_Last, _STD search_n(_UFirst, _ULast, _Count, _Val, _STD _Pass_fn(_Pred)));
+    _STD _Seek_wrapped(_Last, _STD search_n(_UFirst, _ULast, _SCount, _Val, _STD _Pass_fn(_Pred)));
     return _Last;
 }
 
