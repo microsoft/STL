@@ -9,11 +9,15 @@ Creates a 1ES Hosted Pool, set up for the STL's CI.
 See https://github.com/microsoft/STL/wiki/Checklist-for-Toolset-Updates for more information.
 
 .PARAMETER VMSku
-The VM SKU can be Fadsv7 or Dpdsv6.
+The VM SKU can be Fadsv7 or Dpdsv7.
+
+.PARAMETER LocationOverride
+A specific location can be chosen instead of cycling through known available locations.
 #>
 [CmdletBinding(PositionalBinding=$false)]
 Param(
-  [Parameter(Mandatory)][ValidateSet('Fadsv7', 'Dpdsv6')][String]$VMSku
+  [Parameter(Mandatory)][ValidateSet('Fadsv7', 'Dpdsv7')][String]$VMSku,
+  [String]$LocationOverride
 )
 
 $ErrorActionPreference = 'Stop'
@@ -35,27 +39,29 @@ $Timestamp = $CurrentDate.ToString('yyyy-MM-ddTHHmm')
 # | Fadsv7 | australiaeast  |  3024 |
 # | Fadsv7 | swedencentral  |  2560 |
 # | Fadsv7 | uksouth        |  2048 |
-# | Dpdsv6 | australiaeast  |  2048 |
-# | Dpdsv6 | southcentralus |  2048 |
+# | Dpdsv7 | swedencentral  |  2048 |
+# | Dpdsv7 | westus2        |  2048 |
 
 if ($VMSku -ieq 'Fadsv7') {
   $Arch = 'x64'
-  $DiskType = 'NVMe'
   $ProtoVMSize = 'Standard_F16ads_v7'
   $PoolSkuName = 'Standard_F64ads_v7'
   $PoolSize = 32 # Locations where we have quota for at least 2048 cores (32 VMs):
   $AvailableLocations = @('australiaeast', 'swedencentral', 'uksouth')
-} elseif ($VMSku -ieq 'Dpdsv6') {
+} elseif ($VMSku -ieq 'Dpdsv7') {
   $Arch = 'arm64'
-  $DiskType = 'SCSI'
-  $ProtoVMSize = 'Standard_D16pds_v6'
-  $PoolSkuName = 'Standard_D64pds_v6'
+  $ProtoVMSize = 'Standard_D16pds_v7'
+  $PoolSkuName = 'Standard_D64pds_v7'
   $PoolSize = 32 # Locations where we have quota for at least 2048 cores (32 VMs):
-  $AvailableLocations = @('australiaeast', 'southcentralus')
+  $AvailableLocations = @('swedencentral', 'westus2')
 }
 
-$AvailableLocationIdx = 3 # Increment for each new set of pools, to cycle through the available locations.
-$Location = $AvailableLocations[$AvailableLocationIdx % $AvailableLocations.Length]
+if ($LocationOverride -ne '') {
+  $Location = $LocationOverride
+} else {
+  $AvailableLocationIdx = 4 # Increment for each new set of pools, to cycle through the available locations.
+  $Location = $AvailableLocations[$AvailableLocationIdx % $AvailableLocations.Length]
+}
 
 if ($Arch -ieq 'x64') {
   $ImagePublisher = 'MicrosoftWindowsServer'
@@ -221,13 +227,13 @@ if ($Arch -ieq 'x64') {
   $VM = New-AzVMConfig `
     -VMName $ProtoVMName `
     -VMSize $ProtoVMSize `
-    -DiskControllerType $DiskType `
+    -DiskControllerType 'NVMe' `
     -Priority 'Regular'
 } else {
   $VM = New-AzVMConfig `
     -VMName $ProtoVMName `
     -VMSize $ProtoVMSize `
-    -DiskControllerType $DiskType `
+    -DiskControllerType 'NVMe' `
     -Priority 'Regular' `
     -SecurityType 'TrustedLaunch' `
     -SharedGalleryImageId $ImageId
@@ -295,7 +301,7 @@ $ProvisionImageResult = Invoke-AzVMRunCommand `
   -ResourceId $VM.ID `
   -CommandId 'RunPowerShellScript' `
   -ScriptPath "$PSScriptRoot\provision-image.ps1" `
-  -Parameter @{ 'Arch' = $Arch; 'DiskType' = $DiskType; }
+  -Parameter @{ 'Arch' = $Arch; }
 
 Write-Host $ProvisionImageResult.value.Message
 
@@ -375,11 +381,7 @@ Display-ProgressBar -Status 'Creating image definition'
 
 $ImageDefinitionName = "$ResourceGroupName-ImageDefinition"
 $FeatureTrustedLaunch = @{ Name = 'SecurityType'; Value = 'TrustedLaunch'; }
-if ($DiskType -ieq 'NVMe') {
-  $FeatureNVMe = @{ Name = 'DiskControllerTypes'; Value = 'SCSI, NVMe'; }
-} else {
-  $FeatureNVMe = @{ Name = 'DiskControllerTypes'; Value = 'SCSI'; }
-}
+$FeatureNVMe = @{ Name = 'DiskControllerTypes'; Value = 'SCSI, NVMe'; }
 $ImageDefinitionFeatures = @($FeatureTrustedLaunch, $FeatureNVMe)
 New-AzGalleryImageDefinition `
   -Location $Location `

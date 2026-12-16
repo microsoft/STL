@@ -15,6 +15,7 @@
 #include <compare>
 #include <concepts>
 #include <functional>
+#include <limits>
 #include <ranges>
 #include <type_traits>
 #include <utility>
@@ -401,9 +402,8 @@ struct derived : base {};
 enum unscoped : int {};
 enum class scoped {};
 
-// TRANSITION, VSO-980378 (use numeric_limits::quiet_NaN)
-constexpr auto NaN  = __builtin_nan("0");
-constexpr auto NaNf = __builtin_nanf("0");
+constexpr auto NaN  = std::numeric_limits<double>::quiet_NaN();
+constexpr auto NaNf = std::numeric_limits<float>::quiet_NaN();
 
 constexpr void ordering_test_cases() {
     // Validate types strongly ordered by builtin <=> operators
@@ -449,14 +449,9 @@ constexpr void ordering_test_cases() {
     test_partially_ordered(1.414f, 3.14, partial_ordering::less);
     test_partially_ordered(1.414, 3.14f, partial_ordering::less);
     test_partially_ordered(31.625f, 31.625, partial_ordering::equivalent);
-#if !defined(__clang__) && !defined(__EDG__) // TRANSITION, VSO-1062601
-    if (!std::is_constant_evaluated())
-#endif // ^^^ workaround ^^^
-    {
-        test_partially_ordered(3.14, NaN, partial_ordering::unordered);
-        test_partially_ordered(3.14f, NaN, partial_ordering::unordered);
-        test_partially_ordered(3.14, NaNf, partial_ordering::unordered);
-    }
+    test_partially_ordered(3.14, NaN, partial_ordering::unordered);
+    test_partially_ordered(3.14f, NaN, partial_ordering::unordered);
+    test_partially_ordered(3.14, NaNf, partial_ordering::unordered);
 
     // Validate types with no builtin <=> operators that are nonetheless totally_ordered (within a
     // limited domain) or equality_comparable

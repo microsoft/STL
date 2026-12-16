@@ -547,36 +547,14 @@ std/utilities/utility/mem.res/mem.res.monotonic.buffer/mem.res.monotonic.buffer.
 
 
 # *** C1XX COMPILER BUGS ***
-# DevCom-1626139 VSO-1456427 "compile-time NaN comparison"
-std/iterators/predef.iterators/reverse.iterators/reverse.iter.cmp/three-way.pass.cpp:0 FAIL
-std/iterators/predef.iterators/reverse.iterators/reverse.iter.cmp/three-way.pass.cpp:1 FAIL
-std/library/description/conventions/expos.only.func/synth_three_way.pass.cpp:0 FAIL
-std/library/description/conventions/expos.only.func/synth_three_way.pass.cpp:1 FAIL
-std/utilities/function.objects/comparisons/compare_three_way.pass.cpp:0 FAIL
-std/utilities/function.objects/comparisons/compare_three_way.pass.cpp:1 FAIL
-std/utilities/tuple/tuple.tuple/tuple.rel/three_way.pass.cpp:0 FAIL
-std/utilities/tuple/tuple.tuple/tuple.rel/three_way.pass.cpp:1 FAIL
-std/utilities/utility/pairs/pairs.spec/three_way_comparison.pass.cpp:0 FAIL
-std/utilities/utility/pairs/pairs.spec/three_way_comparison.pass.cpp:1 FAIL
-std/utilities/variant/variant.relops/three_way.pass.cpp:0 FAIL
-std/utilities/variant/variant.relops/three_way.pass.cpp:1 FAIL
-
 # VSO-2188243 constexpr ICE in C1XX adapt::to_prvalue
 # SKIPPED as this is passing for some architectures.
 std/algorithms/robust_re_difference_type.compile.pass.cpp:0 SKIPPED
 std/algorithms/robust_re_difference_type.compile.pass.cpp:1 SKIPPED
 
-# DevCom-10439137 VSO-1869865: Discarded id-expression causes unnecessary reading
-std/containers/sequences/array/array.cons/initialization.pass.cpp:0 FAIL
-std/containers/sequences/array/array.cons/initialization.pass.cpp:1 FAIL
-
 # DevCom-10456523 VSO-1880569: MSVC incorrectly raises constant evaluation failure in pointer comparison
 std/algorithms/robust_against_adl.compile.pass.cpp:0 FAIL
 std/algorithms/robust_against_adl.compile.pass.cpp:1 FAIL
-
-# VSO-1948221 x86chk ICE with constexpr type_info: Assertion failed: isIndirection()
-std/language.support/support.rtti/type.info/type_info.equal.pass.cpp:0 FAIL
-std/language.support/support.rtti/type.info/type_info.equal.pass.cpp:1 FAIL
 
 # VSO-2338880 constexpr error in vector::iterator's _Compat() check when using views::transform
 std/algorithms/alg.modifying.operations/alg.copy/ranges.copy_backward.pass.cpp:0 FAIL
@@ -587,16 +565,6 @@ std/algorithms/alg.modifying.operations/alg.copy/ranges.copy.segmented.pass.cpp:
 std/algorithms/alg.modifying.operations/alg.copy/ranges.copy.segmented.pass.cpp:1 FAIL
 std/algorithms/alg.modifying.operations/alg.move/ranges.move.segmented.pass.cpp:0 FAIL
 std/algorithms/alg.modifying.operations/alg.move/ranges.move.segmented.pass.cpp:1 FAIL
-
-# VSO-2574451 constexpr error with designated initializers: failure was caused by a read of a variable outside its lifetime
-std/ranges/range.adaptors/range.join.with/range.join.with.iterator/types.compile.pass.cpp:0 FAIL
-std/ranges/range.adaptors/range.join.with/range.join.with.iterator/types.compile.pass.cpp:1 FAIL
-std/ranges/range.adaptors/range.join.with/range.join.with.view/begin.pass.cpp:0 FAIL
-std/ranges/range.adaptors/range.join.with/range.join.with.view/begin.pass.cpp:1 FAIL
-
-# VSO-2574465 constexpr error with a static_assert accessing a local variable: failure was caused by a read of a variable outside its lifetime
-std/containers/views/mdspan/mdspan/index_operator.pass.cpp:0 FAIL
-std/containers/views/mdspan/mdspan/index_operator.pass.cpp:1 FAIL
 
 # VSO-2574469 constexpr error in unique_ptr with a reference-to-function deleter: failure was caused by a read of an uninitialized symbol
 std/utilities/smartptr/unique.ptr/unique.ptr.class/unique.ptr.ctor/pointer_deleter.pass.cpp:0 FAIL
@@ -806,6 +774,7 @@ std/thread/futures/futures.async/async.pass.cpp SKIPPED
 std/thread/futures/futures.unique_future/wait_for.pass.cpp SKIPPED
 std/thread/thread.condition/thread.condition.condvarany/notify_one.pass.cpp SKIPPED
 std/thread/thread.mutex/thread.lock/thread.lock.shared/thread.lock.shared.cons/mutex_try_to_lock.pass.cpp SKIPPED
+std/thread/thread.threads/thread.thread.this/sleep_for.pass.cpp SKIPPED
 
 # Not analyzed, likely bogus tests. Appears to be timing assumptions.
 std/thread/futures/futures.shared_future/get.pass.cpp SKIPPED
@@ -1472,6 +1441,23 @@ std/numerics/rand/rand.eng/rand.eng.sub/seed_result_type.pass.cpp:1 FAIL
 # triggering `_ITERATOR_DEBUG_LEVEL` mismatch with Clang's ubsan lib.
 # This is SKIPPED because not all architectures are affected.
 std/utilities/charconv/charconv.from.chars/integral.pass.cpp:2 SKIPPED
+
+# Not analyzed.
+# MSVC warning C4018: '<': signed/unsigned mismatch
+std/library/description/conventions/expos.only.func/synth_three_way.pass.cpp:0 FAIL
+std/library/description/conventions/expos.only.func/synth_three_way.pass.cpp:1 FAIL
+std/utilities/tuple/tuple.tuple/tuple.rel/three_way.pass.cpp:0 FAIL
+std/utilities/tuple/tuple.tuple/tuple.rel/three_way.pass.cpp:1 FAIL
+
+# Not analyzed, likely MSVC compiler bug.
+# static_assert(IteratorValueTypeIs<View<std::nullptr_t>, Pattern<void*>, void*>);
+std/ranges/range.adaptors/range.join.with/range.join.with.iterator/types.compile.pass.cpp:0 FAIL
+std/ranges/range.adaptors/range.join.with/range.join.with.iterator/types.compile.pass.cpp:1 FAIL
+
+# Not analyzed. SKIPPED because this is x86-specific.
+# MSVC warning C4244: 'argument': conversion from '__int64' to 'size_t', possible loss of data
+std/containers/views/mdspan/mdspan/index_operator.pass.cpp:0 SKIPPED
+std/containers/views/mdspan/mdspan/index_operator.pass.cpp:1 SKIPPED
 
 
 # *** MSVC-INTERNAL TEST HARNESS ISSUES (note: configuration :9 restricts these skips to be MSVC-internal) ***

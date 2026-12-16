@@ -3,35 +3,48 @@
 // Copyright (c) Microsoft Corporation.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
+// This file intentionally avoids providing most of the Microsoft-specific/non-Standard machinery in <math.h>.
+
 #ifndef __MSVC_MATH_HPP
 #define __MSVC_MATH_HPP
 
-// When a user writes `#include <math.h>`, the MSVC frontend arranges for this file to be included first.
-// Because this file is intended to supersede the UCRT's math components, we define the _INC_MATH macro
-// to neutralize the contents of math.h when it is processed after. _INC_MATH is used as the include guard
-// for the UCRT's math.h and is an intended public API.
-// This file intentionally avoids providing most of the Microsoft-specific/non-Standard machinery in math.h.
+// When /Zc:cmath is used, the MSVC frontend should intercept all inclusions of <math.h>.
+// If the UCRT's <math.h> is somehow included later, prevent it from having any effect.
 #define _INC_MATH
 
-#include <yvals_core.h>
+#include <__msvc_common_math.hpp>
 
 #if _STL_COMPILER_PREPROCESSOR
 #pragma pack(push, _CRT_PACKING)
-#pragma warning(push, _STL_WARNING_LEVEL)
-#pragma warning(disable : _STL_DISABLED_WARNINGS)
-_STL_DISABLE_CLANG_WARNINGS
+#pragma warning(push)
+#pragma warning(disable : _UCRT_DISABLED_WARNINGS)
+_UCRT_DISABLE_CLANG_WARNINGS
 #pragma push_macro("new")
 #undef new
 
-// https://learn.microsoft.com/cpp/c-runtime-library/math-constants
-// These non-Standard macros (`M_PI` etc.) are widely used, but at least they're opt-in.
-// The <numbers> header is a Standard alternative.
-#ifdef _USE_MATH_DEFINES
-#include <corecrt_math_defines.h>
+#ifndef _INLINE_VAR
+#if _HAS_CXX17
+#define _INLINE_VAR inline
+#else
+#define _INLINE_VAR
 #endif
+#endif // ^^^ !defined(_INLINE_VAR) ^^^
+
+// Math functions that became constexpr in C++26
+#ifndef _CONSTEXPR_CMATH26
+#if _HAS_CXX26 && defined(_MSVC_LIBC_MATH)
+#define _CONSTEXPR_CMATH26 constexpr
+#else // ^^^ constexpr in C++26 and later / inline when /Zc:cmath- opts out of constexpr, and in C++23 and earlier vvv
+#define _CONSTEXPR_CMATH26 inline
+#endif // ^^^ inline when /Zc:cmath- opts out of constexpr, and in C++23 and earlier ^^^
+#endif // ^^^ !defined(_CONSTEXPR_CMATH26) ^^^
+
+#ifndef _CONSTEXPR_CMATH26_NYI
+#define _CONSTEXPR_CMATH26_NYI inline // TRANSITION, GH-3789
+#endif // ^^^ !defined(_CONSTEXPR_CMATH26_NYI) ^^^
 
 extern "C++" {
-namespace _Msvc { // duplicate type traits not provided by <yvals_core.h>
+namespace _Msvc { // duplicate type traits
     template <class _Ty>
     constexpr bool _Is_arithmetic_v = false;
 
@@ -207,13 +220,13 @@ inline namespace _Msvc_math {
     _NODISCARD specs_decl_dbl double __cdecl name(double) noexcept /* strengthened */;                  \
     } /* extern "C" */                                                                                  \
     _NODISCARD specs_def_lng long double __cdecl name##l(long double _Xx) noexcept /* strengthened */ { \
-        return _CSTD name(static_cast<double>(_Xx));                                                    \
+        return ::name(static_cast<double>(_Xx));                                                        \
     }
 
 // Some functions that are needed for C++26 constexpr cmath are not yet implemented by libc.
 // We polyfill the library with the UCRT and mark these functions with this macro.
 // The resulting declarations are not able to be used during constant evaluation yet.
-#define _CONSTEXPR_CMATH26_NYI_DECL _EMPTY_ARGUMENT // TRANSITION, GH-3789
+#define _CONSTEXPR_CMATH26_NYI_DECL // TRANSITION, GH-3789
 
 // On x86, when not using /arch:SSE2 or greater, floating-point operations are performed
 // using the x87 instruction set and FLT_EVAL_METHOD is 2. (When /fp:fast is used,
@@ -294,7 +307,7 @@ inline namespace _Msvc_math {
     _STL_DEF_LASTARG_FAMILY2(_CONSTEXPR_CMATH23, scalbn, int)
     _STL_DEF_LASTARG_FAMILY2(_CONSTEXPR_CMATH23, scalbln, long)
     _STL_DEF_FAMILY1(_CONSTEXPR_CMATH26, cbrt)
-    // abs() is in <__msvc_stdlib.hpp>
+    // abs(int), abs(long), and abs(long long) are defined in <__msvc_common_math.hpp>
     _STL_DEF_FAMILY1(_CONSTEXPR_CMATH23, fabs)
     _STL_DEF_FAMILY2(_CONSTEXPR_CMATH26, hypot)
     _STL_DEF_FAMILY2(_CONSTEXPR_CMATH26, pow)
@@ -351,7 +364,7 @@ inline namespace _Msvc_math {
     }
     _NODISCARD _CONSTEXPR_CMATH26 long double __cdecl atan2l(long double _Xx0, long double _Xx1) noexcept
     /* strengthened */ {
-        return _CSTD atan2(static_cast<double>(_Xx0), static_cast<double>(_Xx1));
+        return ::atan2(static_cast<double>(_Xx0), static_cast<double>(_Xx1));
     }
 
     // _NODISCARD is desirable, despite the out-param
@@ -389,9 +402,19 @@ inline namespace _Msvc_math {
 } // extern "C++"
 
 #pragma pop_macro("new")
-_STL_RESTORE_CLANG_WARNINGS
+_UCRT_RESTORE_CLANG_WARNINGS
 #pragma warning(pop)
 #pragma pack(pop)
 #endif // _STL_COMPILER_PREPROCESSOR
 
 #endif // __MSVC_MATH_HPP
+
+// https://learn.microsoft.com/cpp/c-runtime-library/math-constants
+// These non-Standard macros (`M_PI` etc.) are widely used, but at least they're opt-in.
+// The <numbers> header is a Standard alternative.
+// NOTE: This is OUTSIDE of the idempotency guard, matching how the UCRT's <math.h> behaves.
+#if _STL_COMPILER_PREPROCESSOR
+#ifdef _USE_MATH_DEFINES
+#include <corecrt_math_defines.h>
+#endif // ^^^ defined(_USE_MATH_DEFINES) ^^^
+#endif // _STL_COMPILER_PREPROCESSOR
