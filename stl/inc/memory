@@ -1591,6 +1591,10 @@ class shared_ptr : public _Ptr_base<_Ty> { // class for reference counted resour
 private:
     using _Mybase = _Ptr_base<_Ty>;
 
+    // Check the call when substituting into the function type, after checking conversion to nullptr_t.
+    template <class _Dx, class = decltype(_STD declval<_Dx&>()(_STD declval<nullptr_t&>()))>
+    using _Nullptr_deleter = _Dx;
+
 public:
     using typename _Mybase::element_type;
 
@@ -1632,15 +1636,13 @@ public:
         _Setpda(_Px, _STD move(_Dt), _Ax);
     }
 
-    template <class _Dx,
-        enable_if_t<conjunction_v<is_move_constructible<_Dx>, _Can_call_function_object<_Dx&, nullptr_t&>>, int> = 0>
-    shared_ptr(nullptr_t, _Dx _Dt) { // construct with nullptr, deleter
+    template <class _Dx, enable_if_t<is_move_constructible_v<_Dx>, int> = 0>
+    shared_ptr(nullptr_t, _Nullptr_deleter<_Dx> _Dt) { // construct with nullptr, deleter
         _Setpd(nullptr, _STD move(_Dt));
     }
 
-    template <class _Dx, class _Alloc,
-        enable_if_t<conjunction_v<is_move_constructible<_Dx>, _Can_call_function_object<_Dx&, nullptr_t&>>, int> = 0>
-    shared_ptr(nullptr_t, _Dx _Dt, _Alloc _Ax) { // construct with nullptr, deleter, allocator
+    template <class _Dx, class _Alloc, enable_if_t<is_move_constructible_v<_Dx>, int> = 0>
+    shared_ptr(nullptr_t, _Nullptr_deleter<_Dx> _Dt, _Alloc _Ax) { // construct with nullptr, deleter, allocator
         _Setpda(nullptr, _STD move(_Dt), _Ax);
     }
 

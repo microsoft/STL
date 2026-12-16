@@ -65,6 +65,11 @@ void test_deleter() {
     // not with (int *)nullptr.
     shared_ptr<int>{nullptr, NullptrDeleter{}};
     shared_ptr<int>{nullptr, NullptrDeleter{}, allocator<int>{}};
+
+    // LWG-4110: checking the nullptr_t overloads must not instantiate this deleter with nullptr_t.
+    auto deleter = [](auto p) { delete p; };
+    shared_ptr<int>{new int, deleter};
+    shared_ptr<int>{new int, deleter, allocator<int>{}};
 }
 
 void test_exception() {
