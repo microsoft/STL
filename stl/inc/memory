@@ -1250,14 +1250,14 @@ private:
 };
 
 template <class _Resource, class _Dx, class _Alloc>
-class _Ref_count_resource_alloc : public _Ref_count_base {
+class _Ref_count_resource_alloc2 : public _Ref_count_base {
     // handle reference counting for object with deleter and allocator
 public:
-    _Ref_count_resource_alloc(_Resource _Px, _Dx _Dt, const _Alloc& _Ax)
+    _Ref_count_resource_alloc2(_Resource _Px, _Dx _Dt, const _Alloc& _Ax)
         : _Ref_count_base(),
           _Mypair(_One_then_variadic_args_t{}, _STD move(_Dt), _One_then_variadic_args_t{}, _Ax, _Px) {}
 
-    ~_Ref_count_resource_alloc() noexcept override = default; // TRANSITION, should be non-virtual
+    ~_Ref_count_resource_alloc2() noexcept override = default; // TRANSITION, should be non-virtual
 
     void* _Get_deleter(const type_info& _Typeid) const noexcept override {
 #if _HAS_STATIC_RTTI
@@ -1272,19 +1272,17 @@ public:
     }
 
 private:
-    using _Myalty = _Rebind_alloc_t<_Alloc, _Ref_count_resource_alloc>;
-
     void _Destroy() noexcept override { // destroy managed resource
         _Mypair._Get_first()(_Mypair._Myval2._Myval2);
     }
 
     void _Delete_this() noexcept override { // destroy self
-        _Myalty _Al = _Mypair._Myval2._Get_first();
-        this->~_Ref_count_resource_alloc();
+        _Rebind_alloc_t<_Alloc, _Ref_count_resource_alloc2> _Al(_Mypair._Myval2._Get_first());
+        this->~_Ref_count_resource_alloc2();
         _STD _Deallocate_plain(_Al, this);
     }
 
-    _Compressed_pair<_Dx, _Compressed_pair<_Myalty, _Resource>> _Mypair;
+    _Compressed_pair<_Dx, _Compressed_pair<_Alloc, _Resource>> _Mypair;
 };
 
 _EXPORT_STD template <class _Ty>
@@ -1833,7 +1831,7 @@ private:
 
     template <class _UxptrOrNullptr, class _Dx, class _Alloc>
     void _Setpda(const _UxptrOrNullptr _Px, _Dx _Dt, _Alloc _Ax) { // take ownership of _Px, deleter _Dt, allocator _Ax
-        using _Alref_alloc = _Rebind_alloc_t<_Alloc, _Ref_count_resource_alloc<_UxptrOrNullptr, _Dx, _Alloc>>;
+        using _Alref_alloc = _Rebind_alloc_t<_Alloc, _Ref_count_resource_alloc2<_UxptrOrNullptr, _Dx, _Alloc>>;
 
         _Temporary_owner_del<_UxptrOrNullptr, _Dx> _Owner(_Px, _Dt);
         _Alref_alloc _Alref(_Ax);

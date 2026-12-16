@@ -60,6 +60,37 @@ struct ImmobileDeleter {
 
 class NonDeleter {};
 
+template <class T>
+struct completeness_requiring_allocator {
+    using value_type = T;
+
+    static_assert(sizeof(T) >= 0, "value_type must be complete");
+
+    completeness_requiring_allocator() = default;
+    template <class U>
+    constexpr explicit completeness_requiring_allocator(const completeness_requiring_allocator<U>&) noexcept {}
+
+    T* allocate(size_t n) {
+        return allocator<T>{}.allocate(n);
+    }
+
+    void deallocate(T* p, size_t n) {
+        allocator<T>{}.deallocate(p, n);
+    }
+
+    template <class U>
+    friend constexpr bool operator==(
+        const completeness_requiring_allocator&, const completeness_requiring_allocator<U>&) noexcept {
+        return true;
+    }
+
+    template <class U>
+    friend constexpr bool operator!=(
+        const completeness_requiring_allocator&, const completeness_requiring_allocator<U>&) noexcept {
+        return false;
+    }
+};
+
 void test_deleter() {
     // VSO-387662: deleter should be called with a nullptr_t object,
     // not with (int *)nullptr.
@@ -100,6 +131,11 @@ void test_sfinae() {
     // d(p) must be well-formed
     STATIC_ASSERT(!is_constructible_v<SP, nullptr_t, NonDeleter>);
     STATIC_ASSERT(!is_constructible_v<SP, nullptr_t, NonDeleter, A>);
+}
+
+// Test that the allocator for control block is not instantiated too eagerly.
+void test_allocator_instantiation() {
+    shared_ptr<int>{new int{42}, default_delete<int>{}, completeness_requiring_allocator<int>{}};
 }
 
 namespace pointer {
@@ -529,6 +565,7 @@ int main() {
     test_deleter();
     test_exception();
     test_sfinae();
+    test_allocator_instantiation();
 
     pointer::test();
     unique_ptr_::test();
