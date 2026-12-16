@@ -69,7 +69,7 @@ _EXPORT_STD template <class _Completion_function>
 class barrier {
 public:
     static_assert(is_invocable_v<_Completion_function&>,
-        "LWG-3898 [thread.barrier.class]/5: A program that instantiates barrier<CompletionFunction> is ill-formed "
+        "N5070 [thread.barrier.class]/5: A program that instantiates barrier<CompletionFunction> is ill-formed "
         "if is_invocable_v<CompletionFunction&> is false.");
 
     using arrival_token = _Arrival_token<_Completion_function>;
