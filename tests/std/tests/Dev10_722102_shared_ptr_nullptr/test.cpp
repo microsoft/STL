@@ -200,7 +200,7 @@ namespace unique_ptr_ {
             return ptr_ != nullptr;
         }
 
-        // N5054 [util.smartptr.shared.const]/28 and /29 only effectively require implicit conversion from
+        // N5070 [util.smartptr.shared.const]/28 and /29 only effectively require implicit conversion from
         // cv-unqualified fancy_pointer rvalue to T*.
         operator T*() && {
             return ptr_;
@@ -272,9 +272,9 @@ namespace unique_ptr_ {
             return ptr_ != nullptr;
         }
 
-        // N5054 [util.smartptr.shared.const]/28 and /29 only effectively require implicit conversion from
+        // N5070 [util.smartptr.shared.const]/28 and /29 only effectively require implicit conversion from
         // cv-unqualified fancy_pointer rvalue to T*.
-        // If an exception is thrown, the constructor has no effect.
+        // N5070 [util.smartptr.shared.const]/29: If an exception is thrown, the constructor has no effect.
         operator T*() && {
             throw thrown_on_conversion_to_raw_pointer{};
         }
