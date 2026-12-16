@@ -48,6 +48,42 @@ void copy_n_dest_misaligned(benchmark::State& state) {
     }
 }
 
+void ranges_copy_n_block_aligned(benchmark::State& state) {
+    const auto size     = static_cast<size_t>(state.range(0));
+    vector<bool> source = random_vector<bool>(size);
+    vector<bool> dest(size, false);
+
+    for (auto _ : state) {
+        benchmark::DoNotOptimize(source);
+        ranges::copy_n(source.cbegin(), static_cast<ptrdiff_t>(size), dest.begin());
+        benchmark::DoNotOptimize(dest);
+    }
+}
+
+void ranges_copy_n_source_misaligned(benchmark::State& state) {
+    const auto size     = static_cast<size_t>(state.range(0));
+    vector<bool> source = random_vector<bool>(size);
+    vector<bool> dest(size, false);
+
+    for (auto _ : state) {
+        benchmark::DoNotOptimize(source);
+        ranges::copy_n(source.cbegin() + 1, static_cast<ptrdiff_t>(size - 1), dest.begin());
+        benchmark::DoNotOptimize(dest);
+    }
+}
+
+void ranges_copy_n_dest_misaligned(benchmark::State& state) {
+    const auto size     = static_cast<size_t>(state.range(0));
+    vector<bool> source = random_vector<bool>(size);
+    vector<bool> dest(size, false);
+
+    for (auto _ : state) {
+        benchmark::DoNotOptimize(source);
+        ranges::copy_n(source.cbegin(), static_cast<ptrdiff_t>(size - 1), dest.begin() + 1);
+        benchmark::DoNotOptimize(dest);
+    }
+}
+
 // Special benchmark for matching char alignment
 void copy_n_matching_alignment(benchmark::State& state) {
     const auto size     = static_cast<size_t>(state.range(0));
@@ -102,6 +138,10 @@ BENCHMARK(copy_n_block_aligned)->RangeMultiplier(64)->Range(64, 64 << 10);
 BENCHMARK(copy_n_source_misaligned)->RangeMultiplier(64)->Range(64, 64 << 10);
 BENCHMARK(copy_n_dest_misaligned)->RangeMultiplier(64)->Range(64, 64 << 10);
 BENCHMARK(copy_n_matching_alignment)->RangeMultiplier(64)->Range(64, 64 << 10);
+
+BENCHMARK(ranges_copy_n_block_aligned)->RangeMultiplier(64)->Range(64, 64 << 10);
+BENCHMARK(ranges_copy_n_source_misaligned)->RangeMultiplier(64)->Range(64, 64 << 10);
+BENCHMARK(ranges_copy_n_dest_misaligned)->RangeMultiplier(64)->Range(64, 64 << 10);
 
 BENCHMARK(copy_n_both_single_blocks);
 BENCHMARK(copy_n_source_single_block);
