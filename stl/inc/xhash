@@ -195,7 +195,7 @@ struct _Hash_vec {
     }
 
     template <class _Any_alloc, enable_if_t<!is_same_v<_Remove_cvref_t<_Any_alloc>, _Hash_vec>, int> = 0>
-    explicit _Hash_vec(_Any_alloc&& _Al) noexcept
+    explicit _Hash_vec(_Any_alloc&& _Al)
         : _Mypair(_One_then_variadic_args_t{}, _STD forward<_Any_alloc>(_Al)) { // construct empty vector, allocator
         _Mypair._Myval2._Alloc_proxy(_STD _Get_proxy_allocator(_Mypair._Get_first()));
     }
