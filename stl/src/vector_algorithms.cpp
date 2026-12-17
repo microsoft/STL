@@ -5083,7 +5083,7 @@ namespace {
             return _Search_n_tail(_First, _Last, _Count, _Mid1, _Val);
         }
 #else // ^^^ defined(_M_ARM64) || defined(_M_ARM64EC) / !defined(_M_ARM64) && !defined(_M_ARM64EC) vvv
-      
+
         // Only for AVX2 code paths; assumes BMI2 is available along with AVX2.
         uint64_t _Avx2_shr_u64(const uint64_t _Val, const int _Shift) noexcept {
 #ifdef _WIN64
