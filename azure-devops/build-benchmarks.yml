@@ -32,11 +32,11 @@ steps:
       -DVCLIBS_TARGET_ARCHITECTURE=${{ parameters.targetPlatform }} `
       -S $(Build.SourcesDirectory)/benchmarks -B "$(benchmarkBuildOutputLocation)\${{ parameters.compiler }}"
   env: { TMP: $(tmpDir), TEMP: $(tmpDir) }
-  # TRANSITION, we currently only build the benchmarks with Clang for x64
+  # TRANSITION, we currently don't build the benchmarks with Clang for x86
   condition: >
     and(succeeded(), ${{ parameters.buildBenchmarks }},
       not(and(eq('${{ parameters.compiler }}', 'clang-cl'),
-        not(eq('${{ parameters.targetPlatform }}', 'x64')))))
+        eq('${{ parameters.targetPlatform }}', 'x86'))))
 - task: PowerShell@2
   displayName: 'Build Benchmarks for ${{ parameters.compiler }}'
   inputs:
@@ -47,8 +47,8 @@ steps:
       & "$(launchVsDevShell)" -Preview -NoLogo -HostArch ${{ parameters.hostArch }} -Arch ${{ parameters.targetArch }}
       cmake --build "$(benchmarkBuildOutputLocation)\${{ parameters.compiler }}"
   env: { TMP: $(tmpDir), TEMP: $(tmpDir) }
-  # TRANSITION, we currently only build the benchmarks with Clang for x64
+  # TRANSITION, we currently don't build the benchmarks with Clang for x86
   condition: >
     and(succeeded(), ${{ parameters.buildBenchmarks }},
       not(and(eq('${{ parameters.compiler }}', 'clang-cl'),
-        not(eq('${{ parameters.targetPlatform }}', 'x64')))))
+        eq('${{ parameters.targetPlatform }}', 'x86'))))
