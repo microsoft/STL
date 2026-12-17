@@ -5083,6 +5083,17 @@ namespace {
             return _Search_n_tail(_First, _Last, _Count, _Mid1, _Val);
         }
 #else // ^^^ defined(_M_ARM64) || defined(_M_ARM64EC) / !defined(_M_ARM64) && !defined(_M_ARM64EC) vvv
+        // Only for AVX2 code paths; assumes BMI2 is available along with AVX2.
+        uint64_t _Avx2_shr_u64(const uint64_t _Val, const int _Shift) noexcept {
+#ifdef _WIN64
+            // Avoid multi-uop variable SHR with the count in CL.
+            return _shrx_u64(_Val, static_cast<unsigned int>(_Shift));
+#else // ^^^ 64-bit / 32-bit vvv
+            // Better codegen that a plain >> in 32-bit mode, assuming the shifts are small.
+            return __ull_rshift(_Val, _Shift);
+#endif // ^^^ 32-bit ^^^
+        }
+
         template <class _Traits, class _Ty>
         const void* __stdcall _Search_n_impl(
             const void* _First, const void* const _Last, const size_t _Count, const _Ty _Val) noexcept {
@@ -5120,19 +5131,16 @@ namespace {
 
                     _MskX = (_MskX >> sizeof(_Ty)) & _MskX;
 
-                    // Use __ull_rshift for better codegen in 32-bit mode, assuming the shifts are small.
-                    // In 64-bit mode, __ull_rshift works exactly the same as the right shift operator.
-
                     if constexpr (sizeof(_Ty) == 1) {
-                        _MskX = __ull_rshift(_MskX, _Sh1) & _MskX;
+                        _MskX = _Avx2_shr_u64(_MskX, _Sh1) & _MskX;
                     }
 
                     if constexpr (sizeof(_Ty) < 4) {
-                        _MskX = __ull_rshift(_MskX, _Sh2) & _MskX;
+                        _MskX = _Avx2_shr_u64(_MskX, _Sh2) & _MskX;
                     }
 
                     if constexpr (sizeof(_Ty) < 8) {
-                        _MskX = __ull_rshift(_MskX, _Sh3) & _MskX;
+                        _MskX = _Avx2_shr_u64(_MskX, _Sh3) & _MskX;
                     }
 
                     if (_MskX != 0) {
@@ -5167,15 +5175,15 @@ namespace {
                     _MskX = (_MskX >> sizeof(_Ty)) & _MskX;
 
                     if constexpr (sizeof(_Ty) == 1) {
-                        _MskX = __ull_rshift(_MskX, _Sh1) & _MskX;
+                        _MskX = _Avx2_shr_u64(_MskX, _Sh1) & _MskX;
                     }
 
                     if constexpr (sizeof(_Ty) < 4) {
-                        _MskX = __ull_rshift(_MskX, _Sh2) & _MskX;
+                        _MskX = _Avx2_shr_u64(_MskX, _Sh2) & _MskX;
                     }
 
                     if constexpr (sizeof(_Ty) < 8) {
-                        _MskX = __ull_rshift(_MskX, _Sh3) & _MskX;
+                        _MskX = _Avx2_shr_u64(_MskX, _Sh3) & _MskX;
                     }
 
                     if (_MskX != 0) {
@@ -5195,7 +5203,7 @@ namespace {
                     if constexpr (sizeof(_Ty) < 4) {
                         _Advance_bytes(_First, _Tail);
 
-                        _Carry = static_cast<uint32_t>(__ull_rshift(_Msk_with_carry, static_cast<int>(_Tail)));
+                        _Carry = static_cast<uint32_t>(_Avx2_shr_u64(_Msk_with_carry, static_cast<int>(_Tail)));
                     }
                 }
 
