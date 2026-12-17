@@ -32,6 +32,8 @@ steps:
       -DVCLIBS_TARGET_ARCHITECTURE=${{ parameters.targetPlatform }} `
       -S $(Build.SourcesDirectory)/benchmarks -B "$(benchmarkBuildOutputLocation)\${{ parameters.compiler }}"
   env: { TMP: $(tmpDir), TEMP: $(tmpDir) }
+  condition: >
+    and(succeeded(), ${{ parameters.buildBenchmarks }})
 - task: PowerShell@2
   displayName: 'Build Benchmarks for ${{ parameters.compiler }}'
   inputs:
@@ -42,3 +44,5 @@ steps:
       & "$(launchVsDevShell)" -Preview -NoLogo -HostArch ${{ parameters.hostArch }} -Arch ${{ parameters.targetArch }}
       cmake --build "$(benchmarkBuildOutputLocation)\${{ parameters.compiler }}"
   env: { TMP: $(tmpDir), TEMP: $(tmpDir) }
+  condition: >
+    and(succeeded(), ${{ parameters.buildBenchmarks }})
