@@ -2651,6 +2651,101 @@ void test_gh_6342_find_first_of() {
     }
 }
 
+// Test the bitmap algorithms with needle elements in the whole [0, 256) range,
+// and with haystack elements outside of this range that have the same low byte as needle elements.
+template <class T>
+void test_basic_string_bitmap_full_range(mt19937_64& gen) {
+    using U = make_unsigned_t<T>;
+
+    uniform_int_distribution<int> dis_byte(0, 255);
+    uniform_int_distribution<int> dis_high_bit(8, sizeof(T) == 1 ? 8 : static_cast<int>(sizeof(T) * 8 - 1));
+    bernoulli_distribution dis_coin;
+
+    const auto make_byte = [](const int val) { return static_cast<T>(static_cast<U>(val)); };
+
+    // Returns an element that doesn't fit in 8 bits, having the low byte from val
+    const auto make_wide = [&](const T val) {
+        const int bit = dis_high_bit(gen);
+        const U high  = dis_coin(gen) ? static_cast<U>(U{1} << bit) : static_cast<U>(static_cast<U>(~U{0}) << bit);
+        return static_cast<T>(static_cast<U>(high | static_cast<U>(val)));
+    };
+
+    const auto test_all = [](const basic_string<T>& haystack, const basic_string<T>& needle) {
+        test_case_string_find_first_of(haystack, needle);
+        test_case_string_find_last_of(haystack, needle);
+        test_case_string_find_first_not_of(haystack, needle);
+        test_case_string_find_last_not_of(haystack, needle);
+    };
+
+    for (const size_t needle_size : {size_t{20}, size_t{60}}) {
+        basic_string<T> needle;
+        bool in_needle[256] = {};
+        for (size_t i = 0; i != needle_size; ++i) {
+            const int val = dis_byte(gen);
+            needle.push_back(make_byte(val));
+            in_needle[val] = true;
+        }
+
+        vector<T> not_in_needle;
+        for (int val = 0; val != 256; ++val) {
+            if (!in_needle[val]) {
+                not_in_needle.push_back(make_byte(val));
+            }
+        }
+
+        uniform_int_distribution<size_t> dis_needle(0, needle.size() - 1);
+        uniform_int_distribution<size_t> dis_not_in_needle(0, not_in_needle.size() - 1);
+
+        // Returns an element that isn't in the needle
+        const auto make_mismatch = [&] {
+            if constexpr (sizeof(T) > 1) {
+                if (dis_coin(gen)) {
+                    return make_wide(needle[dis_needle(gen)]);
+                }
+            }
+
+            return not_in_needle[dis_not_in_needle(gen)];
+        };
+
+        for (const size_t haystack_size :
+            {size_t{49}, size_t{63}, size_t{64}, size_t{65}, size_t{97}, size_t{128}, size_t{150}, size_t{300}}) {
+            // Without needle elements, and with only needle elements
+            basic_string<T> haystack_of(haystack_size, T{});
+            basic_string<T> haystack_not_of(haystack_size, T{});
+            for (size_t i = 0; i != haystack_size; ++i) {
+                haystack_of[i]     = make_mismatch();
+                haystack_not_of[i] = needle[dis_needle(gen)];
+            }
+
+            test_all(haystack_of, needle);
+            test_all(haystack_not_of, needle);
+
+            // Single mismatched element at the block boundaries
+            for (const size_t pos :
+                {size_t{0}, size_t{31}, size_t{32}, haystack_size - 33, haystack_size - 32, haystack_size - 1}) {
+                const T old_of       = haystack_of[pos];
+                const T old_not_of   = haystack_not_of[pos];
+                haystack_of[pos]     = needle[dis_needle(gen)];
+                haystack_not_of[pos] = make_mismatch();
+                test_all(haystack_of, needle);
+                test_all(haystack_not_of, needle);
+                haystack_of[pos]     = old_of;
+                haystack_not_of[pos] = old_not_of;
+            }
+
+            // Accumulating mismatched elements at random positions
+            uniform_int_distribution<size_t> dis_pos(0, haystack_size - 1);
+            for (size_t attempts = 0; attempts != 16; ++attempts) {
+                const size_t pos     = dis_pos(gen);
+                haystack_of[pos]     = needle[dis_needle(gen)];
+                haystack_not_of[pos] = make_mismatch();
+                test_all(haystack_of, needle);
+                test_all(haystack_not_of, needle);
+            }
+        }
+    }
+}
+
 void test_string(mt19937_64& gen) {
     test_basic_string<char>(gen);
     test_basic_string<wchar_t>(gen);
@@ -2660,6 +2755,11 @@ void test_string(mt19937_64& gen) {
     test_basic_string<char16_t>(gen);
     test_basic_string<char32_t>(gen);
     test_basic_string<unsigned long long>(gen);
+
+    test_basic_string_bitmap_full_range<char>(gen);
+    test_basic_string_bitmap_full_range<wchar_t>(gen);
+    test_basic_string_bitmap_full_range<char32_t>(gen);
+    test_basic_string_bitmap_full_range<unsigned long long>(gen);
 
     test_gh_5757_find_first_of();
     test_gh_6342_find_first_of();
