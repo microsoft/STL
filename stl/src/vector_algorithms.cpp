@@ -5083,12 +5083,14 @@ namespace {
             return _Search_n_tail(_First, _Last, _Count, _Mid1, _Val);
         }
 #else // ^^^ defined(_M_ARM64) || defined(_M_ARM64EC) / !defined(_M_ARM64) && !defined(_M_ARM64EC) vvv
+      
         // Only for AVX2 code paths; assumes BMI2 is available along with AVX2.
         uint64_t _Avx2_shr_u64(const uint64_t _Val, const int _Shift) noexcept {
 #ifdef _WIN64
             // Avoid multi-uop variable SHR with the count in CL.
             return _shrx_u64(_Val, static_cast<unsigned int>(_Shift));
 #else // ^^^ 64-bit / 32-bit vvv
+
             // Better codegen than a plain >> in 32-bit mode, assuming the shifts are small.
             return __ull_rshift(_Val, _Shift);
 #endif // ^^^ 32-bit ^^^
