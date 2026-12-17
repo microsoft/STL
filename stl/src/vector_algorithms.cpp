@@ -5089,7 +5089,7 @@ namespace {
             // Avoid multi-uop variable SHR with the count in CL.
             return _shrx_u64(_Val, static_cast<unsigned int>(_Shift));
 #else // ^^^ 64-bit / 32-bit vvv
-            // Better codegen that a plain >> in 32-bit mode, assuming the shifts are small.
+            // Better codegen than a plain >> in 32-bit mode, assuming the shifts are small.
             return __ull_rshift(_Val, _Shift);
 #endif // ^^^ 32-bit ^^^
         }
