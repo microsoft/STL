@@ -35,8 +35,8 @@ steps:
   # TRANSITION, we currently don't build the benchmarks with Clang for x86
   condition: >
     and(succeeded(), ${{ parameters.buildBenchmarks }},
-      not(or(eq('${{ parameters.compiler }}', 'clang-cl'),
-        not(eq('${{ parameters.targetPlatform }}', 'x86')))))
+      not(and(eq('${{ parameters.compiler }}', 'clang-cl'),
+        eq('${{ parameters.targetPlatform }}', 'x86'))))
 - task: PowerShell@2
   displayName: 'Build Benchmarks for ${{ parameters.compiler }}'
   inputs:
@@ -50,5 +50,5 @@ steps:
   # TRANSITION, we currently don't build the benchmarks with Clang for x86
   condition: >
     and(succeeded(), ${{ parameters.buildBenchmarks }},
-      not(or(eq('${{ parameters.compiler }}', 'clang-cl'),
-        not(eq('${{ parameters.targetPlatform }}', 'x86')))))
+      not(and(eq('${{ parameters.compiler }}', 'clang-cl'),
+        eq('${{ parameters.targetPlatform }}', 'x86'))))
