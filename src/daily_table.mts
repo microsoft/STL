@@ -2675,5 +2675,6 @@ export const daily_table: DailyRow[] = [
   { date: '2026-12-13', merged: 29.82, pr: 44, cxx20: 2, cxx23: null, cxx26: 86, cxx29: 19, lwg: 30, issue: 445, bug: 148, sum_age: 106.11 } as DailyRow,
   { date: '2026-12-14', merged: 28.92, pr: 45, cxx20: 2, cxx23: null, cxx26: 86, cxx29: 19, lwg: 30, issue: 445, bug: 148, sum_age: 107.58 } as DailyRow,
   { date: '2026-12-15', merged: 31.02, pr: 44, cxx20: 2, cxx23: null, cxx26: 86, cxx29: 19, lwg: 30, issue: 443, bug: 146, sum_age: 108.64 } as DailyRow,
+  { date: '2026-12-16', merged: 30.12, pr: 44, cxx20: 2, cxx23: null, cxx26: 86, cxx29: 19, lwg: 30, issue: 443, bug: 146, sum_age: 110.10 } as DailyRow,
 ];
 // Generated file - DO NOT EDIT manually!
