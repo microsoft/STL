@@ -6358,58 +6358,20 @@ namespace {
                 return static_cast<size_t>(-1);
             }
 #else // ^^^ defined(_M_ARM64) || defined(_M_ARM64EC) / !defined(_M_ARM64) && !defined(_M_ARM64EC) vvv
+
+            // Vector bitmap assumes we have ta least 32 haystack elements,
+            // this is currently checked before the function
             template <class _Ty>
             bool _Use_bitmap_avx(const size_t _Count1, const size_t _Count2) noexcept {
                 if constexpr (sizeof(_Ty) == 1) {
-                    if (_Count2 <= 16) {
-                        return _Count1 > 1000;
-                    } else if (_Count2 <= 48) {
-                        return _Count1 > 80;
-                    } else if (_Count2 <= 240) {
-                        return _Count1 > 40;
-                    } else if (_Count2 <= 1000) {
-                        return _Count1 > 32;
+                    if (_Count1 >= 48) {
+                        return true;
                     } else {
-                        return _Count1 > 16;
+                        return _Count2 >= 100;
                     }
-                } else if constexpr (sizeof(_Ty) == 2) {
-                    if (_Count2 <= 8) {
-                        return _Count1 > 128;
-                    } else if (_Count2 <= 48) {
-                        return _Count1 > 32;
-                    } else if (_Count2 <= 72) {
-                        return _Count1 > 24;
-                    } else if (_Count2 <= 144) {
-                        return _Count1 > 16;
-                    } else {
-                        return _Count1 > 8;
-                    }
-                } else if constexpr (sizeof(_Ty) == 4) {
-                    if (_Count2 <= 8) {
-                        return _Count1 > 64;
-                    } else if (_Count2 <= 24) {
-                        return _Count1 > 40;
-                    } else if (_Count2 <= 44) {
-                        return _Count1 > 24;
-                    } else if (_Count2 <= 112) {
-                        return _Count1 > 16;
-                    } else {
-                        return _Count1 > 8;
-                    }
-                } else if constexpr (sizeof(_Ty) == 8) {
-                    if (_Count2 <= 8) {
-                        return _Count1 > 40;
-                    } else if (_Count2 <= 12) {
-                        return _Count1 > 20;
-                    } else if (_Count2 <= 48) {
-                        return _Count1 > 16;
-                    } else if (_Count2 <= 64) {
-                        return _Count1 > 12;
-                    } else if (_Count2 <= 192) {
-                        return _Count1 > 8;
-                    } else {
-                        return _Count1 > 4;
-                    }
+                } else if constexpr (sizeof(_Ty) == 2 || sizeof(_Ty) == 4 || sizeof(_Ty) == 8) {
+                    (void) _Count2;
+                    return _Count1 >= 32;
                 } else {
                     static_assert(false, "unexpected size");
                 }
@@ -6471,7 +6433,7 @@ namespace {
             template <class _Ty>
             _Strategy _Pick_strategy(const size_t _Count1, const size_t _Count2, const bool _Use_avx2_) noexcept {
                 // _Impl_first_avx and _Impl_last_avx need at least 32 elements in the haystack
-                if (_Use_avx2_ && _Count1 > 48) {
+                if (_Use_avx2_ && _Count1 > 32) {
                     return _Use_bitmap_avx<_Ty>(_Count1, _Count2) ? _Strategy::_Vector_bitmap : _Strategy::_No_bitmap;
                 } else {
                     return _Use_bitmap_scalar<_Ty>(_Count1, _Count2) ? _Strategy::_Scalar_bitmap
