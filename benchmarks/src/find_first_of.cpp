@@ -91,7 +91,7 @@ void common_args(benchmark::Benchmark* bm) {
 
     for (int h : {32, 35, 40, 60, 100, 300, 500, 800, 1000, 3000}) {
         for (int n : {1, 2, 4, 7, 8, 15, 17, 23, 31, 38, 45, 66, 100, 300, 500, 1000}) {
-            for (int s : {0, 1, 2}) {
+            for (int s : {0, 1, 2, 3}) {
                 if (h < 32 && s == 2) {
                     continue;
                 }
