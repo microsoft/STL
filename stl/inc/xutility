@@ -128,6 +128,8 @@ _STL_DISABLE_CLANG_WARNINGS
 #endif // ^^^ defined(_USE_STD_VECTOR_FLOATING_ALGORITHMS) ^^^
 
 extern "C" {
+extern int _ForcedBitmapStrategy;
+
 // The "noalias" attribute tells the compiler optimizer that pointers going into these hand-vectorized algorithms
 // won't be stored beyond the lifetime of the function, and that the function will only reference arrays denoted by
 // those pointers. The optimizer also assumes in that case that a pointer parameter is not returned to the caller via

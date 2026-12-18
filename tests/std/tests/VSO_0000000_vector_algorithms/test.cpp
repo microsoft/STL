@@ -2528,19 +2528,26 @@ void test_basic_string_dis(mt19937_64& gen, D& dis) {
 
         input_needle.clear();
 
-        test_case_string_find_first_of(input_haystack, input_needle);
-        test_case_string_find_last_of(input_haystack, input_needle);
-        test_case_string_find_first_not_of(input_haystack, input_needle);
-        test_case_string_find_last_not_of(input_haystack, input_needle);
+        for (_ForcedBitmapStrategy = 0; _ForcedBitmapStrategy != 3; ++_ForcedBitmapStrategy) {
+            test_case_string_find_first_of(input_haystack, input_needle);
+            test_case_string_find_last_of(input_haystack, input_needle);
+            test_case_string_find_first_not_of(input_haystack, input_needle);
+            test_case_string_find_last_not_of(input_haystack, input_needle);
+        }
+        _ForcedBitmapStrategy = 0;
+
         test_case_string_find_str(input_haystack, input_needle);
         test_case_string_rfind_str(input_haystack, input_needle);
 
         for (size_t attempts = 0; attempts < needleDataCount; ++attempts) {
             input_needle.push_back(static_cast<T>(dis(gen)));
-            test_case_string_find_first_of(input_haystack, input_needle);
-            test_case_string_find_last_of(input_haystack, input_needle);
-            test_case_string_find_first_not_of(input_haystack, input_needle);
-            test_case_string_find_last_not_of(input_haystack, input_needle);
+            for (_ForcedBitmapStrategy = 0; _ForcedBitmapStrategy != 3; ++_ForcedBitmapStrategy) {
+                test_case_string_find_first_of(input_haystack, input_needle);
+                test_case_string_find_last_of(input_haystack, input_needle);
+                test_case_string_find_first_not_of(input_haystack, input_needle);
+                test_case_string_find_last_not_of(input_haystack, input_needle);
+            }
+            _ForcedBitmapStrategy = 0;
             test_case_string_find_str(input_haystack, input_needle);
             test_case_string_rfind_str(input_haystack, input_needle);
 
@@ -2671,10 +2678,13 @@ void test_basic_string_bitmap_full_range(mt19937_64& gen) {
     };
 
     const auto test_all = [](const basic_string<T>& haystack, const basic_string<T>& needle) {
-        test_case_string_find_first_of(haystack, needle);
-        test_case_string_find_last_of(haystack, needle);
-        test_case_string_find_first_not_of(haystack, needle);
-        test_case_string_find_last_not_of(haystack, needle);
+        for (_ForcedBitmapStrategy = 0; _ForcedBitmapStrategy != 3; ++_ForcedBitmapStrategy) {
+            test_case_string_find_first_of(haystack, needle);
+            test_case_string_find_last_of(haystack, needle);
+            test_case_string_find_first_not_of(haystack, needle);
+            test_case_string_find_last_not_of(haystack, needle);
+        }
+        _ForcedBitmapStrategy = 0;
     };
 
     for (const size_t needle_size : {size_t{20}, size_t{60}}) {

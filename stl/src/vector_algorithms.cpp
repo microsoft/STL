@@ -24,6 +24,10 @@
 #include <isa_availability.h>
 #endif // ^^^ !defined(_M_ARM64) && !defined(_M_ARM64EC) ^^^
 
+extern "C" {
+int _ForcedBitmapStrategy = 0;
+}
+
 namespace {
 #if !defined(_M_ARM64) && !defined(_M_ARM64EC)
     [[nodiscard]] bool _Use_avx2() noexcept {
@@ -6432,13 +6436,15 @@ namespace {
 
             template <class _Ty>
             _Strategy _Pick_strategy(const size_t _Count1, const size_t _Count2, const bool _Use_avx2_) noexcept {
-                // _Impl_first_avx and _Impl_last_avx need at least 32 elements in the haystack
-                if (_Use_avx2_ && _Count1 > 32) {
-                    return _Use_bitmap_avx<_Ty>(_Count1, _Count2) ? _Strategy::_Vector_bitmap : _Strategy::_No_bitmap;
-                } else {
-                    return _Use_bitmap_scalar<_Ty>(_Count1, _Count2) ? _Strategy::_Scalar_bitmap
-                                                                     : _Strategy::_No_bitmap;
+                (void) _Count1;
+                (void) _Count2;
+                (void) _Use_avx2_;
+
+                _Strategy _Strat = static_cast<_Strategy>(_ForcedBitmapStrategy);
+                if (_Strat == _Strategy::_Vector_bitmap && _Count1 < 32) {
+                    _Strat = _Strategy::_No_bitmap;
                 }
+                return _Strat;
             }
 
             template <class _Ty>
