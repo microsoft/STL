@@ -24,10 +24,6 @@
 #include <isa_availability.h>
 #endif // ^^^ !defined(_M_ARM64) && !defined(_M_ARM64EC) ^^^
 
-extern "C" {
-int _ForcedBitmapStrategy = 0;
-}
-
 namespace {
 #if !defined(_M_ARM64) && !defined(_M_ARM64EC)
     [[nodiscard]] bool _Use_avx2() noexcept {
@@ -5833,7 +5829,7 @@ namespace {
         // We consider that only for 'basic_string'/'basic_string_view', not for 'std::find_first_of'.
         // We consider bitmaps for elements in the range [0, 255].
         //
-        // We have two different bitmap algorithms: AVX2 and scalar.
+        // We have two different bitmap algorithms: vector and scalar.
         // The decision is based on needle and haystack lengths, see _Pick_strategy.
 
         enum class _Predicate { _Any_of, _None_of };
@@ -6010,12 +6006,12 @@ namespace {
                 __m256i _Hi; // bytes [16, 32), for values [128, 256)
             };
 
-            // The bitmap algorithm implemented in _Bitmap_step processes 32 byte values at once:
+            // The bitmap algorithm implemented in _Bitmap_step_avx processes 32 byte values at once:
             //  - Use bits [3, 7) of each value with _mm256_shuffle_epi8 to find the bitmap byte in both halves
             //  - Use bit 7 of each value with _mm256_blendv_epi8 to select the half
             //  - Use bits [0, 3) of each value with _mm256_shuffle_epi8 to find the bit within the bitmap byte
             //  - Test the bit, producing 0xFF bytes for the present values
-            __forceinline __m256i _Bitmap_step(const _Avx_bitmap& _Bitmap, const __m256i _Data) noexcept {
+            __forceinline __m256i _Bitmap_step_avx(const _Avx_bitmap& _Bitmap, const __m256i _Data) noexcept {
                 const __m256i _Nibble  = _mm256_set1_epi8(0x0F);
                 const __m256i _Bit_lut = _mm256_set_epi32( //
                     0x80402010, 0x08040201, 0x80402010, 0x08040201, //
@@ -6031,63 +6027,60 @@ namespace {
             }
 
             // _High is non-zero for the elements that don't fit in 8 bits
-            __forceinline __m256i _Mask_out_overflow(const __m256i _Mask, const __m256i _High) noexcept {
+            __forceinline __m256i _Mask_out_overflow_avx(const __m256i _Mask, const __m256i _High) noexcept {
                 const __m256i _Fit_mask = _mm256_cmpeq_epi8(_High, _mm256_setzero_si256());
                 return _mm256_and_si256(_Mask, _Fit_mask);
             }
 
-            __forceinline __m256i _Pack_32_to_8(
+            __forceinline __m256i _Pack_32_to_8_avx(
                 const __m256i _Val0, const __m256i _Val1, const __m256i _Val2, const __m256i _Val3) noexcept {
                 return _mm256_packus_epi16(_mm256_packs_epi32(_Val0, _Val1), _mm256_packs_epi32(_Val2, _Val3));
             }
 
-            __forceinline __m256i _Test_32_from_32(const _Avx_bitmap& _Bitmap, const __m256i _Val0, const __m256i _Val1,
-                const __m256i _Val2, const __m256i _Val3) noexcept {
+            __forceinline __m256i _Test_32_from_32_avx(const _Avx_bitmap& _Bitmap, const __m256i _Val0,
+                const __m256i _Val1, const __m256i _Val2, const __m256i _Val3) noexcept {
                 // The values that fit in 8 bits are packed exactly, the others are masked out by _High
-                const __m256i _Data = _Pack_32_to_8(_Val0, _Val1, _Val2, _Val3);
+                const __m256i _Data = _Pack_32_to_8_avx(_Val0, _Val1, _Val2, _Val3);
                 // Shifted values are positive, and the saturating packs keep them non-zero, if they were non-zero
-                const __m256i _High = _Pack_32_to_8(_mm256_srli_epi32(_Val0, 8), _mm256_srli_epi32(_Val1, 8),
+                const __m256i _High = _Pack_32_to_8_avx(_mm256_srli_epi32(_Val0, 8), _mm256_srli_epi32(_Val1, 8),
                     _mm256_srli_epi32(_Val2, 8), _mm256_srli_epi32(_Val3, 8));
-                return _Mask_out_overflow(_Bitmap_step(_Bitmap, _Data), _High);
+                return _Mask_out_overflow_avx(_Bitmap_step_avx(_Bitmap, _Data), _High);
             }
 
             // Tests 32 elements against the bitmap, producing 0xFF bytes for the present elements.
-            // For elements larger than 1 byte, the in-lane packing reorders them; see _Fix_order.
+            // For elements larger than 1 byte, the in-lane packing reorders them; see _Fix_order_avx.
             template <class _Ty>
-            __forceinline __m256i _Test_32(const _Ty* const _Src, const _Avx_bitmap& _Bitmap) noexcept {
+            __forceinline __m256i _Test_32_avx(const _Ty* const _Src, const _Avx_bitmap& _Bitmap) noexcept {
                 const auto _Src_vec = reinterpret_cast<const __m256i*>(_Src);
 
                 if constexpr (sizeof(_Ty) == 1) {
-                    return _Bitmap_step(_Bitmap, _mm256_loadu_si256(_Src_vec));
+                    return _Bitmap_step_avx(_Bitmap, _mm256_loadu_si256(_Src_vec));
                 } else if constexpr (sizeof(_Ty) == 2) {
                     const __m256i _Val0 = _mm256_loadu_si256(_Src_vec + 0);
                     const __m256i _Val1 = _mm256_loadu_si256(_Src_vec + 1);
                     // The values that fit in 8 bits are packed exactly, the others are masked out by _High
                     const __m256i _Data = _mm256_packus_epi16(_Val0, _Val1);
                     const __m256i _High = _mm256_packus_epi16(_mm256_srli_epi16(_Val0, 8), _mm256_srli_epi16(_Val1, 8));
-                    return _Mask_out_overflow(_Bitmap_step(_Bitmap, _Data), _High);
+                    return _Mask_out_overflow_avx(_Bitmap_step_avx(_Bitmap, _Data), _High);
                 } else if constexpr (sizeof(_Ty) == 4) {
-                    return _Test_32_from_32(_Bitmap, _mm256_loadu_si256(_Src_vec + 0), _mm256_loadu_si256(_Src_vec + 1),
+                    return _Test_32_from_32_avx(_Bitmap, //
+                        _mm256_loadu_si256(_Src_vec + 0), _mm256_loadu_si256(_Src_vec + 1),
                         _mm256_loadu_si256(_Src_vec + 2), _mm256_loadu_si256(_Src_vec + 3));
                 } else if constexpr (sizeof(_Ty) == 8) {
                     // Saturate the low and high 32-bit halves of each element to 16 bits, making a 32-bit value,
                     // which fits in 8 bits only if the original element fits in 8 bits
-                    const __m256i _Val0 =
-                        _mm256_packs_epi32(_mm256_loadu_si256(_Src_vec + 0), _mm256_loadu_si256(_Src_vec + 1));
-                    const __m256i _Val1 =
-                        _mm256_packs_epi32(_mm256_loadu_si256(_Src_vec + 2), _mm256_loadu_si256(_Src_vec + 3));
-                    const __m256i _Val2 =
-                        _mm256_packs_epi32(_mm256_loadu_si256(_Src_vec + 4), _mm256_loadu_si256(_Src_vec + 5));
-                    const __m256i _Val3 =
-                        _mm256_packs_epi32(_mm256_loadu_si256(_Src_vec + 6), _mm256_loadu_si256(_Src_vec + 7));
-                    return _Test_32_from_32(_Bitmap, _Val0, _Val1, _Val2, _Val3);
+                    return _Test_32_from_32_avx(_Bitmap,
+                        _mm256_packs_epi32(_mm256_loadu_si256(_Src_vec + 0), _mm256_loadu_si256(_Src_vec + 1)),
+                        _mm256_packs_epi32(_mm256_loadu_si256(_Src_vec + 2), _mm256_loadu_si256(_Src_vec + 3)),
+                        _mm256_packs_epi32(_mm256_loadu_si256(_Src_vec + 4), _mm256_loadu_si256(_Src_vec + 5)),
+                        _mm256_packs_epi32(_mm256_loadu_si256(_Src_vec + 6), _mm256_loadu_si256(_Src_vec + 7)));
                 } else {
                     static_assert(false, "Unexpected size");
                 }
             }
 
             template <_Predicate _Pred>
-            unsigned int _Bingo_bits(const __m256i _Mask) noexcept {
+            unsigned int _Bingo_bits_avx(const __m256i _Mask) noexcept {
                 unsigned int _Bingo = static_cast<unsigned int>(_mm256_movemask_epi8(_Mask));
                 if constexpr (_Pred == _Predicate::_None_of) {
                     _Bingo = ~_Bingo;
@@ -6096,10 +6089,10 @@ namespace {
                 return _Bingo;
             }
 
-            // Restores the original element order in the bits of the _Test_32 result.
+            // Restores the original element order in the bits of the _Test_32_avx result.
             // Only needed to compute the position, so it is done after a match is found.
             template <class _Ty>
-            unsigned int _Fix_order(unsigned int _Bingo) noexcept {
+            unsigned int _Fix_order_avx(unsigned int _Bingo) noexcept {
                 if constexpr (sizeof(_Ty) >= 2) {
                     // Swap the middle bytes, as _mm256_permute4x64_epi64(_Bingo, _MM_SHUFFLE(3, 1, 2, 0)) would do
                     _Bingo = (_Bingo & 0xFF00'00FFu) | ((_Bingo >> 8) & 0x0000'FF00u) | ((_Bingo << 8) & 0x00FF'0000u);
@@ -6120,7 +6113,7 @@ namespace {
             }
 
             template <class _Ty>
-            __forceinline __m256i _Make_bitmap_small(const _Ty* _Needle_ptr, const size_t _Needle_length) noexcept {
+            __forceinline __m256i _Make_bitmap_small_avx(const _Ty* _Needle_ptr, const size_t _Needle_length) noexcept {
                 __m256i _Bitmap = _mm256_setzero_si256();
 
                 const _Ty* const _Stop = _Needle_ptr + _Needle_length;
@@ -6145,7 +6138,7 @@ namespace {
             }
 
             template <class _Ty>
-            __forceinline __m256i _Make_bitmap_large(const _Ty* _Needle_ptr, const size_t _Needle_length) noexcept {
+            __forceinline __m256i _Make_bitmap_large_avx(const _Ty* _Needle_ptr, const size_t _Needle_length) noexcept {
                 alignas(32) uint8_t _Table[256] = {};
 
                 const _Ty* const _Stop = _Needle_ptr + _Needle_length;
@@ -6168,9 +6161,10 @@ namespace {
             }
 
             template <class _Ty>
-            __forceinline _Avx_bitmap _Make_bitmap(const _Ty* const _Needle_ptr, const size_t _Needle_length) noexcept {
-                const __m256i _Bitmap = _Needle_length <= 20 ? _Make_bitmap_small(_Needle_ptr, _Needle_length)
-                                                             : _Make_bitmap_large(_Needle_ptr, _Needle_length);
+            __forceinline _Avx_bitmap _Make_bitmap_avx(
+                const _Ty* const _Needle_ptr, const size_t _Needle_length) noexcept {
+                const __m256i _Bitmap = _Needle_length <= 20 ? _Make_bitmap_small_avx(_Needle_ptr, _Needle_length)
+                                                             : _Make_bitmap_large_avx(_Needle_ptr, _Needle_length);
 
                 return {_mm256_permute4x64_epi64(_Bitmap, _MM_SHUFFLE(1, 0, 1, 0)),
                     _mm256_permute4x64_epi64(_Bitmap, _MM_SHUFFLE(3, 2, 3, 2))};
@@ -6184,7 +6178,7 @@ namespace {
                 __m128i _Hi; // bytes [16, 32), for values [128, 256)
             };
 
-            // The bitmap algorithm implemented in _Bitmap_step processes 32 byte values at once:
+            // The bitmap algorithm implemented in _Bitmap_step_sse processes 16 byte values at once:
             //  - Use bits [3, 7) of each value with _mm_shuffle_epi8 to find the bitmap byte in both halves
             //  - Use bit 7 of each value with _mm_blendv_epi8 to select the half
             //  - Use bits [0, 3) of each value with _mm_shuffle_epi8 to find the bit within the bitmap byte
@@ -6238,16 +6232,17 @@ namespace {
                     const __m128i _High = _mm_packus_epi16(_mm_srli_epi16(_Val0, 8), _mm_srli_epi16(_Val1, 8));
                     return _Mask_out_overflow_sse(_Bitmap_step_sse(_Bitmap, _Data), _High);
                 } else if constexpr (sizeof(_Ty) == 4) {
-                    return _Test_16_from_32_sse(_Bitmap, _mm_loadu_si128(_Src_vec + 0), _mm_loadu_si128(_Src_vec + 1),
+                    return _Test_16_from_32_sse(_Bitmap, //
+                        _mm_loadu_si128(_Src_vec + 0), _mm_loadu_si128(_Src_vec + 1), //
                         _mm_loadu_si128(_Src_vec + 2), _mm_loadu_si128(_Src_vec + 3));
                 } else if constexpr (sizeof(_Ty) == 8) {
                     // Saturate the low and high 32-bit halves of each element to 16 bits, making a 32-bit value,
                     // which fits in 8 bits only if the original element fits in 8 bits
-                    const __m256i _Val0 = _mm_packs_epi32(_mm_loadu_si128(_Src_vec + 0), _mm_loadu_si128(_Src_vec + 1));
-                    const __m256i _Val1 = _mm_packs_epi32(_mm_loadu_si128(_Src_vec + 2), _mm_loadu_si128(_Src_vec + 3));
-                    const __m256i _Val2 = _mm_packs_epi32(_mm_loadu_si128(_Src_vec + 4), _mm_loadu_si128(_Src_vec + 5));
-                    const __m256i _Val3 = _mm_packs_epi32(_mm_loadu_si128(_Src_vec + 6), _mm_loadu_si128(_Src_vec + 7));
-                    return _Test_16_from_32_sse(_Bitmap, _Val0, _Val1, _Val2, _Val3);
+                    return _Test_16_from_32_sse(_Bitmap,
+                        _mm_packs_epi32(_mm_loadu_si128(_Src_vec + 0), _mm_loadu_si128(_Src_vec + 1)),
+                        _mm_packs_epi32(_mm_loadu_si128(_Src_vec + 2), _mm_loadu_si128(_Src_vec + 3)),
+                        _mm_packs_epi32(_mm_loadu_si128(_Src_vec + 4), _mm_loadu_si128(_Src_vec + 5)),
+                        _mm_packs_epi32(_mm_loadu_si128(_Src_vec + 6), _mm_loadu_si128(_Src_vec + 7)));
                 } else {
                     static_assert(false, "Unexpected size");
                 }
@@ -6264,7 +6259,8 @@ namespace {
             }
 
             template <class _Ty>
-            __forceinline _Sse_bitmap _Make_bitmap_small_sse(const _Ty* _Needle_ptr, const size_t _Needle_length) noexcept {
+            __forceinline _Sse_bitmap _Make_bitmap_small_sse(
+                const _Ty* _Needle_ptr, const size_t _Needle_length) noexcept {
                 uint64_t _Bitmap0 = 0;
                 uint64_t _Bitmap1 = 0;
                 uint64_t _Bitmap2 = 0;
@@ -6323,7 +6319,8 @@ namespace {
             }
 
             template <class _Ty>
-            __forceinline _Sse_bitmap _Make_bitmap_sse(const _Ty* const _Needle_ptr, const size_t _Needle_length) noexcept {
+            __forceinline _Sse_bitmap _Make_bitmap_sse(
+                const _Ty* const _Needle_ptr, const size_t _Needle_length) noexcept {
                 return _Needle_length <= 20 ? _Make_bitmap_small_sse(_Needle_ptr, _Needle_length)
                                             : _Make_bitmap_large_sse(_Needle_ptr, _Needle_length);
             }
@@ -6516,14 +6513,17 @@ namespace {
 #else // ^^^ defined(_M_ARM64) || defined(_M_ARM64EC) / !defined(_M_ARM64) && !defined(_M_ARM64EC) vvv
 
             // Vector bitmap assumes we have ta least 32 haystack elements,
-            // this is currently checked before the function
+            // this is needed for AVX2 bitmap, and also it where vector bitmap becomes effecient,
+            // so we use the same threshold for SSE4.2
             template <class _Ty>
-            bool _Use_bitmap_avx(const size_t _Count1, const size_t _Count2) noexcept {
+            bool _Use_bitmap_vector(const size_t _Count1, const size_t _Count2) noexcept {
                 if constexpr (sizeof(_Ty) == 1) {
                     if (_Count1 >= 48) {
                         return true;
-                    } else {
+                    } else if (_Count1 >= 32) {
                         return _Count2 >= 100;
+                    } else {
+                        return false;
                     }
                 } else if constexpr (sizeof(_Ty) == 2 || sizeof(_Ty) == 4 || sizeof(_Ty) == 8) {
                     (void) _Count2;
@@ -6582,23 +6582,15 @@ namespace {
 
             // The bitmap takes time to setup (especially AVX2), but it's linear and fast (especially AVX2, again), so:
             //  - with a small amount of total iterations, the vectorized quadratic algorithm wins over bitmaps
-            //  - with a small haystack, among bitmaps the scalar bitmap is preferred, even if AVX2 is available
+            //  - with a small haystack, among bitmaps the scalar bitmap is preferred
 
-            enum class _Strategy { _No_bitmap, _Scalar_bitmap, _Vector_bitmap, _Vector_bitmap_sse };
+            enum class _Strategy { _No_bitmap, _Scalar_bitmap, _Vector_bitmap };
 
             template <class _Ty>
-            _Strategy _Pick_strategy(const size_t _Count1, const size_t _Count2, const bool _Use_avx2_) noexcept {
-                (void) _Count1;
-                (void) _Count2;
-                (void) _Use_avx2_;
-
-                _Strategy _Strat = static_cast<_Strategy>(_ForcedBitmapStrategy);
-                if (_Strat == _Strategy::_Vector_bitmap && _Count1 < 32) {
-                    _Strat = _Strategy::_No_bitmap;
-                } else if (_Strat == _Strategy::_Vector_bitmap_sse && _Count1 < 16) {
-                    _Strat = _Strategy::_No_bitmap;
-                }
-                return _Strat;
+            _Strategy _Pick_strategy(const size_t _Count1, const size_t _Count2) noexcept {
+                return _Use_bitmap_vector<_Ty>(_Count1, _Count2) ? _Strategy::_Vector_bitmap
+                     : _Use_bitmap_scalar<_Ty>(_Count1, _Count2) ? _Strategy::_Scalar_bitmap
+                                                                 : _Strategy::_No_bitmap;
             }
 
             template <class _Ty>
@@ -6654,22 +6646,22 @@ namespace {
                 const auto _Haystack_ptr = static_cast<const _Ty*>(_Haystack);
                 const auto _Needle_ptr   = static_cast<const _Ty*>(_Needle);
 
-                const _Avx_bitmap _Bitmap = _Make_bitmap(_Needle_ptr, _Needle_length);
+                const _Avx_bitmap _Bitmap = _Make_bitmap_avx(_Needle_ptr, _Needle_length);
 
                 const size_t _Haystack_length_vec = _Haystack_length & ~size_t{31};
                 for (size_t _Ix = 0; _Ix != _Haystack_length_vec; _Ix += 32) {
-                    const unsigned int _Bingo = _Bingo_bits<_Pred>(_Test_32(_Haystack_ptr + _Ix, _Bitmap));
+                    const unsigned int _Bingo = _Bingo_bits_avx<_Pred>(_Test_32_avx(_Haystack_ptr + _Ix, _Bitmap));
                     if (_Bingo != 0) {
-                        return _Ix + _tzcnt_u32(_Fix_order<_Ty>(_Bingo));
+                        return _Ix + _tzcnt_u32(_Fix_order_avx<_Ty>(_Bingo));
                     }
                 }
 
                 if ((_Haystack_length & 31) != 0) {
                     // Process the last 32 elements. The ones overlapping with the already processed part don't match.
                     const size_t _Ix          = _Haystack_length - 32;
-                    const unsigned int _Bingo = _Bingo_bits<_Pred>(_Test_32(_Haystack_ptr + _Ix, _Bitmap));
+                    const unsigned int _Bingo = _Bingo_bits_avx<_Pred>(_Test_32_avx(_Haystack_ptr + _Ix, _Bitmap));
                     if (_Bingo != 0) {
-                        return _Ix + _tzcnt_u32(_Fix_order<_Ty>(_Bingo));
+                        return _Ix + _tzcnt_u32(_Fix_order_avx<_Ty>(_Bingo));
                     }
                 }
 
@@ -6687,28 +6679,29 @@ namespace {
                 const auto _Haystack_ptr = static_cast<const _Ty*>(_Haystack);
                 const auto _Needle_ptr   = static_cast<const _Ty*>(_Needle);
 
-                const _Avx_bitmap _Bitmap = _Make_bitmap(_Needle_ptr, _Needle_length);
+                const _Avx_bitmap _Bitmap = _Make_bitmap_avx(_Needle_ptr, _Needle_length);
 
                 while (_Haystack_length >= 32) {
                     _Haystack_length -= 32;
-                    const unsigned int _Bingo = _Bingo_bits<_Pred>(_Test_32(_Haystack_ptr + _Haystack_length, _Bitmap));
+                    const unsigned int _Bingo =
+                        _Bingo_bits_avx<_Pred>(_Test_32_avx(_Haystack_ptr + _Haystack_length, _Bitmap));
                     if (_Bingo != 0) {
-                        return _Haystack_length + 31 - _lzcnt_u32(_Fix_order<_Ty>(_Bingo));
+                        return _Haystack_length + 31 - _lzcnt_u32(_Fix_order_avx<_Ty>(_Bingo));
                     }
                 }
 
                 if (_Haystack_length != 0) {
                     // Process the first 32 elements. The ones overlapping with the already processed part don't match.
-                    const unsigned int _Bingo = _Bingo_bits<_Pred>(_Test_32(_Haystack_ptr, _Bitmap));
+                    const unsigned int _Bingo = _Bingo_bits_avx<_Pred>(_Test_32_avx(_Haystack_ptr, _Bitmap));
                     if (_Bingo != 0) {
-                        return 31 - _lzcnt_u32(_Fix_order<_Ty>(_Bingo));
+                        return 31 - _lzcnt_u32(_Fix_order_avx<_Ty>(_Bingo));
                     }
                 }
 
                 return static_cast<size_t>(-1);
             }
 
-            // _Haystack_length must be at least 32
+            // _Haystack_length must be at least 16
             template <class _Ty, _Predicate _Pred>
             size_t _Impl_first_sse(const void* const _Haystack, const size_t _Haystack_length,
                 const void* const _Needle, const size_t _Needle_length) noexcept {
@@ -6747,18 +6740,16 @@ namespace {
                 return static_cast<size_t>(-1);
             }
 
-            // _Haystack_length must be at least 32
+            // _Haystack_length must be at least 16
             template <class _Ty, _Predicate _Pred>
             size_t _Impl_last_sse(const void* const _Haystack, size_t _Haystack_length, const void* const _Needle,
                 const size_t _Needle_length) noexcept {
-                _Zeroupper_on_exit _Guard; // TRANSITION, DevCom-10331414
-
                 using namespace _Bitmap_details;
 
                 const auto _Haystack_ptr = static_cast<const _Ty*>(_Haystack);
                 const auto _Needle_ptr   = static_cast<const _Ty*>(_Needle);
 
-                const _Avx_bitmap _Bitmap = _Make_bitmap(_Needle_ptr, _Needle_length);
+                const _Sse_bitmap _Bitmap = _Make_bitmap_sse(_Needle_ptr, _Needle_length);
 
                 while (_Haystack_length >= 16) {
                     _Haystack_length -= 16;
@@ -7960,15 +7951,12 @@ namespace {
                 const size_t _Count2) noexcept {
                 using namespace _Bitmap_impl;
 
-                const _Strategy _Strat = _Pick_strategy<_Ty>(_Count1, _Count2, _Use_avx2());
+                const _Strategy _Strat = _Pick_strategy<_Ty>(_Count1, _Count2);
 
                 if (_Strat == _Strategy::_Vector_bitmap) {
                     if (_Can_fit_256_bits_sse(static_cast<const _Ty*>(_First2), _Count2)) {
-                        return _Impl_first_avx<_Ty, _Pred>(_First1, _Count1, _First2, _Count2);
-                    }
-                } else if (_Strat == _Strategy::_Vector_bitmap_sse) {
-                    if (_Can_fit_256_bits_sse(static_cast<const _Ty*>(_First2), _Count2)) {
-                        return _Impl_first_sse<_Ty, _Pred>(_First1, _Count1, _First2, _Count2);
+                        return _Use_avx2() ? _Impl_first_avx<_Ty, _Pred>(_First1, _Count1, _First2, _Count2)
+                                           : _Impl_first_sse<_Ty, _Pred>(_First1, _Count1, _First2, _Count2);
                     }
                 } else if (_Strat == _Strategy::_Scalar_bitmap) {
                     if (_Can_fit_256_bits_sse(static_cast<const _Ty*>(_First2), _Count2)) {
@@ -7991,7 +7979,7 @@ namespace {
                 const size_t _Count2) noexcept {
                 using namespace _Bitmap_impl;
 
-                const auto _Strat = _Pick_strategy<_Ty>(_Count1, _Count2, true);
+                const auto _Strat = _Pick_strategy<_Ty>(_Count1, _Count2);
 
                 if (_Strat == _Strategy::_Vector_bitmap) {
                     if (_Can_fit_256_bits_sse(static_cast<const _Ty*>(_First2), _Count2)) {
@@ -8430,11 +8418,12 @@ namespace {
                 return _Shuffle_impl_dispatch<_Ty, _Pred>(_First1, _Count1, _First2, _Count2);
 #else // ^^^ defined(_M_ARM64) || defined(_M_ARM64EC) / !defined(_M_ARM64) && !defined(_M_ARM64EC) vvv
                 if (_Use_sse42()) {
-                    const auto _Strat = _Pick_strategy<_Ty>(_Count1, _Count2, _Use_avx2());
+                    const auto _Strat = _Pick_strategy<_Ty>(_Count1, _Count2);
 
                     if (_Strat == _Strategy::_Vector_bitmap) {
                         if (_Can_fit_256_bits_sse(static_cast<const _Ty*>(_First2), _Count2)) {
-                            return _Impl_last_avx<_Ty, _Pred>(_First1, _Count1, _First2, _Count2);
+                            return _Use_avx2() ? _Impl_last_avx<_Ty, _Pred>(_First1, _Count1, _First2, _Count2)
+                                               : _Impl_last_sse<_Ty, _Pred>(_First1, _Count1, _First2, _Count2);
                         }
                     } else if (_Strat == _Strategy::_Scalar_bitmap) {
                         if (_Can_fit_256_bits_sse(static_cast<const _Ty*>(_First2), _Count2)) {
