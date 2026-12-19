@@ -24,7 +24,7 @@ void bm_not_in_class(benchmark::State& state) {
     if constexpr (MatchType == match_type::not_in_class) {
         bm._Mark(static_cast<unsigned int>(other_char));
     } else {
-        bm._Mark(static_cast<unsigned int>(other_char));
+        bm._Mark(static_cast<unsigned int>(found_char));
     }
 
     vector<RegexChar> haystack(regex_size, other_char);
