@@ -16,15 +16,16 @@ void bm_not_in_class(benchmark::State& state) {
     const size_t regex_size = static_cast<size_t>(state.range(0));
     const size_t match_pos  = regex_size / 2;
 
-    uint8_t bitmap[32] = {};
+    constexpr RegexChar found_char = 'a';
+    constexpr RegexChar other_char = 'b';
+
+    _Bitmap bm{};
+
     if constexpr (MatchType == match_type::not_in_class) {
-        ranges::fill(bitmap, uint8_t{0xFF});
+        bm._Mark(static_cast<unsigned int>(other_char));
+    } else {
+        bm._Mark(static_cast<unsigned int>(other_char));
     }
-
-    constexpr char found_char = 'a';
-    constexpr char other_char = 'b';
-
-    bitmap[found_char >> 3] ^= (1 << (found_char & 7));
 
     vector<RegexChar> haystack(regex_size, other_char);
     haystack.at(match_pos) = found_char;
@@ -33,8 +34,8 @@ void bm_not_in_class(benchmark::State& state) {
 
     for (auto _ : state) {
         benchmark::DoNotOptimize(haystack);
-        auto res = _Find_first_not_of_bitmap_bits<negated>(
-            haystack.data(), haystack.data() + haystack.size(), bitmap);
+        auto res = _Find_first_char_not_in_bitmap<negated, RegexChar>(
+            haystack.begin(), haystack.end(), _Rx_translate_identity{}, &bm);
         benchmark::DoNotOptimize(res);
     }
 }
