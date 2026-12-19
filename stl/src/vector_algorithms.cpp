@@ -6013,9 +6013,7 @@ namespace {
             //  - Test the bit, producing 0xFF bytes for the present values
             __forceinline __m256i _Bitmap_step_avx(const _Avx_bitmap& _Bitmap, const __m256i _Data) noexcept {
                 const __m256i _Nibble  = _mm256_set1_epi8(0x0F);
-                const __m256i _Bit_lut = _mm256_set_epi32( //
-                    0x80402010, 0x08040201, 0x80402010, 0x08040201, //
-                    0x80402010, 0x08040201, 0x80402010, 0x08040201);
+                const __m256i _Bit_lut = _mm256_set1_epi64x(0x8040'2010'0804'0201);
 
                 // 16-bit shift, as there's no 8-bit one; the bits shifted in from the next byte are masked out
                 const __m256i _Idx    = _mm256_and_si256(_mm256_srli_epi16(_Data, 3), _Nibble);
@@ -6185,7 +6183,7 @@ namespace {
             //  - Test the bit, producing 0xFF bytes for the present values
             __forceinline __m128i _Bitmap_step_sse(const _Sse_bitmap& _Bitmap, const __m128i _Data) noexcept {
                 const __m128i _Nibble  = _mm_set1_epi8(0x0F);
-                const __m128i _Bit_lut = _mm_set_epi32(0x80402010, 0x08040201, 0x80402010, 0x08040201);
+                const __m128i _Bit_lut = _mm_set1_epi64x(0x8040'2010'0804'0201);
 
                 // 16-bit shift, as there's no 8-bit one; the bits shifted in from the next byte are masked out
                 const __m128i _Idx    = _mm_and_si128(_mm_srli_epi16(_Data, 3), _Nibble);
