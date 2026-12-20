@@ -628,267 +628,266 @@ struct LerpNaNTestCase {
 };
 
 template <typename Ty>
-struct LerpCases { // TRANSITION, VSO-934633
-    static constexpr LerpTestCase<Ty> lerpTestCases[] = {
-        {Ty(-1.0), Ty(1.0), Ty(2.0), Ty(3.0)},
-        {Ty(0.0), Ty(1.0), Ty(2.0), Ty(2.0)},
-        {Ty(-1.0), Ty(0.0), Ty(2.0), Ty(1.0)},
+constexpr LerpTestCase<Ty> lerpTestCases[] = {
+    {Ty(-1.0), Ty(1.0), Ty(2.0), Ty(3.0)},
+    {Ty(0.0), Ty(1.0), Ty(2.0), Ty(2.0)},
+    {Ty(-1.0), Ty(0.0), Ty(2.0), Ty(1.0)},
 
-        {Ty(1.0), Ty(-1.0), Ty(2.0), Ty(-3.0)},
-        {Ty(0.0), Ty(-1.0), Ty(2.0), Ty(-2.0)},
-        {Ty(1.0), Ty(0.0), Ty(2.0), Ty(-1.0)},
+    {Ty(1.0), Ty(-1.0), Ty(2.0), Ty(-3.0)},
+    {Ty(0.0), Ty(-1.0), Ty(2.0), Ty(-2.0)},
+    {Ty(1.0), Ty(0.0), Ty(2.0), Ty(-1.0)},
 
-        {Ty(1.0), Ty(2.0), Ty(1.0), Ty(2.0)},
+    {Ty(1.0), Ty(2.0), Ty(1.0), Ty(2.0)},
 
-        {Ty(1.0), Ty(2.0), Ty(2.0), Ty(3.0)},
-        {Ty(1.0), Ty(2.0), Ty(0.5), Ty(1.5)},
+    {Ty(1.0), Ty(2.0), Ty(2.0), Ty(3.0)},
+    {Ty(1.0), Ty(2.0), Ty(0.5), Ty(1.5)},
 
-        {Ty(1.0), Ty(2.0), Ty(0.0), Ty(1.0)},
-        {Ty(1.0), Ty(1.0), Ty(2.0), Ty(1.0)},
+    {Ty(1.0), Ty(2.0), Ty(0.0), Ty(1.0)},
+    {Ty(1.0), Ty(1.0), Ty(2.0), Ty(1.0)},
 
-        {Ty(-0.0), Ty(-0.0), Ty(0.5), Ty(-0.0)},
-        {Ty(0.0), Ty(0.0), Ty(0.5), Ty(0.0)},
-        {Ty(-5.0), Ty(5.0), Ty(0.5), Ty(0.0)},
+    {Ty(-0.0), Ty(-0.0), Ty(0.5), Ty(-0.0)},
+    {Ty(0.0), Ty(0.0), Ty(0.5), Ty(0.0)},
+    {Ty(-5.0), Ty(5.0), Ty(0.5), Ty(0.0)},
 
-        // float: lerp(-0x1.0000000000000p-149, 0x1.0000000000000p-149, 0.5) = 0x0.0000000000000p+0
-        // double: lerp(-0x0.0000000000001p-1022, 0x0.0000000000001p-1022, 0.5) = 0x0.0000000000000p+0
-        {-limits<Ty>::denorm_min(), limits<Ty>::denorm_min(), Ty(0.5), Ty(0.0)},
+    // float: lerp(-0x1.0000000000000p-149, 0x1.0000000000000p-149, 0.5) = 0x0.0000000000000p+0
+    // double: lerp(-0x0.0000000000001p-1022, 0x0.0000000000001p-1022, 0.5) = 0x0.0000000000000p+0
+    {-limits<Ty>::denorm_min(), limits<Ty>::denorm_min(), Ty(0.5), Ty(0.0)},
 
-        // float: lerp(0x1.fffffe0000000p-4, 0x1.0000020000000p-3, 0.5) = 0x1.0000000000000p-3
-        // double: lerp(0x1.fffffffffffffp-4, 0x1.0000000000001p-3, 0.5) = 0x1.0000000000000p-3
-        {constants<Ty>::EighthMinusUlp, constants<Ty>::EighthPlusUlp, Ty(0.5), Ty(0.125)},
+    // float: lerp(0x1.fffffe0000000p-4, 0x1.0000020000000p-3, 0.5) = 0x1.0000000000000p-3
+    // double: lerp(0x1.fffffffffffffp-4, 0x1.0000000000001p-3, 0.5) = 0x1.0000000000000p-3
+    {constants<Ty>::EighthMinusUlp, constants<Ty>::EighthPlusUlp, Ty(0.5), Ty(0.125)},
 
-        // float: lerp(-0x1.0000020000000p-3, -0x1.fffffe0000000p-4, 0.5) = -0x1.0000000000000p-3
-        // double: lerp(-0x1.0000000000001p-3, -0x1.fffffffffffffp-4, 0.5) = -0x1.0000000000000p-3
-        {-constants<Ty>::EighthPlusUlp, -constants<Ty>::EighthMinusUlp, Ty(0.5), Ty(-0.125)},
+    // float: lerp(-0x1.0000020000000p-3, -0x1.fffffe0000000p-4, 0.5) = -0x1.0000000000000p-3
+    // double: lerp(-0x1.0000000000001p-3, -0x1.fffffffffffffp-4, 0.5) = -0x1.0000000000000p-3
+    {-constants<Ty>::EighthPlusUlp, -constants<Ty>::EighthMinusUlp, Ty(0.5), Ty(-0.125)},
 
-        // float: lerp(0x1.0000000000000p-149, 0x1.0000020000000p+0, 0.5) = 0x1.0000020000000p-1
-        // double: lerp(0x0.0000000000001p-1022, 0x1.0000000000001p+0, 0.5) = 0x1.0000000000001p-1
-        {limits<Ty>::denorm_min(), constants<Ty>::OnePlusUlp, Ty(0.5), constants<Ty>::PointFivePlusUlp},
+    // float: lerp(0x1.0000000000000p-149, 0x1.0000020000000p+0, 0.5) = 0x1.0000020000000p-1
+    // double: lerp(0x0.0000000000001p-1022, 0x1.0000000000001p+0, 0.5) = 0x1.0000000000001p-1
+    {limits<Ty>::denorm_min(), constants<Ty>::OnePlusUlp, Ty(0.5), constants<Ty>::PointFivePlusUlp},
 
-        // float: lerp(-0x1.0000000000000p-149, -0x1.0000020000000p+0, 0.5) = -0x1.0000020000000p-1
-        // double: lerp(-0x0.0000000000001p-1022, -0x1.0000000000001p+0, 0.5) = -0x1.0000000000001p-1
-        {-limits<Ty>::denorm_min(), constants<Ty>::NegOneMinusUlp, Ty(0.5), -constants<Ty>::PointFivePlusUlp},
+    // float: lerp(-0x1.0000000000000p-149, -0x1.0000020000000p+0, 0.5) = -0x1.0000020000000p-1
+    // double: lerp(-0x0.0000000000001p-1022, -0x1.0000000000001p+0, 0.5) = -0x1.0000000000001p-1
+    {-limits<Ty>::denorm_min(), constants<Ty>::NegOneMinusUlp, Ty(0.5), -constants<Ty>::PointFivePlusUlp},
 
-        {Ty(1.0), constants<Ty>::OnePlusUlp, constants<Ty>::PointFiveMinusUlp, Ty(1.0)},
-        {Ty(-1.0), constants<Ty>::NegOneMinusUlp, constants<Ty>::PointFiveMinusUlp, Ty(-1.0)},
+    {Ty(1.0), constants<Ty>::OnePlusUlp, constants<Ty>::PointFiveMinusUlp, Ty(1.0)},
+    {Ty(-1.0), constants<Ty>::NegOneMinusUlp, constants<Ty>::PointFiveMinusUlp, Ty(-1.0)},
 
-        {Ty(1.0), constants<Ty>::OnePlusUlp, Ty(0.5), Ty(1.0)},
-        {Ty(-1.0), constants<Ty>::NegOneMinusUlp, Ty(0.5), Ty(-1.0)},
+    {Ty(1.0), constants<Ty>::OnePlusUlp, Ty(0.5), Ty(1.0)},
+    {Ty(-1.0), constants<Ty>::NegOneMinusUlp, Ty(0.5), Ty(-1.0)},
 
-        {Ty(1.0), constants<Ty>::OnePlusUlp, constants<Ty>::PointFivePlusUlp, constants<Ty>::OnePlusUlp},
-        {Ty(-1.0), constants<Ty>::NegOneMinusUlp, constants<Ty>::PointFivePlusUlp, constants<Ty>::NegOneMinusUlp},
+    {Ty(1.0), constants<Ty>::OnePlusUlp, constants<Ty>::PointFivePlusUlp, constants<Ty>::OnePlusUlp},
+    {Ty(-1.0), constants<Ty>::NegOneMinusUlp, constants<Ty>::PointFivePlusUlp, constants<Ty>::NegOneMinusUlp},
 
-        {Ty(-1.0), Ty(1.0), constants<Ty>::TwoPlusUlp, Ty(2.0) * constants<Ty>::TwoPlusUlp - Ty(1.0)},
-        {Ty(0.0), Ty(1.0), constants<Ty>::TwoPlusUlp, constants<Ty>::TwoPlusUlp},
-        {Ty(-1.0), Ty(0.0), constants<Ty>::TwoPlusUlp, constants<Ty>::TwoPlusUlp - Ty(1.0)},
+    {Ty(-1.0), Ty(1.0), constants<Ty>::TwoPlusUlp, Ty(2.0) * constants<Ty>::TwoPlusUlp - Ty(1.0)},
+    {Ty(0.0), Ty(1.0), constants<Ty>::TwoPlusUlp, constants<Ty>::TwoPlusUlp},
+    {Ty(-1.0), Ty(0.0), constants<Ty>::TwoPlusUlp, constants<Ty>::TwoPlusUlp - Ty(1.0)},
 
-        {Ty(1.0), Ty(-1.0), constants<Ty>::TwoPlusUlp, Ty(1.0) - Ty(2.0) * constants<Ty>::TwoPlusUlp},
-        {Ty(0.0), Ty(-1.0), constants<Ty>::TwoPlusUlp, -constants<Ty>::TwoPlusUlp},
-        {Ty(1.0), Ty(0.0), constants<Ty>::TwoPlusUlp, Ty(1.0) - constants<Ty>::TwoPlusUlp},
+    {Ty(1.0), Ty(-1.0), constants<Ty>::TwoPlusUlp, Ty(1.0) - Ty(2.0) * constants<Ty>::TwoPlusUlp},
+    {Ty(0.0), Ty(-1.0), constants<Ty>::TwoPlusUlp, -constants<Ty>::TwoPlusUlp},
+    {Ty(1.0), Ty(0.0), constants<Ty>::TwoPlusUlp, Ty(1.0) - constants<Ty>::TwoPlusUlp},
 
-        {Ty(1.0), Ty(2.0), constants<Ty>::OnePlusUlp, Ty(2.0)},
+    {Ty(1.0), Ty(2.0), constants<Ty>::OnePlusUlp, Ty(2.0)},
 
-        {Ty(1.0), Ty(2.0), constants<Ty>::TwoPlusUlp, constants<Ty>::TwoPlusUlp + Ty(1.0)},
-        {Ty(1.0), Ty(2.0), Ty(0.5), constants<Ty>::PointFivePlusUlp + Ty(1.0)},
+    {Ty(1.0), Ty(2.0), constants<Ty>::TwoPlusUlp, constants<Ty>::TwoPlusUlp + Ty(1.0)},
+    {Ty(1.0), Ty(2.0), Ty(0.5), constants<Ty>::PointFivePlusUlp + Ty(1.0)},
 
-        {limits<Ty>::max(), limits<Ty>::max(), Ty(2.0), limits<Ty>::max()},
-        {limits<Ty>::lowest(), limits<Ty>::lowest(), Ty(2.0), limits<Ty>::lowest()},
+    {limits<Ty>::max(), limits<Ty>::max(), Ty(2.0), limits<Ty>::max()},
+    {limits<Ty>::lowest(), limits<Ty>::lowest(), Ty(2.0), limits<Ty>::lowest()},
 
-        {limits<Ty>::denorm_min(), Ty(1.0), Ty(0.5), limits<Ty>::denorm_min() + Ty(1.0) / Ty(2.0)},
-        {limits<Ty>::denorm_min(), limits<Ty>::max(), Ty(0.5), limits<Ty>::denorm_min() + limits<Ty>::max() / Ty(2.0)},
-        {limits<Ty>::denorm_min(), limits<Ty>::lowest(), Ty(0.5),
-            (limits<Ty>::denorm_min() + limits<Ty>::lowest()) / Ty(2.0)},
-        {limits<Ty>::denorm_min(), limits<Ty>::infinity(), Ty(0.5), limits<Ty>::infinity()},
-        {limits<Ty>::denorm_min(), -limits<Ty>::infinity(), Ty(0.5), -limits<Ty>::infinity()},
+    {limits<Ty>::denorm_min(), Ty(1.0), Ty(0.5), limits<Ty>::denorm_min() + Ty(1.0) / Ty(2.0)},
+    {limits<Ty>::denorm_min(), limits<Ty>::max(), Ty(0.5), limits<Ty>::denorm_min() + limits<Ty>::max() / Ty(2.0)},
+    {limits<Ty>::denorm_min(), limits<Ty>::lowest(), Ty(0.5),
+        (limits<Ty>::denorm_min() + limits<Ty>::lowest()) / Ty(2.0)},
+    {limits<Ty>::denorm_min(), limits<Ty>::infinity(), Ty(0.5), limits<Ty>::infinity()},
+    {limits<Ty>::denorm_min(), -limits<Ty>::infinity(), Ty(0.5), -limits<Ty>::infinity()},
 
-        // the following handling of infinities isn't in the spec, but seems like the right behavior:
+    // the following handling of infinities isn't in the spec, but seems like the right behavior:
 
-        // if the values differ and T is an infinity, the appropriate infinity according to direction
-        {Ty(0), Ty(1), limits<Ty>::infinity(), limits<Ty>::infinity()},
-        {Ty(0), Ty(1), -limits<Ty>::infinity(), -limits<Ty>::infinity()},
-        {Ty(0), -Ty(1), limits<Ty>::infinity(), -limits<Ty>::infinity()},
-        {Ty(0), -Ty(1), -limits<Ty>::infinity(), limits<Ty>::infinity()},
+    // if the values differ and T is an infinity, the appropriate infinity according to direction
+    {Ty(0), Ty(1), limits<Ty>::infinity(), limits<Ty>::infinity()},
+    {Ty(0), Ty(1), -limits<Ty>::infinity(), -limits<Ty>::infinity()},
+    {Ty(0), -Ty(1), limits<Ty>::infinity(), -limits<Ty>::infinity()},
+    {Ty(0), -Ty(1), -limits<Ty>::infinity(), limits<Ty>::infinity()},
 
-        // when the inputs are infinity of the same sign and 0 < T < 1, return that infinity
-        {limits<Ty>::infinity(), limits<Ty>::infinity(), limits<Ty>::denorm_min(), limits<Ty>::infinity()},
-        {-limits<Ty>::infinity(), -limits<Ty>::infinity(), limits<Ty>::denorm_min(), -limits<Ty>::infinity()},
-        {limits<Ty>::infinity(), limits<Ty>::infinity(), Ty(0.5), limits<Ty>::infinity()},
-        {-limits<Ty>::infinity(), -limits<Ty>::infinity(), Ty(0.5), -limits<Ty>::infinity()},
-        {limits<Ty>::infinity(), limits<Ty>::infinity(), constants<Ty>::OneMinusUlp, limits<Ty>::infinity()},
-        {-limits<Ty>::infinity(), -limits<Ty>::infinity(), constants<Ty>::OneMinusUlp, -limits<Ty>::infinity()},
+    // when the inputs are infinity of the same sign and 0 < T < 1, return that infinity
+    {limits<Ty>::infinity(), limits<Ty>::infinity(), limits<Ty>::denorm_min(), limits<Ty>::infinity()},
+    {-limits<Ty>::infinity(), -limits<Ty>::infinity(), limits<Ty>::denorm_min(), -limits<Ty>::infinity()},
+    {limits<Ty>::infinity(), limits<Ty>::infinity(), Ty(0.5), limits<Ty>::infinity()},
+    {-limits<Ty>::infinity(), -limits<Ty>::infinity(), Ty(0.5), -limits<Ty>::infinity()},
+    {limits<Ty>::infinity(), limits<Ty>::infinity(), constants<Ty>::OneMinusUlp, limits<Ty>::infinity()},
+    {-limits<Ty>::infinity(), -limits<Ty>::infinity(), constants<Ty>::OneMinusUlp, -limits<Ty>::infinity()},
 
-        // when the inputs are infinity of opposite signs and T > 1, return the second parameter
-        {-limits<Ty>::infinity(), limits<Ty>::infinity(), constants<Ty>::OnePlusUlp, limits<Ty>::infinity()},
-        {limits<Ty>::infinity(), -limits<Ty>::infinity(), constants<Ty>::OnePlusUlp, -limits<Ty>::infinity()},
-        {-limits<Ty>::infinity(), limits<Ty>::infinity(), Ty(2.0), limits<Ty>::infinity()},
-        {limits<Ty>::infinity(), -limits<Ty>::infinity(), Ty(2.0), -limits<Ty>::infinity()},
-        {-limits<Ty>::infinity(), limits<Ty>::infinity(), limits<Ty>::max(), limits<Ty>::infinity()},
-        {limits<Ty>::infinity(), -limits<Ty>::infinity(), limits<Ty>::max(), -limits<Ty>::infinity()},
-        {-limits<Ty>::infinity(), limits<Ty>::infinity(), limits<Ty>::infinity(), limits<Ty>::infinity()},
-        {limits<Ty>::infinity(), -limits<Ty>::infinity(), limits<Ty>::infinity(), -limits<Ty>::infinity()},
+    // when the inputs are infinity of opposite signs and T > 1, return the second parameter
+    {-limits<Ty>::infinity(), limits<Ty>::infinity(), constants<Ty>::OnePlusUlp, limits<Ty>::infinity()},
+    {limits<Ty>::infinity(), -limits<Ty>::infinity(), constants<Ty>::OnePlusUlp, -limits<Ty>::infinity()},
+    {-limits<Ty>::infinity(), limits<Ty>::infinity(), Ty(2.0), limits<Ty>::infinity()},
+    {limits<Ty>::infinity(), -limits<Ty>::infinity(), Ty(2.0), -limits<Ty>::infinity()},
+    {-limits<Ty>::infinity(), limits<Ty>::infinity(), limits<Ty>::max(), limits<Ty>::infinity()},
+    {limits<Ty>::infinity(), -limits<Ty>::infinity(), limits<Ty>::max(), -limits<Ty>::infinity()},
+    {-limits<Ty>::infinity(), limits<Ty>::infinity(), limits<Ty>::infinity(), limits<Ty>::infinity()},
+    {limits<Ty>::infinity(), -limits<Ty>::infinity(), limits<Ty>::infinity(), -limits<Ty>::infinity()},
 
-        // when the inputs are infinity of opposite signs and T < 0, return the first parameter
-        {-limits<Ty>::infinity(), limits<Ty>::infinity(), -limits<Ty>::infinity(), -limits<Ty>::infinity()},
-        {limits<Ty>::infinity(), -limits<Ty>::infinity(), -limits<Ty>::infinity(), limits<Ty>::infinity()},
-        {-limits<Ty>::infinity(), limits<Ty>::infinity(), -limits<Ty>::max(), -limits<Ty>::infinity()},
-        {limits<Ty>::infinity(), -limits<Ty>::infinity(), -limits<Ty>::max(), limits<Ty>::infinity()},
-        {-limits<Ty>::infinity(), limits<Ty>::infinity(), -Ty(2.0), -limits<Ty>::infinity()},
-        {limits<Ty>::infinity(), -limits<Ty>::infinity(), -Ty(2.0), limits<Ty>::infinity()},
-        {-limits<Ty>::infinity(), limits<Ty>::infinity(), -limits<Ty>::denorm_min(), -limits<Ty>::infinity()},
-        {limits<Ty>::infinity(), -limits<Ty>::infinity(), -limits<Ty>::denorm_min(), limits<Ty>::infinity()},
+    // when the inputs are infinity of opposite signs and T < 0, return the first parameter
+    {-limits<Ty>::infinity(), limits<Ty>::infinity(), -limits<Ty>::infinity(), -limits<Ty>::infinity()},
+    {limits<Ty>::infinity(), -limits<Ty>::infinity(), -limits<Ty>::infinity(), limits<Ty>::infinity()},
+    {-limits<Ty>::infinity(), limits<Ty>::infinity(), -limits<Ty>::max(), -limits<Ty>::infinity()},
+    {limits<Ty>::infinity(), -limits<Ty>::infinity(), -limits<Ty>::max(), limits<Ty>::infinity()},
+    {-limits<Ty>::infinity(), limits<Ty>::infinity(), -Ty(2.0), -limits<Ty>::infinity()},
+    {limits<Ty>::infinity(), -limits<Ty>::infinity(), -Ty(2.0), limits<Ty>::infinity()},
+    {-limits<Ty>::infinity(), limits<Ty>::infinity(), -limits<Ty>::denorm_min(), -limits<Ty>::infinity()},
+    {limits<Ty>::infinity(), -limits<Ty>::infinity(), -limits<Ty>::denorm_min(), limits<Ty>::infinity()},
 
-        // if a is an infinity, b is finite and T != 1, return that infinity or the other according to "direction" of t
-        {limits<Ty>::infinity(), Ty(1.0), -limits<Ty>::infinity(), limits<Ty>::infinity()},
-        {limits<Ty>::infinity(), Ty(1.0), -limits<Ty>::max(), limits<Ty>::infinity()},
-        {limits<Ty>::infinity(), Ty(1.0), -Ty(1.0), limits<Ty>::infinity()},
-        {limits<Ty>::infinity(), Ty(1.0), -limits<Ty>::denorm_min(), limits<Ty>::infinity()},
-        {limits<Ty>::infinity(), Ty(1.0), -Ty(0.0), limits<Ty>::infinity()},
-        {limits<Ty>::infinity(), Ty(1.0), Ty(0.0), limits<Ty>::infinity()},
-        {limits<Ty>::infinity(), Ty(1.0), limits<Ty>::denorm_min(), limits<Ty>::infinity()},
-        {limits<Ty>::infinity(), Ty(1.0), Ty(0.5), limits<Ty>::infinity()},
-        {limits<Ty>::infinity(), Ty(1.0), constants<Ty>::OneMinusUlp, limits<Ty>::infinity()},
+    // if a is an infinity, b is finite and T != 1, return that infinity or the other according to "direction" of t
+    {limits<Ty>::infinity(), Ty(1.0), -limits<Ty>::infinity(), limits<Ty>::infinity()},
+    {limits<Ty>::infinity(), Ty(1.0), -limits<Ty>::max(), limits<Ty>::infinity()},
+    {limits<Ty>::infinity(), Ty(1.0), -Ty(1.0), limits<Ty>::infinity()},
+    {limits<Ty>::infinity(), Ty(1.0), -limits<Ty>::denorm_min(), limits<Ty>::infinity()},
+    {limits<Ty>::infinity(), Ty(1.0), -Ty(0.0), limits<Ty>::infinity()},
+    {limits<Ty>::infinity(), Ty(1.0), Ty(0.0), limits<Ty>::infinity()},
+    {limits<Ty>::infinity(), Ty(1.0), limits<Ty>::denorm_min(), limits<Ty>::infinity()},
+    {limits<Ty>::infinity(), Ty(1.0), Ty(0.5), limits<Ty>::infinity()},
+    {limits<Ty>::infinity(), Ty(1.0), constants<Ty>::OneMinusUlp, limits<Ty>::infinity()},
 
-        {limits<Ty>::infinity(), Ty(1.0), constants<Ty>::OnePlusUlp, -limits<Ty>::infinity()},
-        {limits<Ty>::infinity(), Ty(1.0), Ty(2.0), -limits<Ty>::infinity()},
-        {limits<Ty>::infinity(), Ty(1.0), limits<Ty>::max(), -limits<Ty>::infinity()},
-        {limits<Ty>::infinity(), Ty(1.0), limits<Ty>::infinity(), -limits<Ty>::infinity()},
+    {limits<Ty>::infinity(), Ty(1.0), constants<Ty>::OnePlusUlp, -limits<Ty>::infinity()},
+    {limits<Ty>::infinity(), Ty(1.0), Ty(2.0), -limits<Ty>::infinity()},
+    {limits<Ty>::infinity(), Ty(1.0), limits<Ty>::max(), -limits<Ty>::infinity()},
+    {limits<Ty>::infinity(), Ty(1.0), limits<Ty>::infinity(), -limits<Ty>::infinity()},
 
-        {-limits<Ty>::infinity(), Ty(1.0), -limits<Ty>::infinity(), -limits<Ty>::infinity()},
-        {-limits<Ty>::infinity(), Ty(1.0), -limits<Ty>::max(), -limits<Ty>::infinity()},
-        {-limits<Ty>::infinity(), Ty(1.0), -Ty(1.0), -limits<Ty>::infinity()},
-        {-limits<Ty>::infinity(), Ty(1.0), -limits<Ty>::denorm_min(), -limits<Ty>::infinity()},
-        {-limits<Ty>::infinity(), Ty(1.0), -Ty(0.0), -limits<Ty>::infinity()},
-        {-limits<Ty>::infinity(), Ty(1.0), Ty(0.0), -limits<Ty>::infinity()},
-        {-limits<Ty>::infinity(), Ty(1.0), limits<Ty>::denorm_min(), -limits<Ty>::infinity()},
-        {-limits<Ty>::infinity(), Ty(1.0), Ty(0.5), -limits<Ty>::infinity()},
-        {-limits<Ty>::infinity(), Ty(1.0), constants<Ty>::OneMinusUlp, -limits<Ty>::infinity()},
+    {-limits<Ty>::infinity(), Ty(1.0), -limits<Ty>::infinity(), -limits<Ty>::infinity()},
+    {-limits<Ty>::infinity(), Ty(1.0), -limits<Ty>::max(), -limits<Ty>::infinity()},
+    {-limits<Ty>::infinity(), Ty(1.0), -Ty(1.0), -limits<Ty>::infinity()},
+    {-limits<Ty>::infinity(), Ty(1.0), -limits<Ty>::denorm_min(), -limits<Ty>::infinity()},
+    {-limits<Ty>::infinity(), Ty(1.0), -Ty(0.0), -limits<Ty>::infinity()},
+    {-limits<Ty>::infinity(), Ty(1.0), Ty(0.0), -limits<Ty>::infinity()},
+    {-limits<Ty>::infinity(), Ty(1.0), limits<Ty>::denorm_min(), -limits<Ty>::infinity()},
+    {-limits<Ty>::infinity(), Ty(1.0), Ty(0.5), -limits<Ty>::infinity()},
+    {-limits<Ty>::infinity(), Ty(1.0), constants<Ty>::OneMinusUlp, -limits<Ty>::infinity()},
 
-        {-limits<Ty>::infinity(), Ty(1.0), constants<Ty>::OnePlusUlp, limits<Ty>::infinity()},
-        {-limits<Ty>::infinity(), Ty(1.0), Ty(2.0), limits<Ty>::infinity()},
-        {-limits<Ty>::infinity(), Ty(1.0), limits<Ty>::max(), limits<Ty>::infinity()},
-        {-limits<Ty>::infinity(), Ty(1.0), limits<Ty>::infinity(), limits<Ty>::infinity()},
+    {-limits<Ty>::infinity(), Ty(1.0), constants<Ty>::OnePlusUlp, limits<Ty>::infinity()},
+    {-limits<Ty>::infinity(), Ty(1.0), Ty(2.0), limits<Ty>::infinity()},
+    {-limits<Ty>::infinity(), Ty(1.0), limits<Ty>::max(), limits<Ty>::infinity()},
+    {-limits<Ty>::infinity(), Ty(1.0), limits<Ty>::infinity(), limits<Ty>::infinity()},
 
-        // if b is an infinity, a is finite and T != 0, return that infinity or the other according to "direction" of t
-        {Ty(1.0), limits<Ty>::infinity(), -limits<Ty>::infinity(), -limits<Ty>::infinity()},
-        {Ty(1.0), limits<Ty>::infinity(), -limits<Ty>::max(), -limits<Ty>::infinity()},
-        {Ty(1.0), limits<Ty>::infinity(), -Ty(1.0), -limits<Ty>::infinity()},
-        {Ty(1.0), limits<Ty>::infinity(), -limits<Ty>::denorm_min(), -limits<Ty>::infinity()},
+    // if b is an infinity, a is finite and T != 0, return that infinity or the other according to "direction" of t
+    {Ty(1.0), limits<Ty>::infinity(), -limits<Ty>::infinity(), -limits<Ty>::infinity()},
+    {Ty(1.0), limits<Ty>::infinity(), -limits<Ty>::max(), -limits<Ty>::infinity()},
+    {Ty(1.0), limits<Ty>::infinity(), -Ty(1.0), -limits<Ty>::infinity()},
+    {Ty(1.0), limits<Ty>::infinity(), -limits<Ty>::denorm_min(), -limits<Ty>::infinity()},
 
-        {Ty(1.0), limits<Ty>::infinity(), limits<Ty>::denorm_min(), limits<Ty>::infinity()},
-        {Ty(1.0), limits<Ty>::infinity(), Ty(0.5), limits<Ty>::infinity()},
-        {Ty(1.0), limits<Ty>::infinity(), constants<Ty>::OneMinusUlp, limits<Ty>::infinity()},
-        {Ty(1.0), limits<Ty>::infinity(), Ty(1.0), limits<Ty>::infinity()},
-        {Ty(1.0), limits<Ty>::infinity(), constants<Ty>::OnePlusUlp, limits<Ty>::infinity()},
-        {Ty(1.0), limits<Ty>::infinity(), Ty(2.0), limits<Ty>::infinity()},
-        {Ty(1.0), limits<Ty>::infinity(), limits<Ty>::max(), limits<Ty>::infinity()},
-        {Ty(1.0), limits<Ty>::infinity(), limits<Ty>::infinity(), limits<Ty>::infinity()},
+    {Ty(1.0), limits<Ty>::infinity(), limits<Ty>::denorm_min(), limits<Ty>::infinity()},
+    {Ty(1.0), limits<Ty>::infinity(), Ty(0.5), limits<Ty>::infinity()},
+    {Ty(1.0), limits<Ty>::infinity(), constants<Ty>::OneMinusUlp, limits<Ty>::infinity()},
+    {Ty(1.0), limits<Ty>::infinity(), Ty(1.0), limits<Ty>::infinity()},
+    {Ty(1.0), limits<Ty>::infinity(), constants<Ty>::OnePlusUlp, limits<Ty>::infinity()},
+    {Ty(1.0), limits<Ty>::infinity(), Ty(2.0), limits<Ty>::infinity()},
+    {Ty(1.0), limits<Ty>::infinity(), limits<Ty>::max(), limits<Ty>::infinity()},
+    {Ty(1.0), limits<Ty>::infinity(), limits<Ty>::infinity(), limits<Ty>::infinity()},
 
-        {Ty(1.0), -limits<Ty>::infinity(), -limits<Ty>::infinity(), limits<Ty>::infinity()},
-        {Ty(1.0), -limits<Ty>::infinity(), -limits<Ty>::max(), limits<Ty>::infinity()},
-        {Ty(1.0), -limits<Ty>::infinity(), -Ty(1.0), limits<Ty>::infinity()},
-        {Ty(1.0), -limits<Ty>::infinity(), -limits<Ty>::denorm_min(), limits<Ty>::infinity()},
+    {Ty(1.0), -limits<Ty>::infinity(), -limits<Ty>::infinity(), limits<Ty>::infinity()},
+    {Ty(1.0), -limits<Ty>::infinity(), -limits<Ty>::max(), limits<Ty>::infinity()},
+    {Ty(1.0), -limits<Ty>::infinity(), -Ty(1.0), limits<Ty>::infinity()},
+    {Ty(1.0), -limits<Ty>::infinity(), -limits<Ty>::denorm_min(), limits<Ty>::infinity()},
 
-        {Ty(1.0), -limits<Ty>::infinity(), limits<Ty>::denorm_min(), -limits<Ty>::infinity()},
-        {Ty(1.0), -limits<Ty>::infinity(), Ty(0.5), -limits<Ty>::infinity()},
-        {Ty(1.0), -limits<Ty>::infinity(), constants<Ty>::OneMinusUlp, -limits<Ty>::infinity()},
-        {Ty(1.0), -limits<Ty>::infinity(), Ty(1.0), -limits<Ty>::infinity()},
-        {Ty(1.0), -limits<Ty>::infinity(), constants<Ty>::OnePlusUlp, -limits<Ty>::infinity()},
-        {Ty(1.0), -limits<Ty>::infinity(), Ty(2.0), -limits<Ty>::infinity()},
-        {Ty(1.0), -limits<Ty>::infinity(), limits<Ty>::max(), -limits<Ty>::infinity()},
-        {Ty(1.0), -limits<Ty>::infinity(), limits<Ty>::infinity(), -limits<Ty>::infinity()},
-    };
+    {Ty(1.0), -limits<Ty>::infinity(), limits<Ty>::denorm_min(), -limits<Ty>::infinity()},
+    {Ty(1.0), -limits<Ty>::infinity(), Ty(0.5), -limits<Ty>::infinity()},
+    {Ty(1.0), -limits<Ty>::infinity(), constants<Ty>::OneMinusUlp, -limits<Ty>::infinity()},
+    {Ty(1.0), -limits<Ty>::infinity(), Ty(1.0), -limits<Ty>::infinity()},
+    {Ty(1.0), -limits<Ty>::infinity(), constants<Ty>::OnePlusUlp, -limits<Ty>::infinity()},
+    {Ty(1.0), -limits<Ty>::infinity(), Ty(2.0), -limits<Ty>::infinity()},
+    {Ty(1.0), -limits<Ty>::infinity(), limits<Ty>::max(), -limits<Ty>::infinity()},
+    {Ty(1.0), -limits<Ty>::infinity(), limits<Ty>::infinity(), -limits<Ty>::infinity()},
+};
 
-    static constexpr LerpTestCase<Ty> lerpOverflowTestCases[] = {
-        {limits<Ty>::lowest(), limits<Ty>::max(), Ty(2.0), limits<Ty>::infinity()},
-        {limits<Ty>::max(), limits<Ty>::lowest(), Ty(2.0), -limits<Ty>::infinity()},
-    };
+template <typename Ty>
+constexpr LerpTestCase<Ty> lerpOverflowTestCases[] = {
+    {limits<Ty>::lowest(), limits<Ty>::max(), Ty(2.0), limits<Ty>::infinity()},
+    {limits<Ty>::max(), limits<Ty>::lowest(), Ty(2.0), -limits<Ty>::infinity()},
+};
 
-    static constexpr LerpNaNTestCase<Ty> lerpInvalidTestCases[] = {
-        // if the values are equal and T is an infinity, NaN
-        {Ty(0), Ty(0), limits<Ty>::infinity()},
-        {Ty(0), Ty(0), -limits<Ty>::infinity()},
+template <typename Ty>
+constexpr LerpNaNTestCase<Ty> lerpInvalidTestCases[] = {
+    // if the values are equal and T is an infinity, NaN
+    {Ty(0), Ty(0), limits<Ty>::infinity()},
+    {Ty(0), Ty(0), -limits<Ty>::infinity()},
 
-        // when the inputs are infinity of the same sign and T <= 0, return NaN
-        {limits<Ty>::infinity(), limits<Ty>::infinity(), -limits<Ty>::infinity()},
-        {-limits<Ty>::infinity(), -limits<Ty>::infinity(), -limits<Ty>::infinity()},
-        {limits<Ty>::infinity(), limits<Ty>::infinity(), -limits<Ty>::max()},
-        {-limits<Ty>::infinity(), -limits<Ty>::infinity(), -limits<Ty>::max()},
-        {limits<Ty>::infinity(), limits<Ty>::infinity(), -Ty(1.0)},
-        {-limits<Ty>::infinity(), -limits<Ty>::infinity(), -Ty(1.0)},
-        {limits<Ty>::infinity(), limits<Ty>::infinity(), -limits<Ty>::denorm_min()},
-        {-limits<Ty>::infinity(), -limits<Ty>::infinity(), -limits<Ty>::denorm_min()},
-        {limits<Ty>::infinity(), limits<Ty>::infinity(), -Ty(0.0)},
-        {-limits<Ty>::infinity(), -limits<Ty>::infinity(), -Ty(0.0)},
-        {limits<Ty>::infinity(), limits<Ty>::infinity(), Ty(0.0)},
-        {-limits<Ty>::infinity(), -limits<Ty>::infinity(), Ty(0.0)},
+    // when the inputs are infinity of the same sign and T <= 0, return NaN
+    {limits<Ty>::infinity(), limits<Ty>::infinity(), -limits<Ty>::infinity()},
+    {-limits<Ty>::infinity(), -limits<Ty>::infinity(), -limits<Ty>::infinity()},
+    {limits<Ty>::infinity(), limits<Ty>::infinity(), -limits<Ty>::max()},
+    {-limits<Ty>::infinity(), -limits<Ty>::infinity(), -limits<Ty>::max()},
+    {limits<Ty>::infinity(), limits<Ty>::infinity(), -Ty(1.0)},
+    {-limits<Ty>::infinity(), -limits<Ty>::infinity(), -Ty(1.0)},
+    {limits<Ty>::infinity(), limits<Ty>::infinity(), -limits<Ty>::denorm_min()},
+    {-limits<Ty>::infinity(), -limits<Ty>::infinity(), -limits<Ty>::denorm_min()},
+    {limits<Ty>::infinity(), limits<Ty>::infinity(), -Ty(0.0)},
+    {-limits<Ty>::infinity(), -limits<Ty>::infinity(), -Ty(0.0)},
+    {limits<Ty>::infinity(), limits<Ty>::infinity(), Ty(0.0)},
+    {-limits<Ty>::infinity(), -limits<Ty>::infinity(), Ty(0.0)},
 
-        // when the inputs are infinity of the same sign and T >= 1, return NaN
-        {limits<Ty>::infinity(), limits<Ty>::infinity(), Ty(1.0)},
-        {-limits<Ty>::infinity(), -limits<Ty>::infinity(), Ty(1.0)},
-        {limits<Ty>::infinity(), limits<Ty>::infinity(), constants<Ty>::OnePlusUlp},
-        {-limits<Ty>::infinity(), -limits<Ty>::infinity(), constants<Ty>::OnePlusUlp},
-        {limits<Ty>::infinity(), limits<Ty>::infinity(), Ty(2.0)},
-        {-limits<Ty>::infinity(), -limits<Ty>::infinity(), Ty(2.0)},
-        {limits<Ty>::infinity(), limits<Ty>::infinity(), limits<Ty>::max()},
-        {-limits<Ty>::infinity(), -limits<Ty>::infinity(), limits<Ty>::max()},
-        {limits<Ty>::infinity(), limits<Ty>::infinity(), limits<Ty>::infinity()},
-        {-limits<Ty>::infinity(), -limits<Ty>::infinity(), limits<Ty>::infinity()},
+    // when the inputs are infinity of the same sign and T >= 1, return NaN
+    {limits<Ty>::infinity(), limits<Ty>::infinity(), Ty(1.0)},
+    {-limits<Ty>::infinity(), -limits<Ty>::infinity(), Ty(1.0)},
+    {limits<Ty>::infinity(), limits<Ty>::infinity(), constants<Ty>::OnePlusUlp},
+    {-limits<Ty>::infinity(), -limits<Ty>::infinity(), constants<Ty>::OnePlusUlp},
+    {limits<Ty>::infinity(), limits<Ty>::infinity(), Ty(2.0)},
+    {-limits<Ty>::infinity(), -limits<Ty>::infinity(), Ty(2.0)},
+    {limits<Ty>::infinity(), limits<Ty>::infinity(), limits<Ty>::max()},
+    {-limits<Ty>::infinity(), -limits<Ty>::infinity(), limits<Ty>::max()},
+    {limits<Ty>::infinity(), limits<Ty>::infinity(), limits<Ty>::infinity()},
+    {-limits<Ty>::infinity(), -limits<Ty>::infinity(), limits<Ty>::infinity()},
 
-        // when the inputs are infinity of opposite signs and 0 <= T <= 1, return NaN
-        {-limits<Ty>::infinity(), limits<Ty>::infinity(), -Ty(0.0)},
-        {limits<Ty>::infinity(), -limits<Ty>::infinity(), -Ty(0.0)},
-        {-limits<Ty>::infinity(), limits<Ty>::infinity(), Ty(0.0)},
-        {limits<Ty>::infinity(), -limits<Ty>::infinity(), Ty(0.0)},
-        {-limits<Ty>::infinity(), limits<Ty>::infinity(), limits<Ty>::denorm_min()},
-        {limits<Ty>::infinity(), -limits<Ty>::infinity(), limits<Ty>::denorm_min()},
-        {-limits<Ty>::infinity(), limits<Ty>::infinity(), Ty(0.5)},
-        {limits<Ty>::infinity(), -limits<Ty>::infinity(), Ty(0.5)},
-        {-limits<Ty>::infinity(), limits<Ty>::infinity(), constants<Ty>::OneMinusUlp},
-        {limits<Ty>::infinity(), -limits<Ty>::infinity(), constants<Ty>::OneMinusUlp},
-        {-limits<Ty>::infinity(), limits<Ty>::infinity(), Ty(1.0)},
-        {limits<Ty>::infinity(), -limits<Ty>::infinity(), Ty(1.0)},
+    // when the inputs are infinity of opposite signs and 0 <= T <= 1, return NaN
+    {-limits<Ty>::infinity(), limits<Ty>::infinity(), -Ty(0.0)},
+    {limits<Ty>::infinity(), -limits<Ty>::infinity(), -Ty(0.0)},
+    {-limits<Ty>::infinity(), limits<Ty>::infinity(), Ty(0.0)},
+    {limits<Ty>::infinity(), -limits<Ty>::infinity(), Ty(0.0)},
+    {-limits<Ty>::infinity(), limits<Ty>::infinity(), limits<Ty>::denorm_min()},
+    {limits<Ty>::infinity(), -limits<Ty>::infinity(), limits<Ty>::denorm_min()},
+    {-limits<Ty>::infinity(), limits<Ty>::infinity(), Ty(0.5)},
+    {limits<Ty>::infinity(), -limits<Ty>::infinity(), Ty(0.5)},
+    {-limits<Ty>::infinity(), limits<Ty>::infinity(), constants<Ty>::OneMinusUlp},
+    {limits<Ty>::infinity(), -limits<Ty>::infinity(), constants<Ty>::OneMinusUlp},
+    {-limits<Ty>::infinity(), limits<Ty>::infinity(), Ty(1.0)},
+    {limits<Ty>::infinity(), -limits<Ty>::infinity(), Ty(1.0)},
 
-        // if a is an infinity, b is finite and T = 1, return NaN
-        {limits<Ty>::infinity(), Ty(1.0), Ty(1.0)},
-        {-limits<Ty>::infinity(), Ty(1.0), Ty(1.0)},
+    // if a is an infinity, b is finite and T = 1, return NaN
+    {limits<Ty>::infinity(), Ty(1.0), Ty(1.0)},
+    {-limits<Ty>::infinity(), Ty(1.0), Ty(1.0)},
 
-        // if b is an infinity, a is finite and T = 0, return NaN
-        {Ty(1.0), limits<Ty>::infinity(), Ty(0.0)},
-        {Ty(1.0), limits<Ty>::infinity(), -Ty(0.0)},
-        {Ty(1.0), -limits<Ty>::infinity(), Ty(0.0)},
-        {Ty(1.0), -limits<Ty>::infinity(), -Ty(0.0)},
-    };
+    // if b is an infinity, a is finite and T = 0, return NaN
+    {Ty(1.0), limits<Ty>::infinity(), Ty(0.0)},
+    {Ty(1.0), limits<Ty>::infinity(), -Ty(0.0)},
+    {Ty(1.0), -limits<Ty>::infinity(), Ty(0.0)},
+    {Ty(1.0), -limits<Ty>::infinity(), -Ty(0.0)},
+};
 
-    static constexpr LerpNaNTestCase<Ty> lerpNaNTestCases[] = {
-        {mint_nan<Ty>(0, 42), mint_nan<Ty>(1, 42), mint_nan<Ty>(0, 1729),
-            {mint_nan<Ty>(0, 42), mint_nan<Ty>(1, 42), mint_nan<Ty>(0, 1729)}},
-        {Ty(1.0), mint_nan<Ty>(1, 42), mint_nan<Ty>(0, 1729), {mint_nan<Ty>(1, 42), mint_nan<Ty>(0, 1729)}},
-        {mint_nan<Ty>(1, 42), Ty(1.0), mint_nan<Ty>(0, 1729), {mint_nan<Ty>(1, 42), mint_nan<Ty>(0, 1729)}},
-        {Ty(1.0), Ty(1.0), mint_nan<Ty>(0, 1729), {mint_nan<Ty>(0, 1729)}},
+template <typename Ty>
+constexpr LerpNaNTestCase<Ty> lerpNaNTestCases[] = {
+    {mint_nan<Ty>(0, 42), mint_nan<Ty>(1, 42), mint_nan<Ty>(0, 1729),
+        {mint_nan<Ty>(0, 42), mint_nan<Ty>(1, 42), mint_nan<Ty>(0, 1729)}},
+    {Ty(1.0), mint_nan<Ty>(1, 42), mint_nan<Ty>(0, 1729), {mint_nan<Ty>(1, 42), mint_nan<Ty>(0, 1729)}},
+    {mint_nan<Ty>(1, 42), Ty(1.0), mint_nan<Ty>(0, 1729), {mint_nan<Ty>(1, 42), mint_nan<Ty>(0, 1729)}},
+    {Ty(1.0), Ty(1.0), mint_nan<Ty>(0, 1729), {mint_nan<Ty>(0, 1729)}},
 
-        {limits<Ty>::infinity(), mint_nan<Ty>(1, 42), mint_nan<Ty>(0, 1729),
-            {mint_nan<Ty>(1, 42), mint_nan<Ty>(0, 1729)}},
-        {mint_nan<Ty>(1, 42), limits<Ty>::infinity(), mint_nan<Ty>(0, 1729),
-            {mint_nan<Ty>(1, 42), mint_nan<Ty>(0, 1729)}},
-        {limits<Ty>::infinity(), limits<Ty>::infinity(), mint_nan<Ty>(0, 1729), {mint_nan<Ty>(0, 1729)}},
+    {limits<Ty>::infinity(), mint_nan<Ty>(1, 42), mint_nan<Ty>(0, 1729), {mint_nan<Ty>(1, 42), mint_nan<Ty>(0, 1729)}},
+    {mint_nan<Ty>(1, 42), limits<Ty>::infinity(), mint_nan<Ty>(0, 1729), {mint_nan<Ty>(1, 42), mint_nan<Ty>(0, 1729)}},
+    {limits<Ty>::infinity(), limits<Ty>::infinity(), mint_nan<Ty>(0, 1729), {mint_nan<Ty>(0, 1729)}},
 
-        {mint_nan<Ty>(0, 42), mint_nan<Ty>(1, 42), -Ty(0.0), {mint_nan<Ty>(0, 42), mint_nan<Ty>(1, 42)}},
-        {mint_nan<Ty>(0, 42), mint_nan<Ty>(1, 42), Ty(0.0), {mint_nan<Ty>(0, 42), mint_nan<Ty>(1, 42)}},
-        {mint_nan<Ty>(0, 42), mint_nan<Ty>(1, 42), Ty(1.0), {mint_nan<Ty>(0, 42), mint_nan<Ty>(1, 42)}},
-        {mint_nan<Ty>(0, 42), Ty(1.0), -Ty(0.0), {mint_nan<Ty>(0, 42)}},
-        {mint_nan<Ty>(0, 42), Ty(1.0), Ty(0.0), {mint_nan<Ty>(0, 42)}},
-        {mint_nan<Ty>(0, 42), Ty(1.0), Ty(1.0), {mint_nan<Ty>(0, 42)}},
-        {mint_nan<Ty>(0, 42), limits<Ty>::infinity(), -Ty(0.0), {mint_nan<Ty>(0, 42)}},
-        {mint_nan<Ty>(0, 42), limits<Ty>::infinity(), Ty(0.0), {mint_nan<Ty>(0, 42)}},
-        {mint_nan<Ty>(0, 42), limits<Ty>::infinity(), Ty(1.0), {mint_nan<Ty>(0, 42)}},
-        {Ty(1.0), mint_nan<Ty>(1, 42), -Ty(0.0), {mint_nan<Ty>(1, 42)}},
-        {Ty(1.0), mint_nan<Ty>(1, 42), Ty(0.0), {mint_nan<Ty>(1, 42)}},
-        {Ty(1.0), mint_nan<Ty>(1, 42), Ty(1.0), {mint_nan<Ty>(1, 42)}},
-        {limits<Ty>::infinity(), mint_nan<Ty>(1, 42), -Ty(0.0), {mint_nan<Ty>(1, 42)}},
-        {limits<Ty>::infinity(), mint_nan<Ty>(1, 42), Ty(0.0), {mint_nan<Ty>(1, 42)}},
-        {limits<Ty>::infinity(), mint_nan<Ty>(1, 42), Ty(1.0), {mint_nan<Ty>(1, 42)}},
-    };
+    {mint_nan<Ty>(0, 42), mint_nan<Ty>(1, 42), -Ty(0.0), {mint_nan<Ty>(0, 42), mint_nan<Ty>(1, 42)}},
+    {mint_nan<Ty>(0, 42), mint_nan<Ty>(1, 42), Ty(0.0), {mint_nan<Ty>(0, 42), mint_nan<Ty>(1, 42)}},
+    {mint_nan<Ty>(0, 42), mint_nan<Ty>(1, 42), Ty(1.0), {mint_nan<Ty>(0, 42), mint_nan<Ty>(1, 42)}},
+    {mint_nan<Ty>(0, 42), Ty(1.0), -Ty(0.0), {mint_nan<Ty>(0, 42)}},
+    {mint_nan<Ty>(0, 42), Ty(1.0), Ty(0.0), {mint_nan<Ty>(0, 42)}},
+    {mint_nan<Ty>(0, 42), Ty(1.0), Ty(1.0), {mint_nan<Ty>(0, 42)}},
+    {mint_nan<Ty>(0, 42), limits<Ty>::infinity(), -Ty(0.0), {mint_nan<Ty>(0, 42)}},
+    {mint_nan<Ty>(0, 42), limits<Ty>::infinity(), Ty(0.0), {mint_nan<Ty>(0, 42)}},
+    {mint_nan<Ty>(0, 42), limits<Ty>::infinity(), Ty(1.0), {mint_nan<Ty>(0, 42)}},
+    {Ty(1.0), mint_nan<Ty>(1, 42), -Ty(0.0), {mint_nan<Ty>(1, 42)}},
+    {Ty(1.0), mint_nan<Ty>(1, 42), Ty(0.0), {mint_nan<Ty>(1, 42)}},
+    {Ty(1.0), mint_nan<Ty>(1, 42), Ty(1.0), {mint_nan<Ty>(1, 42)}},
+    {limits<Ty>::infinity(), mint_nan<Ty>(1, 42), -Ty(0.0), {mint_nan<Ty>(1, 42)}},
+    {limits<Ty>::infinity(), mint_nan<Ty>(1, 42), Ty(0.0), {mint_nan<Ty>(1, 42)}},
+    {limits<Ty>::infinity(), mint_nan<Ty>(1, 42), Ty(1.0), {mint_nan<Ty>(1, 42)}},
 };
 
 template <typename Ty>
@@ -945,12 +944,12 @@ bool test_lerp() {
     constexpr auto test_lerp_constexpr = [] {
         using bit_type = conditional_t<sizeof(Ty) == 4, unsigned int, unsigned long long>;
 
-        for (const auto& testCase : LerpCases<Ty>::lerpTestCases) {
+        for (const auto& testCase : lerpTestCases<Ty>) {
             const auto answer = lerp(testCase.x, testCase.y, testCase.t);
             assert(bit_cast<bit_type>(answer) == bit_cast<bit_type>(testCase.expected));
         }
 
-        for (auto&& testCase : LerpCases<Ty>::lerpNaNTestCases) {
+        for (const auto& testCase : lerpNaNTestCases<Ty>) {
             const auto answer = lerp(testCase.x, testCase.y, testCase.t);
             assert(any_of(begin(testCase.expected_list), end(testCase.expected_list), [&](const auto& expected) {
                 return expected.has_value() && bit_cast<bit_type>(answer) == bit_cast<bit_type>(expected.value());
@@ -962,7 +961,7 @@ bool test_lerp() {
 
     STATIC_ASSERT(test_lerp_constexpr());
 
-    for (auto&& testCase : LerpCases<Ty>::lerpTestCases) {
+    for (const auto& testCase : lerpTestCases<Ty>) {
         ExceptGuard except;
         const auto answer = lerp(testCase.x, testCase.y, testCase.t);
         if (!check_feexcept(0) || memcmp(&answer, &testCase.expected, sizeof(Ty)) != 0) {
@@ -971,7 +970,7 @@ bool test_lerp() {
         }
     }
 
-    for (auto&& testCase : LerpCases<Ty>::lerpOverflowTestCases) {
+    for (const auto& testCase : lerpOverflowTestCases<Ty>) {
         ExceptGuard except;
         const auto answer = lerp(testCase.x, testCase.y, testCase.t);
         if (!check_feexcept(fe_overflow) || memcmp(&answer, &testCase.expected, sizeof(Ty)) != 0) {
@@ -980,7 +979,7 @@ bool test_lerp() {
         }
     }
 
-    for (auto&& testCase : LerpCases<Ty>::lerpInvalidTestCases) {
+    for (const auto& testCase : lerpInvalidTestCases<Ty>) {
         ExceptGuard except;
         const auto answer = lerp(testCase.x, testCase.y, testCase.t);
         if (!check_feexcept(fe_invalid) || !isnan(answer)) {
@@ -989,7 +988,7 @@ bool test_lerp() {
         }
     }
 
-    for (auto&& testCase : LerpCases<Ty>::lerpNaNTestCases) {
+    for (const auto& testCase : lerpNaNTestCases<Ty>) {
         ExceptGuard except;
         const auto answer = lerp(testCase.x, testCase.y, testCase.t);
         if (!check_feexcept(0)
