@@ -6259,27 +6259,28 @@ namespace {
             template <class _Ty>
             __forceinline _Sse_bitmap _Make_bitmap_small_sse(
                 const _Ty* _Needle_ptr, const size_t _Needle_length) noexcept {
-                uint64_t _Bitmap0 = 0;
-                uint64_t _Bitmap1 = 0;
-                uint64_t _Bitmap2 = 0;
-                uint64_t _Bitmap3 = 0;
+                const __m128i _One0 = _mm_set_epi64x(0, 1);
+                const __m128i _One1 = _mm_set_epi64x(1, 0);
 
-                constexpr uint64_t _One = 1;
+                __m128i _Bitmap01 = _mm_setzero_si128();
+                __m128i _Bitmap23 = _mm_setzero_si128();
 
                 const _Ty* const _Stop = _Needle_ptr + _Needle_length;
                 for (; _Needle_ptr != _Stop; ++_Needle_ptr) {
-                    const unsigned int _Val = static_cast<unsigned int>(*_Needle_ptr);
+                    const __m128i _Val     = _mm_cvtsi32_si128(static_cast<unsigned int>(*_Needle_ptr));
 
-                    const uint64_t _One_low  = _rotl64(_One, _Val);
-                    const uint64_t _Bitmap01 = (_Val & 0x80) == 0 ? _One_low : 0;
-                    const uint64_t _Bitmap23 = (_Val & 0x80) != 0 ? _One_low : 0;
-                    _Bitmap0 |= (_Val & 0x40) == 0 ? _Bitmap01 : 0;
-                    _Bitmap1 |= (_Val & 0x40) != 0 ? _Bitmap01 : 0;
-                    _Bitmap2 |= (_Val & 0x40) == 0 ? _Bitmap23 : 0;
-                    _Bitmap3 |= (_Val & 0x40) != 0 ? _Bitmap23 : 0;
+                    const __m128i _Bitmap0 = _mm_sll_epi64(_One0, _Val);
+                    const __m128i _Bitmap1 = _mm_sll_epi64(_One1, _mm_xor_si128(_Val, _mm_cvtsi32_si128(1 << 6)));
+
+                    _Bitmap01 = _mm_or_si128(_mm_or_si128(_Bitmap0, _Bitmap1), _Bitmap01);
+
+                    const __m128i _Bitmap2 = _mm_sll_epi64(_One0, _mm_xor_si128(_Val, _mm_cvtsi32_si128(2 << 6)));
+                    const __m128i _Bitmap3 = _mm_sll_epi64(_One1, _mm_xor_si128(_Val, _mm_cvtsi32_si128(3 << 6)));
+
+                    _Bitmap23 = _mm_or_si128(_mm_or_si128(_Bitmap2, _Bitmap3), _Bitmap23);
                 }
 
-                return {_mm_setr_epi64x(_Bitmap0, _Bitmap1), _mm_setr_epi64x(_Bitmap2, _Bitmap3)};
+                return {_Bitmap01, _Bitmap23};
             }
 
             template <class _Ty>
