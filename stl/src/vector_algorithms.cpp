@@ -10799,32 +10799,6 @@ namespace {
             }
         };
 
-        struct _Avx_4 {
-            static constexpr size_t _Elem_size = 4;
-            static constexpr size_t _Step      = 32;
-
-            static __m256i _Set(const uint32_t _Val) noexcept {
-                return _mm256_set1_epi32(_Val);
-            }
-
-            static __m256i _Load(const void* const _Ptr) noexcept {
-                return _mm256_loadu_si256(reinterpret_cast<const __m256i*>(_Ptr));
-            }
-
-            static uint32_t _Mask(const __m256i _First, const __m256i _Second) noexcept {
-                const __m256i _Mask = _mm256_cmpeq_epi32(_First, _Second);
-                return _mm256_movemask_ps(_mm256_castsi256_ps(_Mask));
-            }
-
-            static void* _Store_masked(void* _Out, const __m256i _Src, const uint32_t _Bingo) noexcept {
-                const __m256i _Shuf = _mm256_cvtepu8_epi32(_mm_loadu_si64(_Tables_4_avx._Shuf[_Bingo]));
-                const __m256i _Dest = _mm256_permutevar8x32_epi32(_Src, _Shuf);
-                _mm256_storeu_si256(reinterpret_cast<__m256i*>(_Out), _Dest);
-                _Advance_bytes(_Out, _Tables_4_avx._Size[_Bingo]);
-                return _Out;
-            }
-        };
-
         struct _Sse_4 {
             static constexpr size_t _Elem_size = 4;
             static constexpr size_t _Step      = 16;
@@ -10851,12 +10825,12 @@ namespace {
             }
         };
 
-        struct _Avx_8 {
-            static constexpr size_t _Elem_size = 8;
+        struct _Avx_4 {
+            static constexpr size_t _Elem_size = 4;
             static constexpr size_t _Step      = 32;
 
-            static __m256i _Set(const uint64_t _Val) noexcept {
-                return _mm256_set1_epi64x(_Val);
+            static __m256i _Set(const uint32_t _Val) noexcept {
+                return _mm256_set1_epi32(_Val);
             }
 
             static __m256i _Load(const void* const _Ptr) noexcept {
@@ -10864,15 +10838,15 @@ namespace {
             }
 
             static uint32_t _Mask(const __m256i _First, const __m256i _Second) noexcept {
-                const __m256i _Mask = _mm256_cmpeq_epi64(_First, _Second);
-                return _mm256_movemask_pd(_mm256_castsi256_pd(_Mask));
+                const __m256i _Mask = _mm256_cmpeq_epi32(_First, _Second);
+                return _mm256_movemask_ps(_mm256_castsi256_ps(_Mask));
             }
 
             static void* _Store_masked(void* _Out, const __m256i _Src, const uint32_t _Bingo) noexcept {
-                const __m256i _Shuf = _mm256_cvtepu8_epi32(_mm_loadu_si64(_Tables_8_avx._Shuf[_Bingo]));
+                const __m256i _Shuf = _mm256_cvtepu8_epi32(_mm_loadu_si64(_Tables_4_avx._Shuf[_Bingo]));
                 const __m256i _Dest = _mm256_permutevar8x32_epi32(_Src, _Shuf);
                 _mm256_storeu_si256(reinterpret_cast<__m256i*>(_Out), _Dest);
-                _Advance_bytes(_Out, _Tables_8_avx._Size[_Bingo]);
+                _Advance_bytes(_Out, _Tables_4_avx._Size[_Bingo]);
                 return _Out;
             }
         };
@@ -10899,6 +10873,32 @@ namespace {
                 const __m128i _Dest = _mm_shuffle_epi8(_Src, _Shuf);
                 _mm_storeu_si128(reinterpret_cast<__m128i*>(_Out), _Dest);
                 _Advance_bytes(_Out, _Tables_8_sse._Size[_Bingo]);
+                return _Out;
+            }
+        };
+
+        struct _Avx_8 {
+            static constexpr size_t _Elem_size = 8;
+            static constexpr size_t _Step      = 32;
+
+            static __m256i _Set(const uint64_t _Val) noexcept {
+                return _mm256_set1_epi64x(_Val);
+            }
+
+            static __m256i _Load(const void* const _Ptr) noexcept {
+                return _mm256_loadu_si256(reinterpret_cast<const __m256i*>(_Ptr));
+            }
+
+            static uint32_t _Mask(const __m256i _First, const __m256i _Second) noexcept {
+                const __m256i _Mask = _mm256_cmpeq_epi64(_First, _Second);
+                return _mm256_movemask_pd(_mm256_castsi256_pd(_Mask));
+            }
+
+            static void* _Store_masked(void* _Out, const __m256i _Src, const uint32_t _Bingo) noexcept {
+                const __m256i _Shuf = _mm256_cvtepu8_epi32(_mm_loadu_si64(_Tables_8_avx._Shuf[_Bingo]));
+                const __m256i _Dest = _mm256_permutevar8x32_epi32(_Src, _Shuf);
+                _mm256_storeu_si256(reinterpret_cast<__m256i*>(_Out), _Dest);
+                _Advance_bytes(_Out, _Tables_8_avx._Size[_Bingo]);
                 return _Out;
             }
         };
