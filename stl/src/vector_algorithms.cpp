@@ -6267,7 +6267,7 @@ namespace {
 
                 const _Ty* const _Stop = _Needle_ptr + _Needle_length;
                 for (; _Needle_ptr != _Stop; ++_Needle_ptr) {
-                    const __m128i _Val     = _mm_cvtsi32_si128(static_cast<unsigned int>(*_Needle_ptr));
+                    const __m128i _Val = _mm_cvtsi32_si128(static_cast<unsigned int>(*_Needle_ptr));
 
                     const __m128i _Bitmap0 = _mm_sll_epi64(_One0, _Val);
                     const __m128i _Bitmap1 = _mm_sll_epi64(_One1, _mm_xor_si128(_Val, _mm_cvtsi32_si128(1 << 6)));
