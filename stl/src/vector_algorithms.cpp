@@ -10720,6 +10720,34 @@ namespace {
             }
         };
 
+        struct _Avx_1 {
+            static constexpr size_t _Elem_size = 1;
+            static constexpr size_t _Step      = 32;
+
+            static __m256i _Set(const uint8_t _Val) noexcept {
+                return _mm256_broadcastb_epi8(_mm_cvtsi32_si128(_Val));
+            }
+
+            static __m256i _Load(const void* const _Ptr) noexcept {
+                return _mm256_loadu_si256(reinterpret_cast<const __m256i*>(_Ptr));
+            }
+
+            static uint32_t _Mask(const __m256i _First, const __m256i _Second) noexcept {
+                return _mm256_movemask_epi8(_mm256_cmpeq_epi8(_First, _Second));
+            }
+
+            static void* _Store_masked(void* _Out, const __m256i _Src, const uint32_t _Bingo) noexcept {
+                const __m128i _Lo = _mm256_castsi256_si128(_Src);
+                const __m128i _Hi = _mm256_extracti128_si256(_Src, 1);
+
+                _Out = _Sse_1::_Store_masked(_Out, _Lo, _Bingo & 0xFF);
+                _Out = _Sse_1::_Store_masked(_Out, _mm_unpackhi_epi64(_Lo, _mm_setzero_si128()), (_Bingo >> 8) & 0xFF);
+                _Out = _Sse_1::_Store_masked(_Out, _Hi, (_Bingo >> 16) & 0xFF);
+                _Out = _Sse_1::_Store_masked(_Out, _mm_unpackhi_epi64(_Hi, _mm_setzero_si128()), (_Bingo >> 24));
+                return _Out;
+            }
+        };
+
         struct _Sse_2 {
             static constexpr size_t _Elem_size = 2;
             static constexpr size_t _Step      = 16;
@@ -10733,8 +10761,8 @@ namespace {
             }
 
             static uint32_t _Mask(const __m128i _First, const __m128i _Second) noexcept {
-                const __m128i _Mask = _mm_cmpeq_epi16(_First, _Second);
-                return _mm_movemask_epi8(_mm_packs_epi16(_Mask, _mm_setzero_si128()));
+                const __m128i _Cmp = _mm_cmpeq_epi16(_First, _Second);
+                return _mm_movemask_epi8(_mm_packs_epi16(_Cmp, _mm_setzero_si128()));
             }
 
             static void* _Store_masked(void* _Out, const __m128i _Src, const uint32_t _Bingo) noexcept {
@@ -10746,12 +10774,12 @@ namespace {
             }
         };
 
-        struct _Avx_4 {
-            static constexpr size_t _Elem_size = 4;
+        struct _Avx_2 {
+            static constexpr size_t _Elem_size = 2;
             static constexpr size_t _Step      = 32;
 
-            static __m256i _Set(const uint32_t _Val) noexcept {
-                return _mm256_set1_epi32(_Val);
+            static __m256i _Set(const uint16_t _Val) noexcept {
+                return _mm256_set1_epi16(_Val);
             }
 
             static __m256i _Load(const void* const _Ptr) noexcept {
@@ -10759,15 +10787,14 @@ namespace {
             }
 
             static uint32_t _Mask(const __m256i _First, const __m256i _Second) noexcept {
-                const __m256i _Mask = _mm256_cmpeq_epi32(_First, _Second);
-                return _mm256_movemask_ps(_mm256_castsi256_ps(_Mask));
+                const __m256i _Cmp = _mm256_cmpeq_epi16(_First, _Second);
+                // The result is in bytes 0 and 2: 0x00rr00rr
+                return _mm256_movemask_epi8(_mm256_packs_epi16(_Cmp, _mm256_setzero_si256()));
             }
 
             static void* _Store_masked(void* _Out, const __m256i _Src, const uint32_t _Bingo) noexcept {
-                const __m256i _Shuf = _mm256_cvtepu8_epi32(_mm_loadu_si64(_Tables_4_avx._Shuf[_Bingo]));
-                const __m256i _Dest = _mm256_permutevar8x32_epi32(_Src, _Shuf);
-                _mm256_storeu_si256(reinterpret_cast<__m256i*>(_Out), _Dest);
-                _Advance_bytes(_Out, _Tables_4_avx._Size[_Bingo]);
+                _Out = _Sse_2::_Store_masked(_Out, _mm256_castsi256_si128(_Src), _Bingo & 0xFF);
+                _Out = _Sse_2::_Store_masked(_Out, _mm256_extracti128_si256(_Src, 1), _Bingo >> 16);
                 return _Out;
             }
         };
@@ -10798,12 +10825,12 @@ namespace {
             }
         };
 
-        struct _Avx_8 {
-            static constexpr size_t _Elem_size = 8;
+        struct _Avx_4 {
+            static constexpr size_t _Elem_size = 4;
             static constexpr size_t _Step      = 32;
 
-            static __m256i _Set(const uint64_t _Val) noexcept {
-                return _mm256_set1_epi64x(_Val);
+            static __m256i _Set(const uint32_t _Val) noexcept {
+                return _mm256_set1_epi32(_Val);
             }
 
             static __m256i _Load(const void* const _Ptr) noexcept {
@@ -10811,15 +10838,15 @@ namespace {
             }
 
             static uint32_t _Mask(const __m256i _First, const __m256i _Second) noexcept {
-                const __m256i _Mask = _mm256_cmpeq_epi64(_First, _Second);
-                return _mm256_movemask_pd(_mm256_castsi256_pd(_Mask));
+                const __m256i _Mask = _mm256_cmpeq_epi32(_First, _Second);
+                return _mm256_movemask_ps(_mm256_castsi256_ps(_Mask));
             }
 
             static void* _Store_masked(void* _Out, const __m256i _Src, const uint32_t _Bingo) noexcept {
-                const __m256i _Shuf = _mm256_cvtepu8_epi32(_mm_loadu_si64(_Tables_8_avx._Shuf[_Bingo]));
+                const __m256i _Shuf = _mm256_cvtepu8_epi32(_mm_loadu_si64(_Tables_4_avx._Shuf[_Bingo]));
                 const __m256i _Dest = _mm256_permutevar8x32_epi32(_Src, _Shuf);
                 _mm256_storeu_si256(reinterpret_cast<__m256i*>(_Out), _Dest);
-                _Advance_bytes(_Out, _Tables_8_avx._Size[_Bingo]);
+                _Advance_bytes(_Out, _Tables_4_avx._Size[_Bingo]);
                 return _Out;
             }
         };
@@ -10846,6 +10873,32 @@ namespace {
                 const __m128i _Dest = _mm_shuffle_epi8(_Src, _Shuf);
                 _mm_storeu_si128(reinterpret_cast<__m128i*>(_Out), _Dest);
                 _Advance_bytes(_Out, _Tables_8_sse._Size[_Bingo]);
+                return _Out;
+            }
+        };
+
+        struct _Avx_8 {
+            static constexpr size_t _Elem_size = 8;
+            static constexpr size_t _Step      = 32;
+
+            static __m256i _Set(const uint64_t _Val) noexcept {
+                return _mm256_set1_epi64x(_Val);
+            }
+
+            static __m256i _Load(const void* const _Ptr) noexcept {
+                return _mm256_loadu_si256(reinterpret_cast<const __m256i*>(_Ptr));
+            }
+
+            static uint32_t _Mask(const __m256i _First, const __m256i _Second) noexcept {
+                const __m256i _Mask = _mm256_cmpeq_epi64(_First, _Second);
+                return _mm256_movemask_pd(_mm256_castsi256_pd(_Mask));
+            }
+
+            static void* _Store_masked(void* _Out, const __m256i _Src, const uint32_t _Bingo) noexcept {
+                const __m256i _Shuf = _mm256_cvtepu8_epi32(_mm_loadu_si64(_Tables_8_avx._Shuf[_Bingo]));
+                const __m256i _Dest = _mm256_permutevar8x32_epi32(_Src, _Shuf);
+                _mm256_storeu_si256(reinterpret_cast<__m256i*>(_Out), _Dest);
+                _Advance_bytes(_Out, _Tables_8_avx._Size[_Bingo]);
                 return _Out;
             }
         };
@@ -10965,7 +11018,14 @@ void* __stdcall __std_remove_1(void* _First, void* const _Last, const uint8_t _V
         _First = _Stop;
     }
 #else // ^^^ defined(_M_ARM64) || defined(_M_ARM64EC) / !defined(_M_ARM64) && !defined(_M_ARM64EC) vvv
-    if (_Use_sse42() && _Size_bytes >= 8) {
+    if (_Use_avx2() && _Size_bytes >= 32) {
+        void* _Stop = _First;
+        _Advance_bytes(_Stop, _Size_bytes & ~size_t{0x1F});
+        _Out   = _Removing::_Remove_impl<_Removing::_Avx_1>(_First, _Stop, _Val);
+        _First = _Stop;
+
+        _mm256_zeroupper(); // TRANSITION, DevCom-10331414
+    } else if (_Use_sse42() && _Size_bytes >= 8) {
         void* _Stop = _First;
         _Advance_bytes(_Stop, _Size_bytes & ~size_t{7});
         _Out   = _Removing::_Remove_impl<_Removing::_Sse_1>(_First, _Stop, _Val);
@@ -10994,7 +11054,14 @@ void* __stdcall __std_remove_2(void* _First, void* const _Last, const uint16_t _
         _First = _Stop;
     }
 #else // ^^^ defined(_M_ARM64) || defined(_M_ARM64EC) / !defined(_M_ARM64) && !defined(_M_ARM64EC) vvv
-    if (_Use_sse42() && _Size_bytes >= 16) {
+    if (_Use_avx2() && _Size_bytes >= 32) {
+        void* _Stop = _First;
+        _Advance_bytes(_Stop, _Size_bytes & ~size_t{0x1F});
+        _Out   = _Removing::_Remove_impl<_Removing::_Avx_2>(_First, _Stop, _Val);
+        _First = _Stop;
+
+        _mm256_zeroupper(); // TRANSITION, DevCom-10331414
+    } else if (_Use_sse42() && _Size_bytes >= 16) {
         void* _Stop = _First;
         _Advance_bytes(_Stop, _Size_bytes & ~size_t{0xF});
         _Out   = _Removing::_Remove_impl<_Removing::_Sse_2>(_First, _Stop, _Val);
@@ -11089,7 +11156,14 @@ void* __stdcall __std_remove_copy_1(
         _First = _Stop;
     }
 #else // ^^^ defined(_M_ARM64) || defined(_M_ARM64EC) / !defined(_M_ARM64) && !defined(_M_ARM64EC) vvv
-    if (_Use_sse42() && _Size_bytes >= 8) {
+    if (_Use_avx2() && _Size_bytes >= 32) {
+        const void* _Stop = _First;
+        _Advance_bytes(_Stop, _Size_bytes & ~size_t{0x1F});
+        _Out   = _Removing::_Remove_copy_impl<_Removing::_Avx_1>(_First, _Stop, _Out, _Val);
+        _First = _Stop;
+
+        _mm256_zeroupper(); // TRANSITION, DevCom-10331414
+    } else if (_Use_sse42() && _Size_bytes >= 8) {
         const void* _Stop = _First;
         _Advance_bytes(_Stop, _Size_bytes & ~size_t{7});
         _Out   = _Removing::_Remove_copy_impl<_Removing::_Sse_1>(_First, _Stop, _Out, _Val);
@@ -11121,7 +11195,14 @@ void* __stdcall __std_remove_copy_2(
         _First = _Stop;
     }
 #else // ^^^ defined(_M_ARM64) || defined(_M_ARM64EC) / !defined(_M_ARM64) && !defined(_M_ARM64EC) vvv
-    if (_Use_sse42() && _Size_bytes >= 16) {
+    if (_Use_avx2() && _Size_bytes >= 32) {
+        const void* _Stop = _First;
+        _Advance_bytes(_Stop, _Size_bytes & ~size_t{0x1F});
+        _Out   = _Removing::_Remove_copy_impl<_Removing::_Avx_2>(_First, _Stop, _Out, _Val);
+        _First = _Stop;
+
+        _mm256_zeroupper(); // TRANSITION, DevCom-10331414
+    } else if (_Use_sse42() && _Size_bytes >= 16) {
         const void* _Stop = _First;
         _Advance_bytes(_Stop, _Size_bytes & ~size_t{0xF});
         _Out   = _Removing::_Remove_copy_impl<_Removing::_Sse_2>(_First, _Stop, _Out, _Val);
@@ -11220,7 +11301,14 @@ void* __stdcall __std_unique_1(void* _First, void* const _Last) noexcept {
         _First = _Stop;
     }
 #else // ^^^ defined(_M_ARM64) || defined(_M_ARM64EC) / !defined(_M_ARM64) && !defined(_M_ARM64EC) vvv
-    if (_Use_sse42() && _Size_bytes >= 8) {
+    if (_Use_avx2() && _Size_bytes >= 32) {
+        void* _Stop = _First;
+        _Advance_bytes(_Stop, _Size_bytes & ~size_t{0x1F});
+        _Dest  = _Removing::_Unique_impl<_Removing::_Avx_1>(_First, _Stop);
+        _First = _Stop;
+
+        _mm256_zeroupper(); // TRANSITION, DevCom-10331414
+    } else if (_Use_sse42() && _Size_bytes >= 8) {
         void* _Stop = _First;
         _Advance_bytes(_Stop, _Size_bytes & ~size_t{7});
         _Dest  = _Removing::_Unique_impl<_Removing::_Sse_1>(_First, _Stop);
@@ -11258,7 +11346,14 @@ void* __stdcall __std_unique_2(void* _First, void* const _Last) noexcept {
         _First = _Stop;
     }
 #else // ^^^ defined(_M_ARM64) || defined(_M_ARM64EC) / !defined(_M_ARM64) && !defined(_M_ARM64EC) vvv
-    if (_Use_sse42() && _Size_bytes >= 16) {
+    if (_Use_avx2() && _Size_bytes >= 32) {
+        void* _Stop = _First;
+        _Advance_bytes(_Stop, _Size_bytes & ~size_t{0x1F});
+        _Dest  = _Removing::_Unique_impl<_Removing::_Avx_2>(_First, _Stop);
+        _First = _Stop;
+
+        _mm256_zeroupper(); // TRANSITION, DevCom-10331414
+    } else if (_Use_sse42() && _Size_bytes >= 16) {
         void* _Stop = _First;
         _Advance_bytes(_Stop, _Size_bytes & ~size_t{0xF});
         _Dest  = _Removing::_Unique_impl<_Removing::_Sse_2>(_First, _Stop);
@@ -11377,7 +11472,14 @@ void* __stdcall __std_unique_copy_1(const void* _First, const void* const _Last,
         _First = _Stop;
     }
 #else // ^^^ defined(_M_ARM64) || defined(_M_ARM64EC) / !defined(_M_ARM64) && !defined(_M_ARM64EC) vvv
-    if (_Use_sse42() && _Size_bytes >= 8) {
+    if (_Use_avx2() && _Size_bytes >= 32) {
+        const void* _Stop = _First;
+        _Advance_bytes(_Stop, _Size_bytes & ~size_t{0x1F});
+        _Dest  = _Removing::_Unique_copy_impl<_Removing::_Avx_1>(_First, _Stop, _Dest);
+        _First = _Stop;
+
+        _mm256_zeroupper(); // TRANSITION, DevCom-10331414
+    } else if (_Use_sse42() && _Size_bytes >= 8) {
         const void* _Stop = _First;
         _Advance_bytes(_Stop, _Size_bytes & ~size_t{7});
         _Dest  = _Removing::_Unique_copy_impl<_Removing::_Sse_1>(_First, _Stop, _Dest);
@@ -11413,7 +11515,14 @@ void* __stdcall __std_unique_copy_2(const void* _First, const void* const _Last,
         _First = _Stop;
     }
 #else // ^^^ defined(_M_ARM64) || defined(_M_ARM64EC) / !defined(_M_ARM64) && !defined(_M_ARM64EC) vvv
-    if (_Use_sse42() && _Size_bytes >= 16) {
+    if (_Use_avx2() && _Size_bytes >= 32) {
+        const void* _Stop = _First;
+        _Advance_bytes(_Stop, _Size_bytes & ~size_t{0x1F});
+        _Dest  = _Removing::_Unique_copy_impl<_Removing::_Avx_2>(_First, _Stop, _Dest);
+        _First = _Stop;
+
+        _mm256_zeroupper(); // TRANSITION, DevCom-10331414
+    } else if (_Use_sse42() && _Size_bytes >= 16) {
         const void* _Stop = _First;
         _Advance_bytes(_Stop, _Size_bytes & ~size_t{0xF});
         _Dest  = _Removing::_Unique_copy_impl<_Removing::_Sse_2>(_First, _Stop, _Dest);
