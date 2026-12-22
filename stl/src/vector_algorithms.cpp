@@ -7596,7 +7596,7 @@ namespace {
 #endif // ^^^ !defined(_M_ARM64) && !defined(_M_ARM64EC) ^^^
 
             // This function intentionally does not use bitmap approaches for values within [0, 255] range.
-            // It is used to implement stanalone 'std::find_first_of' and 'std::ranges::find_first_of' algorithms,
+            // It is used to implement standalone 'std::find_first_of' and 'std::ranges::find_first_of' algorithms,
             // not 'string' or 'string_view' members, so there's no expectation that input is likely to be a set of
             // delimiter characters.
             template <class _Ty>
