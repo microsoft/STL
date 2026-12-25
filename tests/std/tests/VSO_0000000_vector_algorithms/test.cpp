@@ -661,20 +661,30 @@ void test_min_max_element_special_cases() {
 
 // GH-6373 ARM64/ARM64EC vectorized minmax_element() family mishandles unsigned elements
 void test_gh_6373() {
-    // These test cases are 16 bytes, to reach the vectorization threshold.
+    // These test cases have 16 elements, to reach the vectorization threshold.
 
     // In these cases, the minimum is 2^(N-1) - 1 and is located after index 0.
     test_case_min_max_element(
         vector<uint8_t>{155, 153, 248, 150, 189, 140, 247, 178, 244, 164, 226, 214, 239, 215, 176, 127});
-    test_case_min_max_element(vector<uint16_t>{0x8011, 0x8022, 0x8033, 0x8044, 0x8055, 0x8066, 0x8077, 0x7FFF});
-    test_case_min_max_element(vector<uint32_t>{0x8000'0011UL, 0x8000'0022UL, 0x8000'0033UL, 0x7FFF'FFFFUL});
-    test_case_min_max_element(vector<uint64_t>{0x8000'0000'0000'0011ULL, 0x7FFF'FFFF'FFFF'FFFFULL});
+    test_case_min_max_element(vector<uint16_t>{0x8011, 0x8022, 0x8033, 0x8044, 0x8055, 0x8066, 0x8077, 0x7FFF, 0x8099,
+        0x80AA, 0x80BB, 0x80CC, 0x80DD, 0x80EE, 0x80FF, 0x7FFF});
+    test_case_min_max_element(vector<uint32_t>{0x8000'0011UL, 0x8000'0022UL, 0x8000'0033UL, 0x7FFF'FFFFUL,
+        0x8000'0055UL, 0x8000'0066UL, 0x8000'0077UL, 0x7FFF'FFFFUL, 0x8000'0099UL, 0x8000'00AAUL, 0x8000'00BBUL,
+        0x7FFF'FFFFUL, 0x8000'00DDUL, 0x8000'00EEUL, 0x8000'00FFUL, 0x7FFF'FFFFUL});
+    test_case_min_max_element(vector<uint64_t>{0x8000'0000'0000'0011ULL, 0x7FFF'FFFF'FFFF'FFFFULL,
+        0x8000'0000'0000'0033ULL, 0x7FFF'FFFF'FFFF'FFFFULL, 0x8000'0000'0000'0055ULL, 0x7FFF'FFFF'FFFF'FFFFULL,
+        0x8000'0000'0000'0077ULL, 0x7FFF'FFFF'FFFF'FFFFULL, 0x8000'0000'0000'0099ULL, 0x7FFF'FFFF'FFFF'FFFFULL,
+        0x8000'0000'0000'00BBULL, 0x7FFF'FFFF'FFFF'FFFFULL, 0x8000'0000'0000'00DDULL, 0x7FFF'FFFF'FFFF'FFFFULL,
+        0x8000'0000'0000'00FFULL, 0x7FFF'FFFF'FFFF'FFFFULL});
 
     // In these cases, the maximum is 2^(N-1) and is located after index 0.
     test_case_min_max_element(vector<uint8_t>{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 128});
-    test_case_min_max_element(vector<uint16_t>{1, 2, 3, 4, 5, 6, 7, 0x8000});
-    test_case_min_max_element(vector<uint32_t>{1, 2, 3, 0x8000'0000UL});
-    test_case_min_max_element(vector<uint64_t>{1, 0x8000'0000'0000'0000ULL});
+    test_case_min_max_element(vector<uint16_t>{1, 2, 3, 4, 5, 6, 7, 0x8000, 9, 10, 11, 12, 13, 14, 15, 0x8000});
+    test_case_min_max_element(vector<uint32_t>{
+        1, 2, 3, 0x8000'0000UL, 5, 6, 7, 0x8000'0000UL, 9, 10, 11, 0x8000'0000UL, 13, 14, 15, 0x8000'0000UL});
+    test_case_min_max_element(vector<uint64_t>{1, 0x8000'0000'0000'0000ULL, 3, 0x8000'0000'0000'0000ULL, 5,
+        0x8000'0000'0000'0000ULL, 7, 0x8000'0000'0000'0000ULL, 9, 0x8000'0000'0000'0000ULL, 11,
+        0x8000'0000'0000'0000ULL, 13, 0x8000'0000'0000'0000ULL, 15, 0x8000'0000'0000'0000ULL});
 
     {
         // This is an extra test case to exercise an additional failure mode that was resolved by the same fix.

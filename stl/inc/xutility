@@ -416,6 +416,8 @@ _Ty1* _Find_end_vectorized(
 #endif // ^^^ _VECTORIZED_FIND_END ^^^
 
 #if _VECTORIZED_MINMAX_ELEMENT
+_INLINE_VAR constexpr ptrdiff_t _Threshold_minmax_element = 16;
+
 template <class _Ty>
 _Ty* _Min_element_vectorized(_Ty* const _First, _Ty* const _Last) noexcept {
     constexpr bool _Signed = is_signed_v<_Ty>;
@@ -500,6 +502,8 @@ _Ty* _Max_element_vectorized(_Ty* const _First, _Ty* const _Last) noexcept {
 #endif // ^^^ _VECTORIZED_MINMAX_ELEMENT ^^^
 
 #if _VECTORIZED_MINMAX
+_INLINE_VAR constexpr ptrdiff_t _Threshold_minmax = 8;
+
 template <class _Ty>
 auto _Min_vectorized(_Ty* const _First, _Ty* const _Last) noexcept {
     constexpr bool _Signed = is_signed_v<_Ty>;
@@ -7313,7 +7317,7 @@ template <class _FwdIt, class _Pr>
 constexpr _FwdIt _Max_element_unchecked(_FwdIt _First, _FwdIt _Last, _Pr _Pred) { // find largest element
 #if _VECTORIZED_MINMAX_ELEMENT
     if constexpr (_Is_min_max_optimization_safe<_FwdIt, _Pr>) {
-        if (!_Is_constant_evaluated()) {
+        if (!_Is_constant_evaluated() && _Last - _First >= _Threshold_minmax_element) {
             const auto _First_ptr = _STD _To_address(_First);
             const auto _Result    = _STD _Max_element_vectorized(_First_ptr, _STD _To_address(_Last));
             if constexpr (is_pointer_v<_FwdIt>) {
@@ -7378,7 +7382,7 @@ namespace ranges {
 #if _VECTORIZED_MINMAX_ELEMENT
         if constexpr (is_same_v<_Pj, identity> && _Is_min_max_optimization_safe<_It, _Pr>
                       && sized_sentinel_for<_Se, _It>) {
-            if (!_STD is_constant_evaluated()) {
+            if (!_STD is_constant_evaluated() && _Last - _First >= _Threshold_minmax_element) {
                 const auto _First_ptr = _STD to_address(_First);
                 const auto _Last_ptr  = _STD to_address(_First + (_Last - _First));
                 const auto _Result    = _STD _Max_element_vectorized(_First_ptr, _Last_ptr);
@@ -7438,7 +7442,7 @@ _NODISCARD constexpr _Ty(max)(initializer_list<_Ty> _Ilist, _Pr _Pred) {
         _Ilist.size() != 0, "An initializer_list passed to std::max must not be empty. (N4971 [alg.min.max]/13)");
 #if _VECTORIZED_MINMAX
     if constexpr (_Is_min_max_value_optimization_safe<const _Ty*, _Pr>) {
-        if (!_Is_constant_evaluated()) {
+        if (!_Is_constant_evaluated() && _Ilist.size() >= _Threshold_minmax) {
             return static_cast<_Ty>(_STD _Max_vectorized(_Ilist.begin(), _Ilist.end()));
         }
     }
@@ -7482,7 +7486,7 @@ namespace ranges {
                 "An initializer_list passed to std::ranges::max must not be empty. (N4971 [alg.min.max]/13)");
 #if _VECTORIZED_MINMAX
             if constexpr (is_same_v<_Pj, identity> && _Is_min_max_value_optimization_safe<const _Ty*, _Pr>) {
-                if (!_STD is_constant_evaluated()) {
+                if (!_STD is_constant_evaluated() && _Last - _First >= _Threshold_minmax) {
                     return static_cast<_Ty>(_STD _Max_vectorized(_First, _Last));
                 }
             }
@@ -7501,7 +7505,7 @@ namespace ranges {
 #if _VECTORIZED_MINMAX
             if constexpr (is_same_v<_Pj, identity> && _Is_min_max_value_optimization_safe<decltype(_UFirst), _Pr>
                           && sized_sentinel_for<decltype(_ULast), decltype(_UFirst)>) {
-                if (!_STD is_constant_evaluated()) {
+                if (!_STD is_constant_evaluated() && _ULast - _UFirst >= _Threshold_minmax) {
                     const auto _First_ptr = _STD to_address(_UFirst);
                     const auto _Last_ptr  = _STD to_address(_UFirst + (_ULast - _UFirst));
                     return static_cast<range_value_t<_Rng>>(_STD _Max_vectorized(_First_ptr, _Last_ptr));
@@ -7532,7 +7536,7 @@ template <class _FwdIt, class _Pr>
 constexpr _FwdIt _Min_element_unchecked(_FwdIt _First, _FwdIt _Last, _Pr _Pred) { // find smallest element
 #if _VECTORIZED_MINMAX_ELEMENT
     if constexpr (_Is_min_max_optimization_safe<_FwdIt, _Pr>) {
-        if (!_Is_constant_evaluated()) {
+        if (!_Is_constant_evaluated() && _Last - _First >= _Threshold_minmax_element) {
             const auto _First_ptr = _STD _To_address(_First);
             const auto _Result    = _STD _Min_element_vectorized(_First_ptr, _STD _To_address(_Last));
             if constexpr (is_pointer_v<_FwdIt>) {
@@ -7597,7 +7601,7 @@ namespace ranges {
 #if _VECTORIZED_MINMAX_ELEMENT
         if constexpr (is_same_v<_Pj, identity> && _Is_min_max_optimization_safe<_It, _Pr>
                       && sized_sentinel_for<_Se, _It>) {
-            if (!_STD is_constant_evaluated()) {
+            if (!_STD is_constant_evaluated() && _Last - _First >= _Threshold_minmax_element) {
                 const auto _First_ptr = _STD to_address(_First);
                 const auto _Last_ptr  = _STD to_address(_First + (_Last - _First));
                 const auto _Result    = _STD _Min_element_vectorized(_First_ptr, _Last_ptr);
@@ -7657,7 +7661,7 @@ _NODISCARD constexpr _Ty(min)(initializer_list<_Ty> _Ilist, _Pr _Pred) {
         _Ilist.size() != 0, "An initializer_list passed to std::min must not be empty. (N4971 [alg.min.max]/5)");
 #if _VECTORIZED_MINMAX
     if constexpr (_Is_min_max_value_optimization_safe<const _Ty*, _Pr>) {
-        if (!_Is_constant_evaluated()) {
+        if (!_Is_constant_evaluated() && _Ilist.size() >= _Threshold_minmax) {
             return static_cast<_Ty>(_STD _Min_vectorized(_Ilist.begin(), _Ilist.end()));
         }
     }
@@ -7695,7 +7699,7 @@ namespace ranges {
                 "An initializer_list passed to std::ranges::min must not be empty. (N4971 [alg.min.max]/5)");
 #if _VECTORIZED_MINMAX
             if constexpr (is_same_v<_Pj, identity> && _Is_min_max_value_optimization_safe<const _Ty*, _Pr>) {
-                if (!_STD is_constant_evaluated()) {
+                if (!_STD is_constant_evaluated() && _Last - _First >= _Threshold_minmax) {
                     return static_cast<_Ty>(_STD _Min_vectorized(_First, _Last));
                 }
             }
@@ -7714,7 +7718,7 @@ namespace ranges {
 #if _VECTORIZED_MINMAX
             if constexpr (is_same_v<_Pj, identity> && _Is_min_max_value_optimization_safe<decltype(_UFirst), _Pr>
                           && sized_sentinel_for<decltype(_ULast), decltype(_UFirst)>) {
-                if (!_STD is_constant_evaluated()) {
+                if (!_STD is_constant_evaluated() && _ULast - _UFirst >= _Threshold_minmax) {
                     const auto _First_ptr = _STD to_address(_UFirst);
                     const auto _Last_ptr  = _STD to_address(_UFirst + (_ULast - _UFirst));
                     return static_cast<range_value_t<_Rng>>(_STD _Min_vectorized(_First_ptr, _Last_ptr));
