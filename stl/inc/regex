@@ -2280,7 +2280,7 @@ private:
     void _Quantifier();
     void _Alternative();
     void _Disjunction();
-    void _Calculate_loop_simplicity(
+    void _Calculate_loop_flags(
         _Node_base* _Nx, _Node_base* _Ne, _Node_rep* _Outer_rep, bool _Nonreentrant, bool _Leading);
 
     _Node_base* _Group_start{};
@@ -6301,9 +6301,9 @@ void _Parser4<_FwdIt, _Elem, _RxTraits>::_Disjunction() { // check for valid dis
 }
 
 template <class _FwdIt, class _Elem, class _RxTraits>
-void _Parser4<_FwdIt, _Elem, _RxTraits>::_Calculate_loop_simplicity(
+void _Parser4<_FwdIt, _Elem, _RxTraits>::_Calculate_loop_flags(
     _Node_base* _Nx, _Node_base* _Ne, _Node_rep* _Outer_rep, const bool _Nonreentrant, bool _Leading) {
-    // walks regex NFA, calculates values of _Node_rep::_Simple_loop
+    // walks regex NFA, calculate _Node_rep's flags and value of _Simple_loop
     for (; _Nx != _Ne && _Nx; _Nx = _Nx->_Next) {
         switch (_Nx->_Kind) {
         case _N_if:
@@ -6318,7 +6318,7 @@ void _Parser4<_FwdIt, _Elem, _RxTraits>::_Calculate_loop_simplicity(
 
             // visit each branch of the if
             for (_Node_if* _Branch = static_cast<_Node_if*>(_Nx)->_Child; _Branch; _Branch = _Branch->_Child) {
-                _Calculate_loop_simplicity(_Branch->_Next, _Branch->_Endif, _Outer_rep, _Nonreentrant, false);
+                _Calculate_loop_flags(_Branch->_Next, _Branch->_Endif, _Outer_rep, _Nonreentrant, false);
             }
             break;
 
@@ -6340,7 +6340,7 @@ void _Parser4<_FwdIt, _Elem, _RxTraits>::_Calculate_loop_simplicity(
 
             // visit the assertion body
             // note _Outer_rep being reset: the assertion regex is completely independent
-            _Calculate_loop_simplicity(static_cast<_Node_assert*>(_Nx)->_Child, nullptr, nullptr, true, false);
+            _Calculate_loop_flags(static_cast<_Node_assert*>(_Nx)->_Child, nullptr, nullptr, true, false);
             break;
 
         case _N_rep:
@@ -6357,7 +6357,7 @@ void _Parser4<_FwdIt, _Elem, _RxTraits>::_Calculate_loop_simplicity(
                     _Inner_rep->_Simple_loop = 0;
                 }
 
-                _Calculate_loop_simplicity(
+                _Calculate_loop_flags(
                     _Inner_rep->_Next, _Inner_rep->_End_rep->_Next, _Inner_rep, _Inner_nonreentrant, false);
                 _Nx = _Inner_rep->_End_rep;
             } else {
@@ -6555,7 +6555,7 @@ _Root_node* _Parser4<_FwdIt, _Elem, _RxTraits>::_Compile() { // compile regular 
     _Res         = _Nfa._End_pattern();
     _Res->_Fl    = _Flags;
     _Res->_Marks = _Mark_count();
-    _Calculate_loop_simplicity(_Res, nullptr, nullptr, true, true);
+    _Calculate_loop_flags(_Res, nullptr, nullptr, true, true);
     _Guard._Target = nullptr;
     return _Res;
 }
