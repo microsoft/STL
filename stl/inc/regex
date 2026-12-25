@@ -1338,6 +1338,7 @@ enum _Node_flags : int { // flags for nfa nodes with special properties
     // values 15 << 13 through 31 << 13 inclusive are reserved for new special cases to optimize
     _Fl_rep_known_subtype = 0x1C000, // 14 << 13, increase to be equal to the newest special case
     _Fl_rep_subtype_mask  = 0x3E000, // 31 << 13, don't change
+    _Fl_rep_leading       = 0x40000,
 };
 
 _BITMASK_OPS(_EMPTY_ARGUMENT, _Node_flags)
@@ -1918,10 +1919,13 @@ enum class _Rx_unwind_ops {
     _After_neg_assert,
     _Disjunction_eval_alternative,
     _Do_nothing,
+    _Loop_simple_update_lead_loop_advance,
     _Loop_simple_nongreedy,
+    _Loop_simple_nongreedy_firstrep,
     _Loop_simple_greedy_firstrep,
     _Loop_simple_greedy_intermediaterep,
     _Loop_simple_greedy_lastrep,
+    _Loop_simple_greedy_subtype,
     _Loop_nongreedy,
     _Loop_greedy,
     _Loop_restore_vals,
@@ -2197,6 +2201,8 @@ private:
     const _RxTraits& _Traits;
     _It _Begin;
     _It _End;
+    _It _Lead_loop_advance_begin;
+    _It _Lead_loop_advance_end;
     regex_constants::syntax_option_type _Sflags;
     regex_constants::match_flag_type _Mflags;
     unsigned int _Ncap;
@@ -2217,6 +2223,8 @@ private:
     bool _Find_first_inner_capture_group(_Node_base*, _Loop_vals_type*);
     void _Reset_capture_groups(unsigned int _First);
     _It _Do_class(const _Node_base*, _It);
+    void _Setup_next_simple_greedy_backtrack(_State_frame_type& _Frame, const _Loop_vals_type& _Sav);
+
     bool _Match_pat(_Node_base*);
     bool _Better_match();
     bool _Is_wbound() const;
@@ -2279,13 +2287,15 @@ private:
     void _Quantifier();
     void _Alternative();
     void _Disjunction();
-    void _Calculate_loop_simplicity(_Node_base* _Nx, _Node_base* _Ne, _Node_rep* _Outer_rep, bool _Nonreentrant);
+    void _Calculate_loop_flags(
+        _Node_base* _Nx, _Node_base* _Ne, _Node_rep* _Outer_rep, bool _Nonreentrant, bool _Leading);
 
     _Node_base* _Group_start{};
     _FwdIt _Pat;
     _FwdIt _End;
-    unsigned int _Grp_idx = 0;
-    int _Disj_count       = 0;
+    unsigned int _Grp_idx     = 0;
+    unsigned int _Min_backref = 0;
+    int _Disj_count           = 0;
     vector<bool> _Finished_grps;
     _Builder3<_FwdIt, _Elem, _RxTraits> _Nfa;
     const _RxTraits& _Traits;
@@ -4309,6 +4319,18 @@ typename _RxTraits::char_class_type _Matcher4<_Elem, _RxTraits, _It, _Alloc>::_L
     return _Traits.lookup_classname(_Ptr, _Ptr + 1, (_Sflags & regex_constants::icase) != 0);
 }
 
+template <class _Elem, class _RxTraits, class _It, class _Alloc>
+void _Matcher4<_Elem, _RxTraits, _It, _Alloc>::_Setup_next_simple_greedy_backtrack(
+    _State_frame_type& _Frame, const _Loop_vals_type& _Sav) {
+    _STD advance(_Frame._Pos, -_Sav._Loop_length);
+
+    // set up unwinding if prior rep is not first or minimum rep
+    if (_Frames[_Frame._Loop_frame_idx_sav]._Pos != _Frame._Pos) {
+        _Frame._Code = _Rx_unwind_ops::_Loop_simple_greedy_intermediaterep;
+        ++_Frames_count;
+    }
+}
+
 template <class _Elem>
 bool _Is_ecmascript_line_terminator(_Elem _Ch) {
     if constexpr (is_same_v<_Elem, char>) {
@@ -4388,6 +4410,7 @@ _FwdIt _Find_first_char_not_in_char_class(_FwdIt _First, _FwdIt _Last, _UnaryOp 
 template <class _Elem, class _RxTraits, class _It, class _Alloc>
 bool _Matcher4<_Elem, _RxTraits, _It, _Alloc>::_Match_pat(_Node_base* _Nx) { // check for match
     bool _Failed = false;
+    _It _Lead_loop_begin_mark{};
 
     while (_Nx) {
         do { // match current node
@@ -4760,6 +4783,12 @@ bool _Matcher4<_Elem, _RxTraits, _It, _Alloc>::_Match_pat(_Node_base* _Nx) { // 
                                 _Increase_complexity_count(static_cast<_Diff_type>((_Count + _Failed_work_count) / 64));
                             }
 
+                            if ((_Node->_Flags & _Fl_rep_leading) != 0
+                                && _Sav._Loop_length == static_cast<_Diff_type>(1) && _Loop_idx != _Node->_Max) {
+                                _Lead_loop_advance_begin = _Tgt_state._Cur;
+                                _Lead_loop_advance_end   = _Cur;
+                            }
+
                             _Next   = _Node->_End_rep->_Next;
                             _Failed = _Node->_Min > _Loop_idx;
                             if (!_Failed && _Loop_idx != 0) {
@@ -4793,7 +4822,7 @@ bool _Matcher4<_Elem, _RxTraits, _It, _Alloc>::_Match_pat(_Node_base* _Nx) { // 
 
                                 if (_Second_frame_required) {
                                     const auto _Second_frame_idx =
-                                        _Push_frame(_Rx_unwind_ops::_Loop_simple_greedy_lastrep, _Node);
+                                        _Push_frame(_Rx_unwind_ops::_Loop_simple_greedy_subtype, _Node);
                                     auto& _Second_frame               = _Frames[_Second_frame_idx];
                                     _Second_frame._Loop_frame_idx_sav = _First_frame_idx;
                                     _Second_frame._Pos                = _Prev;
@@ -4805,6 +4834,10 @@ bool _Matcher4<_Elem, _RxTraits, _It, _Alloc>::_Match_pat(_Node_base* _Nx) { // 
 
                     if (_Node->_Simple_loop == 1) {
                         _Sav._Loop_frame_idx = _Push_frame(_Rx_unwind_ops::_Do_nothing, _Node);
+                        if ((_Node->_Flags & _Fl_rep_leading) != 0) {
+                            _Lead_loop_begin_mark = _Tgt_state._Cur;
+                        }
+
                         if (_Node->_Min > 0 || (_Greedy && !_Longest && _Node->_Max != 0)) { // try a rep first
                             _Sav._Loop_idx = 1;
                             // _Next is already assigned correctly for matching a rep
@@ -4820,7 +4853,7 @@ bool _Matcher4<_Elem, _RxTraits, _It, _Alloc>::_Match_pat(_Node_base* _Nx) { // 
 
                             // set up stack unwinding for non-greedy matching if at least one rep is allowed
                             if (_Node->_Max != 0) {
-                                _Push_frame(_Rx_unwind_ops::_Loop_simple_nongreedy, _Node);
+                                _Push_frame(_Rx_unwind_ops::_Loop_simple_nongreedy_firstrep, _Node);
                             }
                         }
                     } else {
@@ -4876,7 +4909,7 @@ bool _Matcher4<_Elem, _RxTraits, _It, _Alloc>::_Match_pat(_Node_base* _Nx) { // 
                             auto _New_frame_code = _Base_frame._Code == _Rx_unwind_ops::_Loop_simple_greedy_firstrep
                                                         || _Base_frame._Code == _Rx_unwind_ops::_Loop_greedy
                                                      ? _Rx_unwind_ops::_Loop_simple_greedy_lastrep
-                                                     : _Rx_unwind_ops::_Do_nothing;
+                                                     : _Rx_unwind_ops::_Loop_simple_update_lead_loop_advance;
                             auto _New_frame_idx  = _Push_frame(_New_frame_code, _Nr);
                             _Frames[_New_frame_idx]._Loop_frame_idx_sav = _Sav._Loop_frame_idx;
                             _Sav._Loop_frame_idx                        = _New_frame_idx;
@@ -4884,12 +4917,14 @@ bool _Matcher4<_Elem, _RxTraits, _It, _Alloc>::_Match_pat(_Node_base* _Nx) { // 
                             _Frames_count = _Sav._Loop_frame_idx + 1U;
                         }
 
+                        auto& _Frame = _Frames[_Sav._Loop_frame_idx];
+                        _Frame._Pos  = _Tgt_state._Cur;
                         if (_Sav._Loop_idx < _Nr->_Min) { // at least one more rep to reach minimum
                             _Next = _Nr->_Next;
                             ++_Sav._Loop_idx;
                         } else if (_Greedy && !_Longest) { // greedy matching
-                            auto& _Frame = _Frames[_Sav._Loop_frame_idx];
-                            if (_Frame._Code == _Rx_unwind_ops::_Do_nothing) { // min reps reached
+                            if (_Frame._Code
+                                == _Rx_unwind_ops::_Loop_simple_update_lead_loop_advance) { // min reps reached
                                 _Frame._Code = _Rx_unwind_ops::_Loop_simple_greedy_lastrep;
                                 // set iterator in base frame to start of prior rep
                                 // (so to start of rep before reaching min reps)
@@ -4899,7 +4934,6 @@ bool _Matcher4<_Elem, _RxTraits, _It, _Alloc>::_Match_pat(_Node_base* _Nx) { // 
                             } else {
                                 _STL_INTERNAL_CHECK(_Frame._Code == _Rx_unwind_ops::_Loop_simple_greedy_lastrep);
                             }
-                            _Frame._Pos = _Tgt_state._Cur;
 
                             if (_Sav._Loop_idx != _Nr->_Max) { // try one more rep
                                 _Next = _Nr->_Next;
@@ -4919,8 +4953,6 @@ bool _Matcher4<_Elem, _RxTraits, _It, _Alloc>::_Match_pat(_Node_base* _Nx) { // 
                         } else { // non-greedy matching
                             // set up stack unwinding for non-greedy matching if one more rep is allowed
                             if (_Sav._Loop_idx != _Nr->_Max) {
-                                auto& _Frame = _Frames[_Sav._Loop_frame_idx];
-                                _Frame._Pos  = _Tgt_state._Cur;
                                 _Frame._Code = _Rx_unwind_ops::_Loop_simple_nongreedy;
                                 _Frame._Node = _Nr;
                             } else {
@@ -5046,8 +5078,26 @@ bool _Matcher4<_Elem, _RxTraits, _It, _Alloc>::_Match_pat(_Node_base* _Nx) { // 
                     break;
                 }
 
+            case _Rx_unwind_ops::_Loop_simple_update_lead_loop_advance:
+                { // update leading loop positions for search advancement
+                    const auto _Node = static_cast<const _Node_rep*>(_Frame._Node);
+
+                    if ((_Node->_Flags & _Fl_rep_leading) != 0
+                        && _Loop_vals[_Node->_Loop_number]._Loop_length == static_cast<_Diff_type>(1)) {
+                        _Lead_loop_advance_begin = _Lead_loop_begin_mark;
+                        _Lead_loop_advance_end   = _Frame._Pos;
+                    }
+                }
+                break;
+
             case _Rx_unwind_ops::_Loop_simple_nongreedy:
-                { // try one more rep
+                // try one more rep
+                ++_Frames_count;
+                _Frame._Code = _Rx_unwind_ops::_Loop_simple_update_lead_loop_advance;
+                [[fallthrough]];
+
+            case _Rx_unwind_ops::_Loop_simple_nongreedy_firstrep:
+                { // try first rep
                     auto _Node = static_cast<_Node_rep*>(_Frame._Node);
                     auto& _Sav = _Loop_vals[_Node->_Loop_number];
 
@@ -5089,27 +5139,39 @@ bool _Matcher4<_Elem, _RxTraits, _It, _Alloc>::_Match_pat(_Node_base* _Nx) { // 
                             _Capture_frame._Code == _Rx_unwind_ops::_Capture_restore_begin ? _Grp._Begin : _Grp._End,
                             -_Sav._Loop_length);
                     }
-                }
-                [[fallthrough]];
-
-            case _Rx_unwind_ops::_Loop_simple_greedy_lastrep:
-                {
-                    // set up unwinding prior rep and try tail
-                    // when backtracking from last attempted rep
-                    auto _Node = static_cast<_Node_rep*>(_Frame._Node);
 
                     _Nx             = _Node->_End_rep->_Next;
                     _Tgt_state._Cur = _Frame._Pos;
                     _Failed         = false;
 
-                    auto& _Sav = _Loop_vals[_Node->_Loop_number];
-                    _STD advance(_Frame._Pos, -_Sav._Loop_length);
+                    _Setup_next_simple_greedy_backtrack(_Frame, _Sav);
+                };
+                break;
 
-                    // set up unwinding if prior rep is not first or minimum rep
-                    if (_Frames[_Frame._Loop_frame_idx_sav]._Pos != _Frame._Pos) {
-                        _Frame._Code = _Rx_unwind_ops::_Loop_simple_greedy_intermediaterep;
-                        ++_Frames_count;
+            case _Rx_unwind_ops::_Loop_simple_greedy_lastrep:
+                {
+                    // set up unwinding prior rep and try tail
+                    // when backtracking from last attempted rep
+                    const auto _Node = static_cast<const _Node_rep*>(_Frame._Node);
+                    if ((_Node->_Flags & _Fl_rep_leading) != 0
+                        && _Loop_vals[_Node->_Loop_number]._Loop_length == static_cast<_Diff_type>(1)) {
+                        _Lead_loop_advance_begin = _Lead_loop_begin_mark;
+                        _Lead_loop_advance_end   = _Frame._Pos;
                     }
+                }
+                [[fallthrough]];
+
+            case _Rx_unwind_ops::_Loop_simple_greedy_subtype:
+                {
+                    // set up unwinding prior rep and try tail
+                    // when backtracking from rep in an accelerated subtype
+                    const auto _Node = static_cast<const _Node_rep*>(_Frame._Node);
+
+                    _Nx             = _Node->_End_rep->_Next;
+                    _Tgt_state._Cur = _Frame._Pos;
+                    _Failed         = false;
+
+                    _Setup_next_simple_greedy_backtrack(_Frame, _Loop_vals[_Node->_Loop_number]);
                 }
                 break;
 
@@ -5485,23 +5547,39 @@ _It _Matcher4<_Elem, _RxTraits, _It, _Alloc>::_Skip(
 
 template <class _Elem, class _RxTraits, class _It, class _Alloc>
 bool _Matcher4<_Elem, _RxTraits, _It, _Alloc>::_Search() {
-    auto _First = _Begin;
-    auto _Last  = _End;
+    auto _First              = _Begin;
+    auto _Last               = _End;
+    _Lead_loop_advance_begin = _Begin;
+    _Lead_loop_advance_end   = _Begin;
 
     if (_Match()) {
         return true;
     }
 
-    if (_First == _Last || (_Mflags & regex_constants::match_continuous) != 0) {
+    if (_Lead_loop_advance_end == _Last || (_Mflags & regex_constants::match_continuous) != 0) {
         return false;
     }
 
     // try more on suffixes
     _Mflags = (_Mflags | regex_constants::match_prev_avail) & ~regex_constants::_Match_not_null;
-    while ((_First = _Skip(++_First, _Last, _Start, 0U)) != _Last) {
-        _Begin = _First;
+    for (;;) {
+        _STD advance(
+            _Lead_loop_advance_end, static_cast<_Diff_type>(1 - _STD distance(_First, _Lead_loop_advance_begin)));
+        _First = _Skip(_Lead_loop_advance_end, _Last, _Start, 0U);
+
+        if (_First == _Last) {
+            break;
+        }
+
+        _Begin                   = _First;
+        _Lead_loop_advance_begin = _First;
+        _Lead_loop_advance_end   = _First;
         if (_Match()) { // found match starting at _First
             return true;
+        }
+
+        if (_Lead_loop_advance_end == _Last) {
+            break;
         }
     }
 
@@ -6147,7 +6225,12 @@ void _Parser4<_FwdIt, _Elem, _RxTraits>::_AtomEscape() { // check for valid atom
                        || !_Finished_grps[static_cast<size_t>(_Val)]) {
                 _Error(regex_constants::error_backref);
             } else {
-                _Nfa._Add_backreference(static_cast<size_t>(_Val));
+                const auto _Backref_idx = static_cast<unsigned int>(_Val);
+                if (_Min_backref > _Backref_idx || _Min_backref == 0U) {
+                    _Min_backref = _Backref_idx;
+                }
+
+                _Nfa._Add_backreference(_Backref_idx);
             }
         }
     } else if (_CharacterEscape(false)) {
@@ -6293,9 +6376,9 @@ void _Parser4<_FwdIt, _Elem, _RxTraits>::_Disjunction() { // check for valid dis
 }
 
 template <class _FwdIt, class _Elem, class _RxTraits>
-void _Parser4<_FwdIt, _Elem, _RxTraits>::_Calculate_loop_simplicity(
-    _Node_base* _Nx, _Node_base* _Ne, _Node_rep* _Outer_rep, const bool _Nonreentrant) {
-    // walks regex NFA, calculates values of _Node_rep::_Simple_loop
+void _Parser4<_FwdIt, _Elem, _RxTraits>::_Calculate_loop_flags(
+    _Node_base* _Nx, _Node_base* _Ne, _Node_rep* _Outer_rep, const bool _Nonreentrant, bool _Leading) {
+    // walks regex NFA, calculate _Node_rep's flags and value of _Simple_loop
     for (; _Nx != _Ne && _Nx; _Nx = _Nx->_Next) {
         switch (_Nx->_Kind) {
         case _N_if:
@@ -6305,9 +6388,12 @@ void _Parser4<_FwdIt, _Elem, _RxTraits>::_Calculate_loop_simplicity(
                 _Outer_rep->_Flags &= ~_Fl_rep_branchless;
             }
 
+            // a branch makes a rep non-leading
+            _Leading = false;
+
             // visit each branch of the if
             for (_Node_if* _Branch = static_cast<_Node_if*>(_Nx)->_Child; _Branch; _Branch = _Branch->_Child) {
-                _Calculate_loop_simplicity(_Branch->_Next, _Branch->_Endif, _Outer_rep, _Nonreentrant);
+                _Calculate_loop_flags(_Branch->_Next, _Branch->_Endif, _Outer_rep, _Nonreentrant, false);
             }
             break;
 
@@ -6317,12 +6403,16 @@ void _Parser4<_FwdIt, _Elem, _RxTraits>::_Calculate_loop_simplicity(
                 _Outer_rep->_Simple_loop = 0;
                 _Outer_rep->_Flags &= ~_Fl_rep_branchless;
             }
+
+            // an assert makes a rep non-leading
+            _Leading = false;
+
             [[fallthrough]];
 
         case _N_neg_assert:
             // visit the assertion body
             // note _Outer_rep being reset: the assertion regex is completely independent
-            _Calculate_loop_simplicity(static_cast<_Node_assert*>(_Nx)->_Child, nullptr, nullptr, true);
+            _Calculate_loop_flags(static_cast<_Node_assert*>(_Nx)->_Child, nullptr, nullptr, true, false);
             break;
 
         case _N_rep:
@@ -6339,12 +6429,17 @@ void _Parser4<_FwdIt, _Elem, _RxTraits>::_Calculate_loop_simplicity(
                     _Inner_rep->_Simple_loop = 0;
                 }
 
-                _Calculate_loop_simplicity(
-                    _Inner_rep->_Next, _Inner_rep->_End_rep->_Next, _Inner_rep, _Inner_nonreentrant);
+                _Calculate_loop_flags(
+                    _Inner_rep->_Next, _Inner_rep->_End_rep->_Next, _Inner_rep, _Inner_nonreentrant, false);
                 _Nx = _Inner_rep->_End_rep;
             } else {
                 _Outer_rep = static_cast<_Node_rep*>(_Nx);
                 _Outer_rep->_Flags |= _Fl_rep_branchless;
+
+                if (_Leading) {
+                    _Outer_rep->_Flags |= _Fl_rep_leading;
+                    _Leading = false;
+                }
             }
             break;
 
@@ -6461,16 +6556,21 @@ void _Parser4<_FwdIt, _Elem, _RxTraits>::_Calculate_loop_simplicity(
             break;
 
         case _N_class:
-            if (_Outer_rep) {
-                // _Node_rep is not simple if a class can match character sequences of different lengths
+            if (_Outer_rep || _Leading) {
                 auto _Node = static_cast<const _Node_class<_Elem, _RxTraits>*>(_Nx);
                 bool _Coll_diff_size =
                     _Node->_Coll
                     && (_Node->_Small || _Node->_Large || _Node->_Ranges || _Node->_Classes || _Node->_Coll->_Next);
                 if (_Coll_diff_size || _Node->_Equiv
                     || ((_Flags & regex_constants::collate) && (_Node->_Ranges || (_Node->_Flags & _Fl_negate)))) {
-                    _Outer_rep->_Simple_loop = 0;
-                    _Outer_rep->_Flags &= ~_Fl_rep_branchless;
+                    // a character class not matching a fixed length makes a following loop non-leading
+                    _Leading = false;
+
+                    // _Node_rep is not simple if a class can match character sequences of different lengths
+                    if (_Outer_rep) {
+                        _Outer_rep->_Simple_loop = 0;
+                        _Outer_rep->_Flags &= ~_Fl_rep_branchless;
+                    }
                 }
             }
             break;
@@ -6481,17 +6581,29 @@ void _Parser4<_FwdIt, _Elem, _RxTraits>::_Calculate_loop_simplicity(
                 // when a loop is reentered
                 _Outer_rep->_Flags &= ~_Fl_rep_branchless;
             }
+
+            // a back-reference makes a rep non-leading
+            _Leading = false;
             break;
 
-        case _N_group:
         case _N_capture:
+            // a capture referenced in a back-reference makes a rep non-leading
+            if (_Min_backref != 0U && static_cast<const _Node_capture*>(_Nx)->_Idx >= _Min_backref) {
+                _Leading = false;
+                if (_Outer_rep) {
+                    _Outer_rep->_Flags &= ~_Fl_rep_leading;
+                }
+            }
+            break;
+
+        case _N_dot:
+        case _N_str:
+        case _N_group:
         case _N_none:
         case _N_nop:
         case _N_bol:
         case _N_eol:
         case _N_wbound:
-        case _N_dot:
-        case _N_str:
         case _N_end_group:
         case _N_end_assert:
         case _N_end_capture:
@@ -6516,7 +6628,7 @@ _Root_node* _Parser4<_FwdIt, _Elem, _RxTraits>::_Compile() { // compile regular 
     _Res         = _Nfa._End_pattern();
     _Res->_Fl    = _Flags;
     _Res->_Marks = _Mark_count();
-    _Calculate_loop_simplicity(_Res, nullptr, nullptr, true);
+    _Calculate_loop_flags(_Res, nullptr, nullptr, true, true);
     _Guard._Target = nullptr;
     return _Res;
 }
