@@ -7507,7 +7507,7 @@ namespace ranges {
                           && sized_sentinel_for<decltype(_ULast), decltype(_UFirst)>) {
                 if (!_STD is_constant_evaluated() && _ULast - _UFirst >= _Threshold_minmax) {
                     const auto _First_ptr = _STD to_address(_UFirst);
-                    const auto _Last_ptr  = _STD to_address(_UFirst + (_UFirst - _UFirst));
+                    const auto _Last_ptr  = _STD to_address(_UFirst + (_ULast - _UFirst));
                     return static_cast<range_value_t<_Rng>>(_STD _Max_vectorized(_First_ptr, _Last_ptr));
                 }
             }
