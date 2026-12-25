@@ -4917,11 +4917,12 @@ bool _Matcher4<_Elem, _RxTraits, _It, _Alloc>::_Match_pat(_Node_base* _Nx) { // 
                             _Frames_count = _Sav._Loop_frame_idx + 1U;
                         }
 
+                        auto& _Frame = _Frames[_Sav._Loop_frame_idx];
+                        _Frame._Pos  = _Tgt_state._Cur;
                         if (_Sav._Loop_idx < _Nr->_Min) { // at least one more rep to reach minimum
                             _Next = _Nr->_Next;
                             ++_Sav._Loop_idx;
                         } else if (_Greedy && !_Longest) { // greedy matching
-                            auto& _Frame = _Frames[_Sav._Loop_frame_idx];
                             if (_Frame._Code
                                 == _Rx_unwind_ops::_Loop_simple_update_lead_loop_advance) { // min reps reached
                                 _Frame._Code = _Rx_unwind_ops::_Loop_simple_greedy_lastrep;
@@ -4933,7 +4934,6 @@ bool _Matcher4<_Elem, _RxTraits, _It, _Alloc>::_Match_pat(_Node_base* _Nx) { // 
                             } else {
                                 _STL_INTERNAL_CHECK(_Frame._Code == _Rx_unwind_ops::_Loop_simple_greedy_lastrep);
                             }
-                            _Frame._Pos = _Tgt_state._Cur;
 
                             if (_Sav._Loop_idx != _Nr->_Max) { // try one more rep
                                 _Next = _Nr->_Next;
@@ -4953,8 +4953,6 @@ bool _Matcher4<_Elem, _RxTraits, _It, _Alloc>::_Match_pat(_Node_base* _Nx) { // 
                         } else { // non-greedy matching
                             // set up stack unwinding for non-greedy matching if one more rep is allowed
                             if (_Sav._Loop_idx != _Nr->_Max) {
-                                auto& _Frame = _Frames[_Sav._Loop_frame_idx];
-                                _Frame._Pos  = _Tgt_state._Cur;
                                 _Frame._Code = _Rx_unwind_ops::_Loop_simple_nongreedy;
                                 _Frame._Node = _Nr;
                             } else {

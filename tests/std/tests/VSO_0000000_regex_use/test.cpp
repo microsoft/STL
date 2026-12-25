@@ -2972,7 +2972,8 @@ void test_gh_6452() {
 
     {
         const string input(100000, 'a');
-        for (const string pattern : {".*b", ".*?b", "((?!c).)*b", "((?!c).)*?b"}) {
+        for (const string pattern :
+            {".*b", ".*?b", "((?!c).)*b", "((?!c).)*?b", "((?!c)a){100001,}b", "((?!c)a){100001,}?b"}) {
             test_regex re(&g_regexTester, pattern);
             re.should_search_fail(input);
         }
