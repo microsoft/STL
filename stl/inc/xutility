@@ -7487,7 +7487,7 @@ namespace ranges {
                 "An initializer_list passed to std::ranges::max must not be empty. (N4971 [alg.min.max]/13)");
 #if _VECTORIZED_MINMAX
             if constexpr (is_same_v<_Pj, identity> && _Is_min_max_value_optimization_safe<const _Ty*, _Pr>) {
-                if (!_STD is_constant_evaluated() && _Last -_First >= _Threshold_minmax) {
+                if (!_STD is_constant_evaluated() && _Last - _First >= _Threshold_minmax) {
                     return static_cast<_Ty>(_STD _Max_vectorized(_First, _Last));
                 }
             }
