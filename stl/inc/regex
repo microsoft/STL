@@ -6592,6 +6592,9 @@ void _Parser4<_FwdIt, _Elem, _RxTraits>::_Calculate_loop_flags(
             // a capture referenced in a back-reference makes a rep non-leading
             if (_Min_backref != 0U && static_cast<const _Node_capture*>(_Nx)->_Idx >= _Min_backref) {
                 _Leading = false;
+                if (_Outer_rep) {
+                    _Outer_rep->_Flags &= ~_Fl_rep_leading;
+                }
             }
             break;
 

@@ -3014,6 +3014,11 @@ void test_gh_6452() {
     }
 
     {
+        test_regex re(&g_regexTester, R"((a)*b\1c)");
+        re.should_search_match("abc", "bc");
+    }
+
+    {
         test_regex re(&g_regexTester, R"((?=(aaaaaab|aaab))a*b\1)");
         re.should_search_match("aaaaaaaabaaab", "aaabaaab");
     }
