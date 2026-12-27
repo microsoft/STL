@@ -12057,6 +12057,60 @@ __declspec(noalias) void __stdcall __std_inclusive_scan_2(
 
 __declspec(noalias) void __stdcall __std_inclusive_scan_4(
     const void* _First, const void* _Last, void* _Dest, uint32_t _Init) noexcept {
+#if !defined(_M_ARM64EC)
+    const size_t _Length = _Byte_length(_First, _Last);
+    if (const size_t _Avx_length = _Length & ~size_t{0x1F}; _Use_avx2() && _Avx_length != 0) {
+        const void* _Stop = _First;
+        _Advance_bytes(_Stop, _Avx_length);
+
+        __m256i _Carry = _mm256_broadcastd_epi32(_mm_cvtsi32_si128(_Init));
+        do {
+            const __m256i _Val0 = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(_First));
+            // In-lane parallel sum
+            const __m256i _Val1 = _mm256_add_epi32(_Val0, _mm256_bslli_epi128(_Val0, 4));
+            const __m256i _Val2 = _mm256_add_epi32(_Val1, _mm256_bslli_epi128(_Val1, 8));
+            // Propagate low lane sum across high lane
+            const __m256i _Low_lane_sum    = _mm256_permutevar8x32_epi32(_Val2, _mm256_set1_epi32(3));
+            const __m256i _Low_lane_sum_hi = _mm256_blend_epi32(_Low_lane_sum, _mm256_setzero_si256(), 0xF);
+            // Previous running sum
+            const __m256i _Val3 = _mm256_add_epi32(_Val2, _Carry);
+            // Propagate low lane sum across high lane
+            const __m256i _Val4 = _mm256_add_epi32(_Val3, _Low_lane_sum_hi);
+
+            _mm256_storeu_si256(reinterpret_cast<__m256i*>(_Dest), _Val4);
+            // Propagate high lane sum for further steps
+            _Carry = _mm256_permutevar8x32_epi32(_Val4, _mm256_set1_epi32(7));
+
+            _Advance_bytes(_First, 32);
+            _Advance_bytes(_Dest, 32);
+        } while (_First != _Stop);
+
+        _Init = _mm256_cvtsi256_si32(_Carry);
+        _mm256_zeroupper(); // TRANSITION, DevCom-10331414
+    } else if (const size_t _Sse_length = _Length & ~size_t{0xF}; _Use_sse42() && _Sse_length != 0) {
+        const void* _Stop = _First;
+        _Advance_bytes(_Stop, _Sse_length);
+
+        __m128i _Carry = _mm_set1_epi32(_Init);
+        do {
+            const __m128i _Val0 = _mm_loadu_si128(reinterpret_cast<const __m128i*>(_First));
+            // Prallel sum
+            const __m128i _Val1 = _mm_add_epi32(_Val0, _mm_bslli_si128(_Val0, 4));
+            const __m128i _Val2 = _mm_add_epi32(_Val1, _mm_bslli_si128(_Val1, 8));
+            // Previous running sum
+            const __m128i _Val3 = _mm_add_epi32(_Val2, _Carry);
+
+            _mm_storeu_si128(reinterpret_cast<__m128i*>(_Dest), _Val3);
+            // Propagate high lane sum for further steps
+            _Carry = _mm_shuffle_epi32(_Val3, _MM_SHUFFLE(3, 3, 3, 3));
+
+            _Advance_bytes(_First, 16);
+            _Advance_bytes(_Dest, 16);
+        } while (_First != _Stop);
+
+        _Init = _mm_cvtsi128_si32(_Carry);
+    }
+#endif // ^^^ !defined(_M_ARM64EC) ^^^
     _Partial_sum::_Fallback(_First, _Last, _Dest, _Init);
 }
 
