@@ -12029,6 +12029,47 @@ __declspec(noalias) bool __stdcall __std_includes_less_8u(
 } // extern "C"
 
 namespace {
+    namespace _Partial_sum {
+        template<class T>
+        void __stdcall _Fallback(const void* const _First, const void* const _Last, void* const _Dest, T _Val) {
+            auto _Out = reinterpret_cast<T*>(_Dest);
+            for (auto _Ptr = reinterpret_cast<const T*>(_First); _Ptr != _Last; ++_Out, ++_Ptr) {
+                _Val += *_Ptr;
+                *_Out = _Val;
+            }
+        }
+    }
+}
+
+extern "C" {
+
+#if !defined(_M_ARM64)
+
+__declspec(noalias) void __stdcall __std_inclusive_scan_1(
+    const void* _First, const void* _Last, void* _Dest, uint8_t _Init) noexcept {
+    _Partial_sum::_Fallback(_First, _Last, _Dest, _Init);
+}
+
+__declspec(noalias) void __stdcall __std_inclusive_scan_2(
+    const void* _First, const void* _Last, void* _Dest, uint16_t _Init) noexcept {
+    _Partial_sum::_Fallback(_First, _Last, _Dest, _Init);
+}
+
+__declspec(noalias) void __stdcall __std_inclusive_scan_4(
+    const void* _First, const void* _Last, void* _Dest, uint32_t _Init) noexcept {
+    _Partial_sum::_Fallback(_First, _Last, _Dest, _Init);
+}
+
+__declspec(noalias) void __stdcall __std_inclusive_scan_8(
+    const void* _First, const void* _Last, void* _Dest, uint64_t _Init) noexcept {
+    _Partial_sum::_Fallback(_First, _Last, _Dest, _Init);
+}
+
+#endif // ^^^ !defined(_M_ARM64) ^^^
+
+} // extern "C"
+
+namespace {
     namespace _Bitset_to_string {
 #if defined(_M_ARM64) || defined(_M_ARM64EC)
         struct _Traits_1_neon {

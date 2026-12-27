@@ -565,17 +565,6 @@ constexpr bool _Output_iterator_for_vector_alg_is_safe() {
 }
 #endif // ^^^ _VECTORIZED_REMOVE_COPY || _VECTORIZED_UNIQUE_COPY ^^^
 
-#if _VECTORIZED_REPLACE_COPY
-template <class _Out, class _In>
-constexpr bool _Output_iterator_for_known_size_vector_alg_is_safe() {
-    if constexpr (_Iterator_is_contiguous<_Out>) {
-        return is_same_v<_Iter_value_t<_Out>, remove_const_t<_Iter_value_t<_In>>>;
-    } else {
-        return false;
-    }
-}
-#endif // ^^^ _VECTORIZED_REPLACE_COPY ^^^
-
 #if _VECTORIZED_INCLUDES
 // Can we activate the vector algorithms for includes?
 template <class _Iter1, class _Iter2, class _Elem = _Iter_value_t<_Iter1>>
