@@ -12030,23 +12030,24 @@ __declspec(noalias) bool __stdcall __std_includes_less_8u(
 
 namespace {
     namespace _Partial_sum {
-        template<class T>
-        void __stdcall _Inclusive_scan_fallback(const void* const _First, const void* const _Last, void* const _Dest, T _Val) {
-            auto _Out = reinterpret_cast<T*>(_Dest);
-            for (auto _Ptr = reinterpret_cast<const T*>(_First); _Ptr != _Last; ++_Out, ++_Ptr) {
+        template <class _Ty>
+        void __stdcall _Inclusive_scan_fallback(
+            const void* const _First, const void* const _Last, void* const _Dest, _Ty _Val) {
+            auto _Out = reinterpret_cast<_Ty*>(_Dest);
+            for (auto _Ptr = reinterpret_cast<const _Ty*>(_First); _Ptr != _Last; ++_Out, ++_Ptr) {
                 _Val += *_Ptr;
                 *_Out = _Val;
             }
         }
 
-        template <class T>
+        template <class _Ty>
         void __stdcall _Exclusive_scan_fallback(
-            const void* const _First, const void* const _Last, void* const _Dest, T _Val) {
-            auto _Out = reinterpret_cast<T*>(_Dest);
-            auto _Ptr = reinterpret_cast<const T*>(_First);
+            const void* const _First, const void* const _Last, void* const _Dest, _Ty _Val) {
+            auto _Out = reinterpret_cast<_Ty*>(_Dest);
+            auto _Ptr = reinterpret_cast<const _Ty*>(_First);
             for (;;) {
-                const T _New_val = _Val + *_Ptr;
-                *_Out            = _Val;
+                const _Ty _New_val = _Val + *_Ptr;
+                *_Out              = _Val;
                 ++_Out;
                 ++_Ptr;
                 if (_Ptr == _Last) {
@@ -12055,8 +12056,113 @@ namespace {
                 _Val = _New_val;
             }
         }
-    }
-}
+
+        template <class>
+        struct _Partial_sum_traits;
+
+        template <>
+        struct _Partial_sum_traits<uint8_t> {
+            static __m128i _Set_sse(const uint8_t _Val) noexcept {
+                return _mm_shuffle_epi8(_mm_cvtsi32_si128(_Val), _mm_setzero_si128());
+            }
+
+            static uint8_t _Extract_ese(const __m128i _Val) {
+                return static_cast<uint8_t>(_mm_cvtsi128_si32(_Val));
+            }
+
+            static __m128i _Partial_sum_within_vector_sse(const __m128i _Val) noexcept {
+                const __m128i _Val1 = _mm_add_epi8(_Val, _mm_bslli_si128(_Val, 1));
+                const __m128i _Val2 = _mm_add_epi8(_Val1, _mm_bslli_si128(_Val1, 2));
+                const __m128i _Val3 = _mm_add_epi8(_Val2, _mm_bslli_si128(_Val2, 4));
+                const __m128i _Val4 = _mm_add_epi8(_Val3, _mm_bslli_si128(_Val3, 8));
+                return _Val4;
+            }
+
+            static __forceinline __m128i _Update_with_carry_inclusive_sse(
+                const __m128i _Val, __m128i& _Carry) noexcept {
+                const __m128i _Result = _mm_add_epi8(_Val, _Carry);
+                _Carry = _mm_shuffle_epi8(_Result, _mm_set1_epi8(0x0F));
+                return _Result;
+            }
+        };
+
+        template <>
+        struct _Partial_sum_traits<uint16_t> {
+            static __m128i _Set_sse(const uint16_t _Val) noexcept {
+                return _mm_set1_epi16(_Val);
+            }
+
+            static uint16_t _Extract_ese(const __m128i _Val) {
+                return static_cast<uint16_t>(_mm_cvtsi128_si32(_Val));
+            }
+
+            static __m128i _Partial_sum_within_vector_sse(const __m128i _Val) noexcept {
+                const __m128i _Val1 = _mm_add_epi16(_Val, _mm_bslli_si128(_Val, 2));
+                const __m128i _Val2 = _mm_add_epi16(_Val1, _mm_bslli_si128(_Val1, 4));
+                const __m128i _Val3 = _mm_add_epi16(_Val2, _mm_bslli_si128(_Val2, 8));
+                return _Val3;
+            }
+
+            static __forceinline __m128i _Update_with_carry_inclusive_sse(
+                const __m128i _Val, __m128i& _Carry) noexcept {
+                const __m128i _Result = _mm_add_epi16(_Val, _Carry);
+                _Carry = _mm_shuffle_epi8(_Result, _mm_set1_epi16(0x0F0E));
+                return _Result;
+            }
+        };
+
+        template <>
+        struct _Partial_sum_traits<uint32_t> {
+            static __m128i _Set_sse(const uint32_t _Val) noexcept {
+                return _mm_set1_epi32(_Val);
+            }
+
+            static uint32_t _Extract_ese(const __m128i _Val) {
+                return static_cast<uint32_t>(_mm_cvtsi128_si32(_Val));
+            }
+
+            static __m128i _Partial_sum_within_vector_sse(const __m128i _Val) noexcept {
+                const __m128i _Val1 = _mm_add_epi32(_Val, _mm_bslli_si128(_Val, 4));
+                const __m128i _Val2 = _mm_add_epi32(_Val1, _mm_bslli_si128(_Val1, 8));
+                return _Val2;
+            }
+
+            static __forceinline __m128i _Update_with_carry_inclusive_sse(
+                const __m128i _Val, __m128i& _Carry) noexcept {
+                const __m128i _Result = _mm_add_epi32(_Val, _Carry);
+                _Carry = _mm_shuffle_epi32(_Result, _MM_SHUFFLE(3, 3, 3, 3));
+                return _Result;
+            }
+        };
+
+        template <class _Ty>
+        void _Inclusive_scan_sse(const void* _First, const void* _Last, void* _Dest, _Ty _Init) noexcept {
+#if !defined(_M_ARM64EC)
+            using _Traits = _Partial_sum_traits<_Ty>;
+
+            const size_t _Length = _Byte_length(_First, _Last);
+            if (const size_t _Sse_length = _Length & ~size_t{0xF}; _Use_sse42() && _Sse_length != 0) {
+                const void* _Stop = _First;
+                _Advance_bytes(_Stop, _Sse_length);
+
+                __m128i _Carry = _Traits::_Set_sse(_Init);
+                do {
+                    const __m128i _Val0 = _mm_loadu_si128(reinterpret_cast<const __m128i*>(_First));
+                    const __m128i _Val1 = _Traits::_Partial_sum_within_vector_sse(_Val0);
+                    const __m128i _Val2 = _Traits::_Update_with_carry_inclusive_sse(_Val1, _Carry);
+                    _mm_storeu_si128(reinterpret_cast<__m128i*>(_Dest), _Val2);
+
+                    _Advance_bytes(_First, 16);
+                    _Advance_bytes(_Dest, 16);
+                } while (_First != _Stop);
+
+                _Init = _Traits::_Extract_ese(_Carry);
+            }
+#endif // ^^^ !defined(_M_ARM64EC) ^^^
+            _Partial_sum::_Inclusive_scan_fallback(_First, _Last, _Dest, _Init);
+        }
+    } // namespace _Partial_sum
+} // namespace
 
 extern "C" {
 
@@ -12064,67 +12170,12 @@ extern "C" {
 
 __declspec(noalias) void __stdcall __std_inclusive_scan_1(
     const void* _First, const void* _Last, void* _Dest, uint8_t _Init) noexcept {
-#if !defined(_M_ARM64EC)
-    const size_t _Length = _Byte_length(_First, _Last);
-    if (const size_t _Sse_length = _Length & ~size_t{0xF}; _Use_sse42() && _Sse_length != 0) {
-        const void* _Stop = _First;
-        _Advance_bytes(_Stop, _Sse_length);
-
-        __m128i _Carry = _mm_shuffle_epi8(_mm_cvtsi32_si128(_Init), _mm_setzero_si128());
-        do {
-            const __m128i _Val0 = _mm_loadu_si128(reinterpret_cast<const __m128i*>(_First));
-            // Prallel sum
-            const __m128i _Val1 = _mm_add_epi8(_Val0, _mm_bslli_si128(_Val0, 1));
-            const __m128i _Val2 = _mm_add_epi8(_Val1, _mm_bslli_si128(_Val1, 2));
-            const __m128i _Val3 = _mm_add_epi8(_Val2, _mm_bslli_si128(_Val2, 4));
-            const __m128i _Val4 = _mm_add_epi8(_Val3, _mm_bslli_si128(_Val3, 8));
-            // Previous running sum
-            const __m128i _Val5 = _mm_add_epi8(_Val4, _Carry);
-
-            _mm_storeu_si128(reinterpret_cast<__m128i*>(_Dest), _Val5);
-            // Propagate high lane sum for further steps
-            _Carry = _mm_shuffle_epi8(_Val5, _mm_set1_epi8(0x0F));
-
-            _Advance_bytes(_First, 16);
-            _Advance_bytes(_Dest, 16);
-        } while (_First != _Stop);
-
-        _Init = static_cast<uint8_t>(_mm_cvtsi128_si32(_Carry));
-    }
-#endif // ^^^ !defined(_M_ARM64EC) ^^^
-    _Partial_sum::_Inclusive_scan_fallback(_First, _Last, _Dest, _Init);
+    _Partial_sum::_Inclusive_scan_sse(_First, _Last, _Dest, _Init);
 }
 
 __declspec(noalias) void __stdcall __std_inclusive_scan_2(
     const void* _First, const void* _Last, void* _Dest, uint16_t _Init) noexcept {
-#if !defined(_M_ARM64EC)
-    const size_t _Length = _Byte_length(_First, _Last);
-    if (const size_t _Sse_length = _Length & ~size_t{0xF}; _Use_sse42() && _Sse_length != 0) {
-        const void* _Stop = _First;
-        _Advance_bytes(_Stop, _Sse_length);
-
-        __m128i _Carry = _mm_set1_epi16(_Init);
-        do {
-            const __m128i _Val0 = _mm_loadu_si128(reinterpret_cast<const __m128i*>(_First));
-            // Prallel sum
-            const __m128i _Val1 = _mm_add_epi16(_Val0, _mm_bslli_si128(_Val0, 2));
-            const __m128i _Val2 = _mm_add_epi16(_Val1, _mm_bslli_si128(_Val1, 4));
-            const __m128i _Val3 = _mm_add_epi16(_Val2, _mm_bslli_si128(_Val2, 8));
-            // Previous running sum
-            const __m128i _Val4 = _mm_add_epi16(_Val3, _Carry);
-
-            _mm_storeu_si128(reinterpret_cast<__m128i*>(_Dest), _Val4);
-            // Propagate high lane sum for further steps
-            _Carry = _mm_shuffle_epi8(_Val4, _mm_set1_epi16(0x0F0E));
-
-            _Advance_bytes(_First, 16);
-            _Advance_bytes(_Dest, 16);
-        } while (_First != _Stop);
-
-        _Init = static_cast<uint16_t>(_mm_cvtsi128_si32(_Carry));
-    }
-#endif // ^^^ !defined(_M_ARM64EC) ^^^
-    _Partial_sum::_Inclusive_scan_fallback(_First, _Last, _Dest, _Init);
+    _Partial_sum::_Inclusive_scan_sse(_First, _Last, _Dest, _Init);
 }
 
 __declspec(noalias) void __stdcall __std_inclusive_scan_4(
@@ -12159,31 +12210,9 @@ __declspec(noalias) void __stdcall __std_inclusive_scan_4(
 
         _Init = _mm256_cvtsi256_si32(_Carry);
         _mm256_zeroupper(); // TRANSITION, DevCom-10331414
-    } else if (const size_t _Sse_length = _Length & ~size_t{0xF}; _Use_sse42() && _Sse_length != 0) {
-        const void* _Stop = _First;
-        _Advance_bytes(_Stop, _Sse_length);
-
-        __m128i _Carry = _mm_set1_epi32(_Init);
-        do {
-            const __m128i _Val0 = _mm_loadu_si128(reinterpret_cast<const __m128i*>(_First));
-            // Prallel sum
-            const __m128i _Val1 = _mm_add_epi32(_Val0, _mm_bslli_si128(_Val0, 4));
-            const __m128i _Val2 = _mm_add_epi32(_Val1, _mm_bslli_si128(_Val1, 8));
-            // Previous running sum
-            const __m128i _Val3 = _mm_add_epi32(_Val2, _Carry);
-
-            _mm_storeu_si128(reinterpret_cast<__m128i*>(_Dest), _Val3);
-            // Propagate high lane sum for further steps
-            _Carry = _mm_shuffle_epi32(_Val3, _MM_SHUFFLE(3, 3, 3, 3));
-
-            _Advance_bytes(_First, 16);
-            _Advance_bytes(_Dest, 16);
-        } while (_First != _Stop);
-
-        _Init = _mm_cvtsi128_si32(_Carry);
     }
 #endif // ^^^ !defined(_M_ARM64EC) ^^^
-    _Partial_sum::_Inclusive_scan_fallback(_First, _Last, _Dest, _Init);
+    _Partial_sum::_Inclusive_scan_sse(_First, _Last, _Dest, _Init);
 }
 
 __declspec(noalias) void __stdcall __std_inclusive_scan_8(
