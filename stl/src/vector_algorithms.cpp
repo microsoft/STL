@@ -12096,12 +12096,13 @@ namespace {
                     _Carry                = _mm256_shuffle_epi8(_Carry0, _mm256_set1_epi8(0x0F));
                     return _Result;
                 } else {
-                    const int _Lane0          = _mm256_extract_epi8(_Val, 15);
-                    const int _Lane1          = _mm256_extract_epi8(_Val, 31);
+                    const __m256i _High       = _mm256_bsrli_epi128(_Val, 15);
+                    const __m256i _High1      = _mm256_permute4x64_epi64(_High, _MM_SHUFFLE(1, 0, 3, 2));
+                    const __m256i _High2      = _mm256_blend_epi32(_mm256_setzero_si256(), _High1, 0xF0);
                     const __m256i _Val1       = _mm256_bslli_epi128(_Val, 1);
-                    const __m256i _Val2       = _mm256_insert_epi8(_Val1, _Lane0, 16);
+                    const __m256i _Val2       = _mm256_or_si256(_Val1, _High2);
                     const __m256i _Result     = _mm256_add_epi8(_Val2, _Carry);
-                    const __m256i _Carry_next = _mm256_broadcastb_epi8(_mm_cvtsi32_si128(_Lane1));
+                    const __m256i _Carry_next = _mm256_broadcastb_epi8(_mm256_castsi256_si128(_High1));
                     _Carry                    = _mm256_add_epi8(_Carry, _Carry_next);
                     return _Result;
                 }
@@ -12172,12 +12173,13 @@ namespace {
                     _Carry                = _mm256_shuffle_epi8(_Carry0, _mm256_set1_epi16(0x0F0E));
                     return _Result;
                 } else {
-                    const int _Lane0          = _mm256_extract_epi16(_Val, 7);
-                    const int _Lane1          = _mm256_extract_epi16(_Val, 15);
+                    const __m256i _High       = _mm256_bsrli_epi128(_Val, 14);
+                    const __m256i _High1      = _mm256_permute4x64_epi64(_High, _MM_SHUFFLE(1, 0, 3, 2));
+                    const __m256i _High2      = _mm256_blend_epi32(_mm256_setzero_si256(), _High1, 0xF0);
                     const __m256i _Val1       = _mm256_bslli_epi128(_Val, 2);
-                    const __m256i _Val2       = _mm256_insert_epi16(_Val1, _Lane0, 8);
+                    const __m256i _Val2       = _mm256_or_si256(_Val1, _High2);
                     const __m256i _Result     = _mm256_add_epi16(_Val2, _Carry);
-                    const __m256i _Carry_next = _mm256_broadcastw_epi16(_mm_cvtsi32_si128(_Lane1));
+                    const __m256i _Carry_next = _mm256_broadcastw_epi16(_mm256_castsi256_si128(_High1));
                     _Carry                    = _mm256_add_epi16(_Carry, _Carry_next);
                     return _Result;
                 }
