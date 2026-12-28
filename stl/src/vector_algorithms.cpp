@@ -12303,6 +12303,18 @@ namespace {
                     _Advance_bytes(_Dest, 32);
                 } while (_First != _Stop);
 
+                if (_Length & 0x10) {
+                    __m128i _Carry_sse  = _mm256_castsi256_si128(_Carry);
+                    const __m128i _Val0 = _mm_loadu_si128(reinterpret_cast<const __m128i*>(_First));
+                    const __m128i _Val1 = _Traits::_Partial_sum_within_vector_sse(_Val0);
+                    const __m128i _Val2 = _Traits::template _Update_with_carry_sse<_In>(_Val1, _Carry_sse);
+                    _mm_storeu_si128(reinterpret_cast<__m128i*>(_Dest), _Val2);
+                    _Carry = _mm256_castsi128_si256(_Carry_sse);
+
+                    _Advance_bytes(_First, 16);
+                    _Advance_bytes(_Dest, 16);
+                }
+
                 _Init = _Traits::_Extract_avx(_Carry);
 
                 _mm256_zeroupper(); // TRANSITION, DevCom-10331414
