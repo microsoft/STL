@@ -35,8 +35,6 @@ __declspec(noalias) void __stdcall __std_inclusive_scan_2(
     const void* _First, const void* _Last, void* _Dest, uint16_t _Init) noexcept;
 __declspec(noalias) void __stdcall __std_inclusive_scan_4(
     const void* _First, const void* _Last, void* _Dest, uint32_t _Init) noexcept;
-__declspec(noalias) void __stdcall __std_inclusive_scan_8(
-    const void* _First, const void* _Last, void* _Dest, uint64_t _Init) noexcept;
 
 __declspec(noalias) void __stdcall __std_exclusive_scan_1(
     const void* _First, const void* _Last, void* _Dest, uint8_t _Init) noexcept;
@@ -44,15 +42,14 @@ __declspec(noalias) void __stdcall __std_exclusive_scan_2(
     const void* _First, const void* _Last, void* _Dest, uint16_t _Init) noexcept;
 __declspec(noalias) void __stdcall __std_exclusive_scan_4(
     const void* _First, const void* _Last, void* _Dest, uint32_t _Init) noexcept;
-__declspec(noalias) void __stdcall __std_exclusive_scan_8(
-    const void* _First, const void* _Last, void* _Dest, uint64_t _Init) noexcept;
 #endif // ^^^ _VECTORIZED_PARTIAL_SUM ^^^
 } // extern "C"
 
 _STD_BEGIN
 #if _VECTORIZED_PARTIAL_SUM
 template <class _Ty>
-_INLINE_VAR constexpr bool _Is_partial_sum_element_safe = is_integral_v<_Ty> && !is_same_v<_Ty, bool>;
+_INLINE_VAR constexpr bool _Is_partial_sum_element_safe =
+    is_integral_v<_Ty> && !is_same_v<_Ty, bool> && sizeof(_Ty) <= 4;
 
 template <class _InIt, class _OutIt, class _BinOp>
 _INLINE_VAR constexpr bool _Are_partial_sum_iterators_safe =
@@ -70,8 +67,6 @@ __declspec(noalias) void _Inclusive_scan_vectorized(
         ::__std_inclusive_scan_2(_First, _Last, _Dest, static_cast<uint16_t>(_Init));
     } else if constexpr (sizeof(_Ty) == 4) {
         ::__std_inclusive_scan_4(_First, _Last, _Dest, static_cast<uint32_t>(_Init));
-    } else if constexpr (sizeof(_Ty) == 8) {
-        ::__std_inclusive_scan_8(_First, _Last, _Dest, static_cast<uint64_t>(_Init));
     } else {
         static_assert(false, "unexpected size");
     }
@@ -86,8 +81,6 @@ __declspec(noalias) void _Exclusive_scan_vectorized(
         ::__std_exclusive_scan_2(_First, _Last, _Dest, static_cast<uint16_t>(_Init));
     } else if constexpr (sizeof(_Ty) == 4) {
         ::__std_exclusive_scan_4(_First, _Last, _Dest, static_cast<uint32_t>(_Init));
-    } else if constexpr (sizeof(_Ty) == 8) {
-        ::__std_exclusive_scan_8(_First, _Last, _Dest, static_cast<uint64_t>(_Init));
     } else {
         static_assert(false, "unexpected size");
     }

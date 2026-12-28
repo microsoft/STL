@@ -12032,33 +12032,6 @@ namespace {
     namespace _Partial_sum {
         enum class _Inclusion { _Inclusive, _Exclusive };
 
-        template <_Inclusion _In, class _Ty>
-        void __stdcall _Fallback(const void* const _First, const void* const _Last, void* const _Dest, _Ty _Val) {
-            if (_First == _Last) {
-                return;
-            }
-
-            auto _Out = reinterpret_cast<_Ty*>(_Dest);
-            auto _Ptr = reinterpret_cast<const _Ty*>(_First);
-            if constexpr (_In == _Inclusion::_Inclusive) {
-                for (; _Ptr != _Last; ++_Out, ++_Ptr) {
-                    _Val += *_Ptr;
-                    *_Out = _Val;
-                }
-            } else {
-                for (;;) {
-                    const _Ty _New_val = _Val + *_Ptr;
-                    *_Out              = _Val;
-                    ++_Out;
-                    ++_Ptr;
-                    if (_Ptr == _Last) {
-                        break;
-                    }
-                    _Val = _New_val;
-                }
-            }
-        }
-
         template <class>
         struct _Partial_sum_traits;
 
@@ -12338,7 +12311,29 @@ namespace {
                 _Init = _Traits::_Extract_ese(_Carry);
             }
 #endif // ^^^ !defined(_M_ARM64EC) ^^^
-            _Fallback<_In>(_First, _Last, _Dest, _Init);
+            if (_First == _Last) {
+                return;
+            }
+
+            auto _Out = reinterpret_cast<_Ty*>(_Dest);
+            auto _Ptr = reinterpret_cast<const _Ty*>(_First);
+            if constexpr (_In == _Inclusion::_Inclusive) {
+                for (; _Ptr != _Last; ++_Out, ++_Ptr) {
+                    _Init += *_Ptr;
+                    *_Out = _Init;
+                }
+            } else {
+                for (;;) {
+                    const _Ty _New_val = _Init + *_Ptr;
+                    *_Out              = _Init;
+                    ++_Out;
+                    ++_Ptr;
+                    if (_Ptr == _Last) {
+                        break;
+                    }
+                    _Init = _New_val;
+                }
+            }
         }
     } // namespace _Partial_sum
 } // namespace
@@ -12362,11 +12357,6 @@ __declspec(noalias) void __stdcall __std_inclusive_scan_4(
     _Partial_sum::_Impl<_Partial_sum::_Inclusion::_Inclusive>(_First, _Last, _Dest, _Init);
 }
 
-__declspec(noalias) void __stdcall __std_inclusive_scan_8(
-    const void* _First, const void* _Last, void* _Dest, uint64_t _Init) noexcept {
-    _Partial_sum::_Fallback<_Partial_sum::_Inclusion::_Inclusive>(_First, _Last, _Dest, _Init);
-}
-
 __declspec(noalias) void __stdcall __std_exclusive_scan_1(
     const void* _First, const void* _Last, void* _Dest, uint8_t _Init) noexcept {
     _Partial_sum::_Impl<_Partial_sum::_Inclusion::_Exclusive>(_First, _Last, _Dest, _Init);
@@ -12380,11 +12370,6 @@ __declspec(noalias) void __stdcall __std_exclusive_scan_2(
 __declspec(noalias) void __stdcall __std_exclusive_scan_4(
     const void* _First, const void* _Last, void* _Dest, uint32_t _Init) noexcept {
     _Partial_sum::_Impl<_Partial_sum::_Inclusion::_Exclusive>(_First, _Last, _Dest, _Init);
-}
-
-__declspec(noalias) void __stdcall __std_exclusive_scan_8(
-    const void* _First, const void* _Last, void* _Dest, uint64_t _Init) noexcept {
-    _Partial_sum::_Fallback<_Partial_sum::_Inclusion::_Exclusive>(_First, _Last, _Dest, _Init);
 }
 
 #endif // ^^^ !defined(_M_ARM64) ^^^
