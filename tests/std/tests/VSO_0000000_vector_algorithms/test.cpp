@@ -1489,7 +1489,7 @@ template <class T>
 void test_case_partial_sum_family(vector<T>& input, vector<T>& expecetd_output, vector<T>& actual_output) {
     expecetd_output.assign(expecetd_output.size(), 0);
     last_known_good_inclusive_scan(input.begin(), input.end(), expecetd_output.begin(), T{0});
-    
+
     actual_output.assign(expecetd_output.size(), 0);
     partial_sum(input.begin(), input.end(), actual_output.begin(), plus<T>{});
     assert(actual_output == expecetd_output);
@@ -1498,7 +1498,7 @@ void test_case_partial_sum_family(vector<T>& input, vector<T>& expecetd_output, 
     actual_output.assign(expecetd_output.size(), 0);
     inclusive_scan(input.begin(), input.end(), actual_output.begin(), plus<T>{});
     assert(actual_output == expecetd_output);
-    
+
     last_known_good_inclusive_scan(input.begin(), input.end(), expecetd_output.begin(), T{1});
     actual_output.assign(expecetd_output.size(), 0);
     inclusive_scan(input.begin(), input.end(), actual_output.begin(), plus<T>{}, T{1});
