@@ -1474,8 +1474,9 @@ void last_known_good_inclusive_scan(InIt first, InIt last, OutIt dest, T val) {
 template <class InIt, class OutIt, class T>
 void last_known_good_exclusive_scan(InIt first, InIt last, OutIt dest, T val) {
     for (; first != last; ++first, ++dest) {
-        *dest = val;
-        val += *first;
+        const T new_val = val + *first;
+        *dest           = val;
+        val             = new_val;
     }
 }
 
