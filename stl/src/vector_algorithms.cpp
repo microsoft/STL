@@ -12030,30 +12030,32 @@ __declspec(noalias) bool __stdcall __std_includes_less_8u(
 
 namespace {
     namespace _Partial_sum {
-        template <class _Ty>
-        void __stdcall _Inclusive_scan_fallback(
-            const void* const _First, const void* const _Last, void* const _Dest, _Ty _Val) {
-            auto _Out = reinterpret_cast<_Ty*>(_Dest);
-            for (auto _Ptr = reinterpret_cast<const _Ty*>(_First); _Ptr != _Last; ++_Out, ++_Ptr) {
-                _Val += *_Ptr;
-                *_Out = _Val;
-            }
-        }
+        enum class _Inclusion { _Inclusive, _Exclusive };
 
-        template <class _Ty>
-        void __stdcall _Exclusive_scan_fallback(
-            const void* const _First, const void* const _Last, void* const _Dest, _Ty _Val) {
+        template <_Inclusion _In, class _Ty>
+        void __stdcall _Fallback(const void* const _First, const void* const _Last, void* const _Dest, _Ty _Val) {
+            if (_First == _Last) {
+                return;
+            }
+
             auto _Out = reinterpret_cast<_Ty*>(_Dest);
             auto _Ptr = reinterpret_cast<const _Ty*>(_First);
-            for (;;) {
-                const _Ty _New_val = _Val + *_Ptr;
-                *_Out              = _Val;
-                ++_Out;
-                ++_Ptr;
-                if (_Ptr == _Last) {
-                    break;
+            if constexpr (_In == _Inclusion::_Inclusive) {
+                for (; _Ptr != _Last; ++_Out, ++_Ptr) {
+                    _Val += *_Ptr;
+                    *_Out = _Val;
                 }
-                _Val = _New_val;
+            } else {
+                for (;;) {
+                    const _Ty _New_val = _Val + *_Ptr;
+                    *_Out              = _Val;
+                    ++_Out;
+                    ++_Ptr;
+                    if (_Ptr == _Last) {
+                        break;
+                    }
+                    _Val = _New_val;
+                }
             }
         }
 
@@ -12086,12 +12088,23 @@ namespace {
                 return _Val5;
             }
 
-            static __forceinline __m256i _Update_with_carry_inclusive_avx(
-                const __m256i _Val, __m256i& _Carry) noexcept {
-                const __m256i _Result = _mm256_add_epi8(_Val, _Carry);
-                const __m256i _Carry0 = _mm256_permute4x64_epi64(_Result, _MM_SHUFFLE(3, 3, 3, 3));
-                _Carry                = _mm256_shuffle_epi8(_Carry0, _mm256_set1_epi8(0x0F));
-                return _Result;
+            template <_Inclusion _In>
+            static __forceinline __m256i _Update_with_carry_avx(const __m256i _Val, __m256i& _Carry) noexcept {
+                if constexpr (_In == _Inclusion::_Inclusive) {
+                    const __m256i _Result = _mm256_add_epi8(_Val, _Carry);
+                    const __m256i _Carry0 = _mm256_permute4x64_epi64(_Result, _MM_SHUFFLE(3, 3, 3, 3));
+                    _Carry                = _mm256_shuffle_epi8(_Carry0, _mm256_set1_epi8(0x0F));
+                    return _Result;
+                } else {
+                    const int _Lane0          = _mm256_extract_epi8(_Val, 15);
+                    const int _Lane1          = _mm256_extract_epi8(_Val, 31);
+                    const __m256i _Val1       = _mm256_bslli_epi128(_Val, 1);
+                    const __m256i _Val2       = _mm256_insert_epi8(_Val1, _Lane0, 16);
+                    const __m256i _Result     = _mm256_add_epi8(_Val2, _Carry);
+                    const __m256i _Carry_next = _mm256_broadcastb_epi8(_mm_cvtsi32_si128(_Lane1));
+                    _Carry                    = _mm256_add_epi8(_Carry, _Carry_next);
+                    return _Result;
+                }
             }
 
             static __m128i _Set_sse(const uint8_t _Val) noexcept {
@@ -12110,11 +12123,19 @@ namespace {
                 return _Val4;
             }
 
-            static __forceinline __m128i _Update_with_carry_inclusive_sse(
-                const __m128i _Val, __m128i& _Carry) noexcept {
-                const __m128i _Result = _mm_add_epi8(_Val, _Carry);
-                _Carry                = _mm_shuffle_epi8(_Result, _mm_set1_epi8(0x0F));
-                return _Result;
+            template <_Inclusion _In>
+            static __forceinline __m128i _Update_with_carry_sse(const __m128i _Val, __m128i& _Carry) noexcept {
+                if constexpr (_In == _Inclusion::_Inclusive) {
+                    const __m128i _Result = _mm_add_epi8(_Val, _Carry);
+                    _Carry                = _mm_shuffle_epi8(_Result, _mm_set1_epi8(0x0F));
+                    return _Result;
+                } else {
+                    const __m128i _Carry_next = _mm_shuffle_epi8(_Val, _mm_set1_epi8(0xF));
+                    const __m128i _Val1       = _mm_bslli_si128(_Val, 1);
+                    const __m128i _Result     = _mm_add_epi8(_Val1, _Carry);
+                    _Carry                    = _mm_add_epi8(_Carry, _Carry_next);
+                    return _Result;
+                }
             }
         };
 
@@ -12143,12 +12164,23 @@ namespace {
                 return _Val4;
             }
 
-            static __forceinline __m256i _Update_with_carry_inclusive_avx(
-                const __m256i _Val, __m256i& _Carry) noexcept {
-                const __m256i _Result = _mm256_add_epi16(_Val, _Carry);
-                const __m256i _Carry0 = _mm256_permute4x64_epi64(_Result, _MM_SHUFFLE(3, 3, 3, 3));
-                _Carry                = _mm256_shuffle_epi8(_Carry0, _mm256_set1_epi16(0x0F0E));
-                return _Result;
+            template <_Inclusion _In>
+            static __forceinline __m256i _Update_with_carry_avx(const __m256i _Val, __m256i& _Carry) noexcept {
+                if constexpr (_In == _Inclusion::_Inclusive) {
+                    const __m256i _Result = _mm256_add_epi16(_Val, _Carry);
+                    const __m256i _Carry0 = _mm256_permute4x64_epi64(_Result, _MM_SHUFFLE(3, 3, 3, 3));
+                    _Carry                = _mm256_shuffle_epi8(_Carry0, _mm256_set1_epi16(0x0F0E));
+                    return _Result;
+                } else {
+                    const int _Lane0          = _mm256_extract_epi16(_Val, 7);
+                    const int _Lane1          = _mm256_extract_epi16(_Val, 15);
+                    const __m256i _Val1       = _mm256_bslli_epi128(_Val, 2);
+                    const __m256i _Val2       = _mm256_insert_epi16(_Val1, _Lane0, 8);
+                    const __m256i _Result     = _mm256_add_epi16(_Val2, _Carry);
+                    const __m256i _Carry_next = _mm256_broadcastw_epi16(_mm_cvtsi32_si128(_Lane1));
+                    _Carry                    = _mm256_add_epi16(_Carry, _Carry_next);
+                    return _Result;
+                }
             }
 
             static __m128i _Set_sse(const uint16_t _Val) noexcept {
@@ -12166,11 +12198,19 @@ namespace {
                 return _Val3;
             }
 
-            static __forceinline __m128i _Update_with_carry_inclusive_sse(
-                const __m128i _Val, __m128i& _Carry) noexcept {
-                const __m128i _Result = _mm_add_epi16(_Val, _Carry);
-                _Carry                = _mm_shuffle_epi8(_Result, _mm_set1_epi16(0x0F0E));
-                return _Result;
+            template <_Inclusion _In>
+            static __forceinline __m128i _Update_with_carry_sse(const __m128i _Val, __m128i& _Carry) noexcept {
+                if constexpr (_In == _Inclusion::_Inclusive) {
+                    const __m128i _Result = _mm_add_epi16(_Val, _Carry);
+                    _Carry                = _mm_shuffle_epi8(_Result, _mm_set1_epi16(0x0F0E));
+                    return _Result;
+                } else {
+                    const __m128i _Carry_next = _mm_shuffle_epi8(_Val, _mm_set1_epi16(0x0F0E));
+                    const __m128i _Val1       = _mm_bslli_si128(_Val, 2);
+                    const __m128i _Result     = _mm_add_epi16(_Val1, _Carry);
+                    _Carry                    = _mm_add_epi16(_Carry, _Carry_next);
+                    return _Result;
+                }
             }
         };
 
@@ -12195,11 +12235,20 @@ namespace {
                 return _Val3;
             }
 
-            static __forceinline __m256i _Update_with_carry_inclusive_avx(
-                const __m256i _Val, __m256i& _Carry) noexcept {
-                const __m256i _Result = _mm256_add_epi32(_Val, _Carry);
-                _Carry                = _mm256_permutevar8x32_epi32(_Result, _mm256_set1_epi32(7));
-                return _Result;
+            template <_Inclusion _In>
+            static __forceinline __m256i _Update_with_carry_avx(const __m256i _Val, __m256i& _Carry) noexcept {
+                if constexpr (_In == _Inclusion::_Inclusive) {
+                    const __m256i _Result = _mm256_add_epi32(_Val, _Carry);
+                    _Carry                = _mm256_permutevar8x32_epi32(_Result, _mm256_set1_epi32(7));
+                    return _Result;
+                } else {
+                    const __m256i _Val1 = _mm256_permutevar8x32_epi32(_Val, _mm256_set_epi32(6, 5, 4, 3, 2, 1, 0, 7));
+                    const __m256i _Val2 = _mm256_add_epi32(_Val1, _Carry);
+                    const __m256i _Carry_next = _mm256_broadcastd_epi32(_mm256_castsi256_si128(_Val2));
+                    const __m256i _Result     = _mm256_blend_epi32(_Val2, _Carry, 1);
+                    _Carry                    = _Carry_next;
+                    return _Result;
+                }
             }
 
             static __m128i _Set_sse(const uint32_t _Val) noexcept {
@@ -12216,16 +12265,25 @@ namespace {
                 return _Val2;
             }
 
-            static __forceinline __m128i _Update_with_carry_inclusive_sse(
-                const __m128i _Val, __m128i& _Carry) noexcept {
-                const __m128i _Result = _mm_add_epi32(_Val, _Carry);
-                _Carry                = _mm_shuffle_epi32(_Result, _MM_SHUFFLE(3, 3, 3, 3));
-                return _Result;
+            template <_Inclusion _In>
+            static __forceinline __m128i _Update_with_carry_sse(const __m128i _Val, __m128i& _Carry) noexcept {
+                if constexpr (_In == _Inclusion::_Inclusive) {
+                    const __m128i _Result = _mm_add_epi32(_Val, _Carry);
+                    _Carry                = _mm_shuffle_epi32(_Result, _MM_SHUFFLE(3, 3, 3, 3));
+                    return _Result;
+                } else {
+                    const __m128i _Val1       = _mm_shuffle_epi32(_Val, _MM_SHUFFLE(2, 1, 0, 3));
+                    const __m128i _Val2       = _mm_add_epi32(_Val1, _Carry);
+                    const __m128i _Carry_next = _mm_shuffle_epi32(_Val2, _MM_SHUFFLE(0, 0, 0, 0));
+                    const __m128i _Result     = _mm_blend_epi32(_Val2, _Carry, 1);
+                    _Carry                    = _Carry_next;
+                    return _Result;
+                }
             }
         };
 
-        template <class _Ty>
-        void _Inclusive_scan_impl(const void* _First, const void* _Last, void* _Dest, _Ty _Init) noexcept {
+        template <_Inclusion _In, class _Ty>
+        void _Impl(const void* _First, const void* _Last, void* _Dest, _Ty _Init) noexcept {
 #if !defined(_M_ARM64EC)
             using _Traits = _Partial_sum_traits<_Ty>;
 
@@ -12238,7 +12296,7 @@ namespace {
                 do {
                     const __m256i _Val0 = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(_First));
                     const __m256i _Val1 = _Traits::_Partial_sum_within_vector_avx(_Val0);
-                    const __m256i _Val2 = _Traits::_Update_with_carry_inclusive_avx(_Val1, _Carry);
+                    const __m256i _Val2 = _Traits::template _Update_with_carry_avx<_In>(_Val1, _Carry);
                     _mm256_storeu_si256(reinterpret_cast<__m256i*>(_Dest), _Val2);
 
                     _Advance_bytes(_First, 32);
@@ -12256,7 +12314,7 @@ namespace {
                 do {
                     const __m128i _Val0 = _mm_loadu_si128(reinterpret_cast<const __m128i*>(_First));
                     const __m128i _Val1 = _Traits::_Partial_sum_within_vector_sse(_Val0);
-                    const __m128i _Val2 = _Traits::_Update_with_carry_inclusive_sse(_Val1, _Carry);
+                    const __m128i _Val2 = _Traits::template _Update_with_carry_sse<_In>(_Val1, _Carry);
                     _mm_storeu_si128(reinterpret_cast<__m128i*>(_Dest), _Val2);
 
                     _Advance_bytes(_First, 16);
@@ -12266,7 +12324,7 @@ namespace {
                 _Init = _Traits::_Extract_ese(_Carry);
             }
 #endif // ^^^ !defined(_M_ARM64EC) ^^^
-            _Partial_sum::_Inclusive_scan_fallback(_First, _Last, _Dest, _Init);
+            _Fallback<_In>(_First, _Last, _Dest, _Init);
         }
     } // namespace _Partial_sum
 } // namespace
@@ -12277,44 +12335,43 @@ extern "C" {
 
 __declspec(noalias) void __stdcall __std_inclusive_scan_1(
     const void* _First, const void* _Last, void* _Dest, uint8_t _Init) noexcept {
-    _Partial_sum::_Inclusive_scan_impl(_First, _Last, _Dest, _Init);
+    _Partial_sum::_Impl<_Partial_sum::_Inclusion::_Inclusive>(_First, _Last, _Dest, _Init);
 }
 
 __declspec(noalias) void __stdcall __std_inclusive_scan_2(
     const void* _First, const void* _Last, void* _Dest, uint16_t _Init) noexcept {
-    _Partial_sum::_Inclusive_scan_impl(_First, _Last, _Dest, _Init);
+    _Partial_sum::_Impl<_Partial_sum::_Inclusion::_Inclusive>(_First, _Last, _Dest, _Init);
 }
 
 __declspec(noalias) void __stdcall __std_inclusive_scan_4(
     const void* _First, const void* _Last, void* _Dest, uint32_t _Init) noexcept {
-    _Partial_sum::_Inclusive_scan_impl(_First, _Last, _Dest, _Init);
+    _Partial_sum::_Impl<_Partial_sum::_Inclusion::_Inclusive>(_First, _Last, _Dest, _Init);
 }
 
 __declspec(noalias) void __stdcall __std_inclusive_scan_8(
     const void* _First, const void* _Last, void* _Dest, uint64_t _Init) noexcept {
-    _Partial_sum::_Inclusive_scan_fallback(_First, _Last, _Dest, _Init);
+    _Partial_sum::_Fallback<_Partial_sum::_Inclusion::_Inclusive>(_First, _Last, _Dest, _Init);
 }
 
 __declspec(noalias) void __stdcall __std_exclusive_scan_1(
     const void* _First, const void* _Last, void* _Dest, uint8_t _Init) noexcept {
-    _Partial_sum::_Exclusive_scan_fallback(_First, _Last, _Dest, _Init);
+    _Partial_sum::_Impl<_Partial_sum::_Inclusion::_Exclusive>(_First, _Last, _Dest, _Init);
 }
 
 __declspec(noalias) void __stdcall __std_exclusive_scan_2(
     const void* _First, const void* _Last, void* _Dest, uint16_t _Init) noexcept {
-    _Partial_sum::_Exclusive_scan_fallback(_First, _Last, _Dest, _Init);
+    _Partial_sum::_Impl<_Partial_sum::_Inclusion::_Exclusive>(_First, _Last, _Dest, _Init);
 }
 
 __declspec(noalias) void __stdcall __std_exclusive_scan_4(
     const void* _First, const void* _Last, void* _Dest, uint32_t _Init) noexcept {
-    _Partial_sum::_Exclusive_scan_fallback(_First, _Last, _Dest, _Init);
+    _Partial_sum::_Impl<_Partial_sum::_Inclusion::_Exclusive>(_First, _Last, _Dest, _Init);
 }
 
 __declspec(noalias) void __stdcall __std_exclusive_scan_8(
     const void* _First, const void* _Last, void* _Dest, uint64_t _Init) noexcept {
-    _Partial_sum::_Exclusive_scan_fallback(_First, _Last, _Dest, _Init);
+    _Partial_sum::_Fallback<_Partial_sum::_Inclusion::_Exclusive>(_First, _Last, _Dest, _Init);
 }
-
 
 #endif // ^^^ !defined(_M_ARM64) ^^^
 
