@@ -12031,11 +12031,21 @@ __declspec(noalias) bool __stdcall __std_includes_less_8u(
 namespace {
     namespace _Partial_sum {
         template<class T>
-        void __stdcall _Fallback(const void* const _First, const void* const _Last, void* const _Dest, T _Val) {
+        void __stdcall _Inclusive_scan_fallback(const void* const _First, const void* const _Last, void* const _Dest, T _Val) {
             auto _Out = reinterpret_cast<T*>(_Dest);
             for (auto _Ptr = reinterpret_cast<const T*>(_First); _Ptr != _Last; ++_Out, ++_Ptr) {
                 _Val += *_Ptr;
                 *_Out = _Val;
+            }
+        }
+
+        template <class T>
+        void __stdcall _Exclusive_scan_fallback(
+            const void* const _First, const void* const _Last, void* const _Dest, T _Val) {
+            auto _Out = reinterpret_cast<T*>(_Dest);
+            for (auto _Ptr = reinterpret_cast<const T*>(_First); _Ptr != _Last; ++_Out, ++_Ptr) {
+                *_Out = _Val;
+                _Val += *_Ptr;
             }
         }
     }
@@ -12075,7 +12085,7 @@ __declspec(noalias) void __stdcall __std_inclusive_scan_1(
         _Init = static_cast<uint8_t>(_mm_cvtsi128_si32(_Carry));
     }
 #endif // ^^^ !defined(_M_ARM64EC) ^^^
-    _Partial_sum::_Fallback(_First, _Last, _Dest, _Init);
+    _Partial_sum::_Inclusive_scan_fallback(_First, _Last, _Dest, _Init);
 }
 
 __declspec(noalias) void __stdcall __std_inclusive_scan_2(
@@ -12107,7 +12117,7 @@ __declspec(noalias) void __stdcall __std_inclusive_scan_2(
         _Init = static_cast<uint16_t>(_mm_cvtsi128_si32(_Carry));
     }
 #endif // ^^^ !defined(_M_ARM64EC) ^^^
-    _Partial_sum::_Fallback(_First, _Last, _Dest, _Init);
+    _Partial_sum::_Inclusive_scan_fallback(_First, _Last, _Dest, _Init);
 }
 
 __declspec(noalias) void __stdcall __std_inclusive_scan_4(
@@ -12166,13 +12176,34 @@ __declspec(noalias) void __stdcall __std_inclusive_scan_4(
         _Init = _mm_cvtsi128_si32(_Carry);
     }
 #endif // ^^^ !defined(_M_ARM64EC) ^^^
-    _Partial_sum::_Fallback(_First, _Last, _Dest, _Init);
+    _Partial_sum::_Inclusive_scan_fallback(_First, _Last, _Dest, _Init);
 }
 
 __declspec(noalias) void __stdcall __std_inclusive_scan_8(
     const void* _First, const void* _Last, void* _Dest, uint64_t _Init) noexcept {
-    _Partial_sum::_Fallback(_First, _Last, _Dest, _Init);
+    _Partial_sum::_Inclusive_scan_fallback(_First, _Last, _Dest, _Init);
 }
+
+__declspec(noalias) void __stdcall __std_exclusive_scan_1(
+    const void* _First, const void* _Last, void* _Dest, uint8_t _Init) noexcept {
+    _Partial_sum::_Exclusive_scan_fallback(_First, _Last, _Dest, _Init);
+}
+
+__declspec(noalias) void __stdcall __std_exclusive_scan_2(
+    const void* _First, const void* _Last, void* _Dest, uint16_t _Init) noexcept {
+    _Partial_sum::_Exclusive_scan_fallback(_First, _Last, _Dest, _Init);
+}
+
+__declspec(noalias) void __stdcall __std_exclusive_scan_4(
+    const void* _First, const void* _Last, void* _Dest, uint32_t _Init) noexcept {
+    _Partial_sum::_Exclusive_scan_fallback(_First, _Last, _Dest, _Init);
+}
+
+__declspec(noalias) void __stdcall __std_exclusive_scan_8(
+    const void* _First, const void* _Last, void* _Dest, uint64_t _Init) noexcept {
+    _Partial_sum::_Exclusive_scan_fallback(_First, _Last, _Dest, _Init);
+}
+
 
 #endif // ^^^ !defined(_M_ARM64) ^^^
 

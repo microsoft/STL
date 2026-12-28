@@ -37,6 +37,15 @@ __declspec(noalias) void __stdcall __std_inclusive_scan_4(
     const void* _First, const void* _Last, void* _Dest, uint32_t _Init) noexcept;
 __declspec(noalias) void __stdcall __std_inclusive_scan_8(
     const void* _First, const void* _Last, void* _Dest, uint64_t _Init) noexcept;
+
+__declspec(noalias) void __stdcall __std_exclusive_scan_1(
+    const void* _First, const void* _Last, void* _Dest, uint8_t _Init) noexcept;
+__declspec(noalias) void __stdcall __std_exclusive_scan_2(
+    const void* _First, const void* _Last, void* _Dest, uint16_t _Init) noexcept;
+__declspec(noalias) void __stdcall __std_exclusive_scan_4(
+    const void* _First, const void* _Last, void* _Dest, uint32_t _Init) noexcept;
+__declspec(noalias) void __stdcall __std_exclusive_scan_8(
+    const void* _First, const void* _Last, void* _Dest, uint64_t _Init) noexcept;
 #endif // ^^^ _VECTORIZED_PARTIAL_SUM ^^^
 } // extern "C"
 
@@ -63,6 +72,22 @@ __declspec(noalias) void _Inclusive_scan_vectorized(
         ::__std_inclusive_scan_4(_First, _Last, _Dest, static_cast<uint32_t>(_Init));
     } else if constexpr (sizeof(_Ty) == 8) {
         ::__std_inclusive_scan_8(_First, _Last, _Dest, static_cast<uint64_t>(_Init));
+    } else {
+        static_assert(false, "unexpected size");
+    }
+}
+
+template <class _Ty>
+__declspec(noalias) void _Exclusive_scan_vectorized(
+    const _Ty* const _First, const _Ty* const _Last, _Ty* const _Dest, const _Ty _Init) noexcept {
+    if constexpr (sizeof(_Ty) == 1) {
+        ::__std_exclusive_scan_1(_First, _Last, _Dest, static_cast<uint8_t>(_Init));
+    } else if constexpr (sizeof(_Ty) == 2) {
+        ::__std_exclusive_scan_2(_First, _Last, _Dest, static_cast<uint16_t>(_Init));
+    } else if constexpr (sizeof(_Ty) == 4) {
+        ::__std_exclusive_scan_4(_First, _Last, _Dest, static_cast<uint32_t>(_Init));
+    } else if constexpr (sizeof(_Ty) == 8) {
+        ::__std_exclusive_scan_8(_First, _Last, _Dest, static_cast<uint64_t>(_Init));
     } else {
         static_assert(false, "unexpected size");
     }
@@ -340,6 +365,31 @@ _CONSTEXPR20 _OutIt exclusive_scan(const _InIt _First, const _InIt _Last, _OutIt
     const auto _ULast = _STD _Get_unwrapped(_Last);
     auto _UDest       = _STD _Get_unwrapped_n(_Dest, _STD _Idl_distance<_InIt>(_UFirst, _ULast));
     if (_UFirst != _ULast) {
+#if _VECTORIZED_PARTIAL_SUM
+        if constexpr (_Are_partial_sum_iterators_safe<decltype(_UFirst), decltype(_UDest), _BinOp>
+                      && is_same_v<_Iter_value_t<decltype(_UFirst)>, _Remove_const_ref_t<_Ty>>) {
+            if (!_STD _Is_constant_evaluated()) {
+                const auto _Count = static_cast<_Iter_diff_t<decltype(_UDest)>>(_ULast - _UFirst);
+                _STD _Contiguous_iter_verify(_UDest, _Count);
+
+                const auto _First_ptr = _STD _To_address(_UFirst);
+                const auto _Last_ptr  = _STD _To_address(_ULast);
+                const auto _Dest_ptr  = _STD _To_address(_UDest);
+
+                // Don'r vectorize for overlaps such that _Dest_ptr in (_First_ptr, _Last_ptr),
+                // still allowing vectorization when _Dest_ptr == _First_ptr
+                if (reinterpret_cast<uintptr_t>(_Dest_ptr) <= reinterpret_cast<uintptr_t>(_First_ptr)
+                    || reinterpret_cast<uintptr_t>(_Last_ptr) <= reinterpret_cast<uintptr_t>(_Dest_ptr)) {
+                    _STD _Exclusive_scan_vectorized(_First_ptr, _Last_ptr, _Dest_ptr, _Val);
+
+                    _UDest += _Count;
+                    _STD _Seek_wrapped(_Dest, _UDest);
+                    return _Dest;
+                }
+            }
+        }
+#endif // ^^^ _VECTORIZED_PARTIAL_SUM ^^^
+
         for (;;) {
             _Ty _Tmp = _Reduce_op(_Val, *_UFirst); // temp to enable _First == _Dest, also requirement missing
             *_UDest  = _Val;
