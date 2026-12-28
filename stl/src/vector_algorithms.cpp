@@ -12028,10 +12028,12 @@ __declspec(noalias) bool __stdcall __std_includes_less_8u(
 
 } // extern "C"
 
+#if !defined(_M_ARM64)
 namespace {
     namespace _Partial_sum {
         enum class _Inclusion { _Inclusive, _Exclusive };
 
+#if !defined(_M_ARM64EC)
         template <class>
         struct _Partial_sum_traits;
 
@@ -12256,6 +12258,7 @@ namespace {
                 }
             }
         };
+#endif // ^^^ !defined(_M_ARM64EC) ^^^
 
         template <_Inclusion _In, class _Ty>
         void _Impl(const void* _First, const void* _Last, void* _Dest, _Ty _Init) noexcept {
@@ -12340,8 +12343,6 @@ namespace {
 
 extern "C" {
 
-#if !defined(_M_ARM64)
-
 __declspec(noalias) void __stdcall __std_inclusive_scan_1(
     const void* _First, const void* _Last, void* _Dest, uint8_t _Init) noexcept {
     _Partial_sum::_Impl<_Partial_sum::_Inclusion::_Inclusive>(_First, _Last, _Dest, _Init);
@@ -12372,9 +12373,8 @@ __declspec(noalias) void __stdcall __std_exclusive_scan_4(
     _Partial_sum::_Impl<_Partial_sum::_Inclusion::_Exclusive>(_First, _Last, _Dest, _Init);
 }
 
-#endif // ^^^ !defined(_M_ARM64) ^^^
-
 } // extern "C"
+#endif // ^^^ !defined(_M_ARM64) ^^^
 
 namespace {
     namespace _Bitset_to_string {
