@@ -12068,7 +12068,7 @@ namespace {
                 return _mm256_broadcastb_epi8(_mm_cvtsi32_si128(_Val));
             }
 
-            static uint8_t _Extract_avx(const __m256i _Val) {
+            static uint8_t _Extract_avx(const __m256i _Val) noexcept {
                 return static_cast<uint8_t>(_mm256_cvtsi256_si32(_Val));
             }
 
@@ -12111,7 +12111,7 @@ namespace {
                 return _mm_shuffle_epi8(_mm_cvtsi32_si128(_Val), _mm_setzero_si128());
             }
 
-            static uint8_t _Extract_ese(const __m128i _Val) {
+            static uint8_t _Extract_ese(const __m128i _Val) noexcept {
                 return static_cast<uint8_t>(_mm_cvtsi128_si32(_Val));
             }
 
@@ -12145,7 +12145,7 @@ namespace {
                 return _mm256_broadcastw_epi16(_mm_cvtsi32_si128(_Val));
             }
 
-            static uint16_t _Extract_avx(const __m256i _Val) {
+            static uint16_t _Extract_avx(const __m256i _Val) noexcept {
                 return static_cast<uint16_t>(_mm256_cvtsi256_si32(_Val));
             }
 
@@ -12187,7 +12187,7 @@ namespace {
                 return _mm_set1_epi16(_Val);
             }
 
-            static uint16_t _Extract_ese(const __m128i _Val) {
+            static uint16_t _Extract_ese(const __m128i _Val) noexcept {
                 return static_cast<uint16_t>(_mm_cvtsi128_si32(_Val));
             }
 
@@ -12220,7 +12220,7 @@ namespace {
                 return _mm256_broadcastd_epi32(_mm_cvtsi32_si128(_Val));
             }
 
-            static uint32_t _Extract_avx(const __m256i _Val) {
+            static uint32_t _Extract_avx(const __m256i _Val) noexcept {
                 return static_cast<uint32_t>(_mm256_cvtsi256_si32(_Val));
             }
 
@@ -12255,7 +12255,7 @@ namespace {
                 return _mm_set1_epi32(_Val);
             }
 
-            static uint32_t _Extract_ese(const __m128i _Val) {
+            static uint32_t _Extract_ese(const __m128i _Val) noexcept {
                 return static_cast<uint32_t>(_mm_cvtsi128_si32(_Val));
             }
 
