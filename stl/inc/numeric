@@ -360,7 +360,7 @@ _CONSTEXPR20 _OutIt exclusive_scan(const _InIt _First, const _InIt _Last, _OutIt
     if (_UFirst != _ULast) {
 #if _VECTORIZED_PARTIAL_SUM
         if constexpr (_Are_partial_sum_iterators_safe<decltype(_UFirst), decltype(_UDest), _BinOp>
-                      && is_same_v<_Iter_value_t<decltype(_UFirst)>, _Remove_const_ref_t<_Ty>>) {
+                      && is_same_v<_Iter_value_t<decltype(_UFirst)>, _Remove_cvref_t<_Ty>>) {
             if (!_STD _Is_constant_evaluated()) {
                 const auto _Count = static_cast<_Iter_diff_t<decltype(_UDest)>>(_ULast - _UFirst);
                 _STD _Contiguous_iter_verify(_UDest, _Count);
@@ -427,7 +427,7 @@ _CONSTEXPR20 _OutIt inclusive_scan(const _InIt _First, const _InIt _Last, _OutIt
     auto _UDest       = _STD _Get_unwrapped_n(_Dest, _STD _Idl_distance<_InIt>(_UFirst, _ULast));
 #if _VECTORIZED_PARTIAL_SUM
     if constexpr (_Are_partial_sum_iterators_safe<decltype(_UFirst), decltype(_UDest), _BinOp>
-                  && is_same_v<_Iter_value_t<decltype(_UFirst)>, _Remove_const_ref_t<_Ty>>) {
+                  && is_same_v<_Iter_value_t<decltype(_UFirst)>, _Remove_cvref_t<_Ty>>) {
         if (!_STD _Is_constant_evaluated()) {
             const auto _Count = static_cast<_Iter_diff_t<decltype(_UDest)>>(_ULast - _UFirst);
             _STD _Contiguous_iter_verify(_UDest, _Count);
