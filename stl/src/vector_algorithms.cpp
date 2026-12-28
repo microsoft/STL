@@ -12043,10 +12043,16 @@ namespace {
         void __stdcall _Exclusive_scan_fallback(
             const void* const _First, const void* const _Last, void* const _Dest, T _Val) {
             auto _Out = reinterpret_cast<T*>(_Dest);
-            for (auto _Ptr = reinterpret_cast<const T*>(_First); _Ptr != _Last; ++_Out, ++_Ptr) {
+            auto _Ptr = reinterpret_cast<const T*>(_First);
+            for (;;) {
                 const T _New_val = _Val + *_Ptr;
                 *_Out            = _Val;
-                _Val             = _New_val;
+                ++_Out;
+                ++_Ptr;
+                if (_Ptr == _Last) {
+                    break;
+                }
+                _Val = _New_val;
             }
         }
     }
