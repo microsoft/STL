@@ -1529,7 +1529,7 @@ void test_partial_sum_family(mt19937_64& gen, size_t data_count = dataCount) {
     }
 
     uniform_int_distribution<T> dis(dis_param);
-    for (size_t attempts = 0; attempts < dataCount; ++attempts) {
+    for (size_t attempts = 0; attempts < data_count; ++attempts) {
         input.push_back(dis(gen));
         expecetd_output.emplace_back();
         actual_output.emplace_back();
