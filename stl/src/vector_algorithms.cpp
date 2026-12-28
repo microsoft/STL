@@ -12250,7 +12250,7 @@ namespace {
                     const __m128i _Val1       = _mm_shuffle_epi32(_Val, _MM_SHUFFLE(2, 1, 0, 3));
                     const __m128i _Val2       = _mm_add_epi32(_Val1, _Carry);
                     const __m128i _Carry_next = _mm_shuffle_epi32(_Val2, _MM_SHUFFLE(0, 0, 0, 0));
-                    const __m128i _Result     = _mm_blend_epi32(_Val2, _Carry, 1);
+                    const __m128i _Result     = _mm_blend_epi16(_Val2, _Carry, 0x3);
                     _Carry                    = _Carry_next;
                     return _Result;
                 }
