@@ -7,6 +7,7 @@
         // "__msvc_all_public_headers.hpp", // for testing, not production
         "__msvc_bit_utils.hpp",
         "__msvc_chrono.hpp",
+        "__msvc_common_math.hpp",
         "__msvc_cxx_stdatomic.hpp",
         "__msvc_doom_core.hpp",
         "__msvc_filebuf.hpp",

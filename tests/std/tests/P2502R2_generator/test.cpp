@@ -298,10 +298,8 @@ void dynamic_allocator_test() {
 
     test_one<gen_traits<int>, int, int&&, int&&>(g(allocator_arg, allocator<float>{}, 1024), views::iota(0, 1024));
     test_one<gen_traits<int>, int, int&&, int&&>(g(allocator_arg, StatelessAlloc<float>{}, 1024), views::iota(0, 1024));
-#ifndef __EDG__ // TRANSITION, VSO-1951821
     test_one<gen_traits<int>, int, int&&, int&&>(
         g(allocator_arg, StatefulAlloc<float>{1729}, 1024), views::iota(0, 1024));
-#endif // ^^^ no workaround ^^^
 #ifdef __cpp_aligned_new
     pmr::synchronized_pool_resource pool;
     test_one<gen_traits<int>, int, int&&, int&&>(

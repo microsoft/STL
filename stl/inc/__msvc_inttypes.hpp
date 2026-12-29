@@ -12,7 +12,8 @@
 #ifndef __MSVC_INTTYPES_HPP
 #define __MSVC_INTTYPES_HPP
 
-// Prevent later inclusions of <inttypes.h> from having any effect.
+// When /Zc:cmath is used, the MSVC frontend should intercept all inclusions of <inttypes.h>.
+// If the UCRT's <inttypes.h> is somehow included later, prevent it from having any effect.
 #define _INTTYPES
 
 #include <corecrt.h>
@@ -44,28 +45,28 @@ typedef _Lldiv_t imaxdiv_t;
 //
 //-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-// inttypes functions that became constexpr in C++23
+// Math functions that became constexpr in C++23
+#ifndef _CONSTEXPR_CMATH23
 #if _HAS_CXX23 && defined(_MSVC_LIBC_MATH)
-#define _CONSTEXPR_CINTTYPES23 constexpr
+#define _CONSTEXPR_CMATH23 constexpr
 #else // ^^^ constexpr in C++23 and later / inline when /Zc:cmath- opts out of constexpr, and in C++20 and earlier vvv
-#define _CONSTEXPR_CINTTYPES23 inline
+#define _CONSTEXPR_CMATH23 inline
 #endif // ^^^ inline when /Zc:cmath- opts out of constexpr, and in C++20 and earlier ^^^
+#endif // ^^^ !defined(_CONSTEXPR_CMATH23) ^^^
 
 extern "C++" {
 inline namespace _Msvc_inttypes {
-    [[nodiscard]] _Check_return_ _CONSTEXPR_CINTTYPES23 intmax_t __cdecl imaxabs(_In_ intmax_t _Number) noexcept
+    [[nodiscard]] _Check_return_ _CONSTEXPR_CMATH23 intmax_t __cdecl imaxabs(_In_ intmax_t _Number) noexcept
     /* strengthened */ {
         return _Number >= 0 ? _Number : -_Number;
     }
 
-    [[nodiscard]] _Check_return_ _CONSTEXPR_CINTTYPES23 imaxdiv_t __cdecl imaxdiv(
+    [[nodiscard]] _Check_return_ _CONSTEXPR_CMATH23 imaxdiv_t __cdecl imaxdiv(
         _In_ intmax_t _Numerator, _In_ intmax_t _Denominator) noexcept /* strengthened */ {
         return {_Numerator / _Denominator, _Numerator % _Denominator};
     }
 } // namespace _Msvc_inttypes
 } // extern "C++"
-
-#undef _CONSTEXPR_CINTTYPES23
 
 _ACRTIMP intmax_t __cdecl strtoimax(
     _In_z_ char const* _String, _Out_opt_ _Deref_post_z_ char** _EndPtr, _In_ int _Radix);

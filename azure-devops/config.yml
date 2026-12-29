@@ -5,10 +5,10 @@
 
 variables:
 - name: x64PoolName
-  value: 'Stl-2026-11-11T1108-x64-Fadsv7-Pool'
+  value: 'Stl-2026-12-09T0319-x64-Fadsv7-Pool'
   readonly: true
 - name: arm64PoolName
-  value: 'Stl-2026-11-11T1108-arm64-Dpdsv6-Pool'
+  value: 'Stl-2026-12-09T0319-arm64-Dpdsv7-Pool'
   readonly: true
 - name: poolDemands
   value: 'EnableSpotVM -equals false'
@@ -16,13 +16,9 @@ variables:
 - name: launchVsDevShell
   value: 'C:\Program Files\Microsoft Visual Studio\18\Insiders\Common7\Tools\Launch-VsDevShell.ps1'
   readonly: true
-# The x64 SKU Fadsv7 has local temporary storage, available as 'N:' (for NVMe).
-- name: x64PoolWorkRoot
+# The x64 SKU Fadsv7 and arm64 SKU Dpdsv7 have local temporary storage, available as 'N:' (for NVMe).
+- name: workRoot
   value: 'N:'
-  readonly: true
-# The arm64 SKU Dpdsv6 has local temporary storage, available as 'E:'.
-- name: arm64PoolWorkRoot
-  value: 'E:'
   readonly: true
 - name: tmpDir
   value: '$(workRoot)\stlTemp'

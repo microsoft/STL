@@ -1391,9 +1391,9 @@ _NODISCARD _FwdIt find_if(_ExPo&& _Exec, _FwdIt _First, const _FwdIt _Last, _Pr 
     _REQUIRE_PARALLEL_ITERATOR(_FwdIt);
     using _UFwdIt = _Unwrapped_t<const _FwdIt&>;
     _STD _Adl_verify_range(_First, _Last);
-    auto _Pass_pred = _STD _Pass_fn(_Pred);
     _STD _Seek_wrapped(_First, _STD _Find_parallel_unchecked(_STD forward<_ExPo>(_Exec), _STD _Get_unwrapped(_First),
-                                   _STD _Get_unwrapped(_Last), [=](const _UFwdIt _LFirst, const _UFwdIt _LLast) {
+                                   _STD _Get_unwrapped(_Last),
+                                   [_Pass_pred = _STD _Pass_fn(_Pred)](const _UFwdIt _LFirst, const _UFwdIt _LLast) {
                                        return _STD find_if(_LFirst, _LLast, _Pass_pred);
                                    }));
     return _First;
@@ -1405,9 +1405,9 @@ _NODISCARD _FwdIt find_if_not(_ExPo&& _Exec, _FwdIt _First, const _FwdIt _Last, 
     _REQUIRE_PARALLEL_ITERATOR(_FwdIt);
     using _UFwdIt = _Unwrapped_t<const _FwdIt&>;
     _STD _Adl_verify_range(_First, _Last);
-    auto _Pass_pred = _STD _Pass_fn(_Pred);
     _STD _Seek_wrapped(_First, _STD _Find_parallel_unchecked(_STD forward<_ExPo>(_Exec), _STD _Get_unwrapped(_First),
-                                   _STD _Get_unwrapped(_Last), [=](const _UFwdIt _LFirst, const _UFwdIt _LLast) {
+                                   _STD _Get_unwrapped(_Last),
+                                   [_Pass_pred = _STD _Pass_fn(_Pred)](const _UFwdIt _LFirst, const _UFwdIt _LLast) {
                                        return _STD find_if_not(_LFirst, _LLast, _Pass_pred);
                                    }));
     return _First;
@@ -1631,11 +1631,12 @@ _NODISCARD _FwdIt1 find_first_of(_ExPo&& _Exec, const _FwdIt1 _First1, _FwdIt1 _
         return _Last1;
     }
 
-    auto _Pass_pred = _STD _Pass_fn(_Pred);
-    _STD _Seek_wrapped(_Last1, _STD _Find_parallel_unchecked(_STD forward<_ExPo>(_Exec), _STD _Get_unwrapped(_First1),
-                                   _STD _Get_unwrapped(_Last1), [=](const _UFwdIt1 _LFirst1, const _UFwdIt1 _LLast1) {
-                                       return _STD find_first_of(_LFirst1, _LLast1, _UFirst2, _ULast2, _Pass_pred);
-                                   }));
+    _STD _Seek_wrapped(_Last1,
+        _STD _Find_parallel_unchecked(_STD forward<_ExPo>(_Exec), _STD _Get_unwrapped(_First1),
+            _STD _Get_unwrapped(_Last1),
+            [_UFirst2, _ULast2, _Pass_pred = _STD _Pass_fn(_Pred)](const _UFwdIt1 _LFirst1, const _UFwdIt1 _LLast1) {
+                return _STD find_first_of(_LFirst1, _LLast1, _UFirst2, _ULast2, _Pass_pred);
+            }));
     return _Last1;
 }
 
@@ -2491,12 +2492,12 @@ void replace_if(_ExPo&& _Exec, const _FwdIt _First, const _FwdIt _Last, _Pr _Pre
 /* terminates */ {
     // replace each satisfying _Pred with _Val
     _REQUIRE_CPP17_MUTABLE_ITERATOR(_FwdIt);
-    auto _Lambda_pred = _STD _Pass_fn(_Pred); // TRANSITION, DevCom-10456445
-    _STD for_each(_STD forward<_ExPo>(_Exec), _First, _Last, [&_Val, _Lambda_pred](auto&& _Value) mutable {
-        if (_Lambda_pred(_STD forward<decltype(_Value)>(_Value))) {
-            _STD forward<decltype(_Value)>(_Value) = _Val;
-        }
-    });
+    _STD for_each(
+        _STD forward<_ExPo>(_Exec), _First, _Last, [&_Val, _Pass_pred = _STD _Pass_fn(_Pred)](auto&& _Value) mutable {
+            if (_Pass_pred(_STD forward<decltype(_Value)>(_Value))) {
+                _STD forward<decltype(_Value)>(_Value) = _Val;
+            }
+        });
 }
 
 template <class _FwdIt, class _Pr>

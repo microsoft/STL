@@ -948,20 +948,26 @@ _EMIT_STL_ERROR(STL1001, "Unexpected compiler version, expected MSVC Compiler 19
 #endif // ^^^ inline (not constexpr) in C++20 and earlier ^^^
 
 // Math functions that became constexpr in C++23
+#ifndef _CONSTEXPR_CMATH23
 #if _HAS_CXX23 && defined(_MSVC_LIBC_MATH)
 #define _CONSTEXPR_CMATH23 constexpr
 #else // ^^^ constexpr in C++23 and later / inline when /Zc:cmath- opts out of constexpr, and in C++20 and earlier vvv
 #define _CONSTEXPR_CMATH23 inline
 #endif // ^^^ inline when /Zc:cmath- opts out of constexpr, and in C++20 and earlier ^^^
+#endif // ^^^ !defined(_CONSTEXPR_CMATH23) ^^^
 
 // Math functions that became constexpr in C++26
+#ifndef _CONSTEXPR_CMATH26
 #if _HAS_CXX26 && defined(_MSVC_LIBC_MATH)
 #define _CONSTEXPR_CMATH26 constexpr
 #else // ^^^ constexpr in C++26 and later / inline when /Zc:cmath- opts out of constexpr, and in C++23 and earlier vvv
 #define _CONSTEXPR_CMATH26 inline
 #endif // ^^^ inline when /Zc:cmath- opts out of constexpr, and in C++23 and earlier ^^^
+#endif // ^^^ !defined(_CONSTEXPR_CMATH26) ^^^
 
+#ifndef _CONSTEXPR_CMATH26_NYI
 #define _CONSTEXPR_CMATH26_NYI inline // TRANSITION, GH-3789
+#endif // ^^^ !defined(_CONSTEXPR_CMATH26_NYI) ^^^
 
 // P2465R3 Standard Library Modules std And std.compat
 #ifdef _BUILD_STD_MODULE
@@ -974,11 +980,13 @@ _EMIT_STL_ERROR(STL1001, "Unexpected compiler version, expected MSVC Compiler 19
 #endif // ^^^ !defined(_BUILD_STD_MODULE) ^^^
 
 // P0607R0 Inline Variables For The STL
+#ifndef _INLINE_VAR
 #if _HAS_CXX17
 #define _INLINE_VAR inline
 #else
 #define _INLINE_VAR
 #endif
+#endif // ^^^ !defined(_INLINE_VAR) ^^^
 
 // N4190 Removing auto_ptr, random_shuffle(), And Old <functional> Stuff
 #ifndef _HAS_AUTO_PTR_ETC
