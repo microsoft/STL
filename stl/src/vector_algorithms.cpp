@@ -12218,10 +12218,10 @@ namespace {
                     _Carry                = _mm256_permutevar8x32_epi32(_Result, _mm256_set1_epi32(7));
                     return _Result;
                 } else {
-                    const __m256i _Val1 = _mm256_permutevar8x32_epi32(_Val, _mm256_set_epi32(6, 5, 4, 3, 2, 1, 0, 7));
-                    const __m256i _Val2 = _mm256_add_epi32(_Val1, _Carry);
-                    const __m256i _Carry_next = _mm256_broadcastd_epi32(_mm256_castsi256_si128(_Val2));
-                    const __m256i _Result     = _mm256_blend_epi32(_Val2, _Carry, 1);
+                    const __m256i _Rot = _mm256_permutevar8x32_epi32(_Val, _mm256_set_epi32(6, 5, 4, 3, 2, 1, 0, 7));
+                    const __m256i _Sum = _mm256_add_epi32(_Rot, _Carry);
+                    const __m256i _Carry_next = _mm256_broadcastd_epi32(_mm256_castsi256_si128(_Sum));
+                    const __m256i _Result     = _mm256_blend_epi32(_Sum, _Carry, 1);
                     _Carry                    = _Carry_next;
                     return _Result;
                 }
@@ -12248,10 +12248,10 @@ namespace {
                     _Carry                = _mm_shuffle_epi32(_Result, _MM_SHUFFLE(3, 3, 3, 3));
                     return _Result;
                 } else {
-                    const __m128i _Val1       = _mm_shuffle_epi32(_Val, _MM_SHUFFLE(2, 1, 0, 3));
-                    const __m128i _Val2       = _mm_add_epi32(_Val1, _Carry);
-                    const __m128i _Carry_next = _mm_shuffle_epi32(_Val2, _MM_SHUFFLE(0, 0, 0, 0));
-                    const __m128i _Result     = _mm_blend_epi16(_Val2, _Carry, 0x3);
+                    const __m128i _Rot        = _mm_shuffle_epi32(_Val, _MM_SHUFFLE(2, 1, 0, 3));
+                    const __m128i _Sum        = _mm_add_epi32(_Rot, _Carry);
+                    const __m128i _Carry_next = _mm_shuffle_epi32(_Sum, _MM_SHUFFLE(0, 0, 0, 0));
+                    const __m128i _Result     = _mm_blend_epi16(_Sum, _Carry, 0x3);
                     _Carry                    = _Carry_next;
                     return _Result;
                 }
