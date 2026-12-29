@@ -12054,11 +12054,8 @@ namespace {
                 const __m256i _Val3 = _mm256_add_epi8(_Val2, _mm256_bslli_epi128(_Val2, 4));
                 const __m256i _Val4 = _mm256_add_epi8(_Val3, _mm256_bslli_epi128(_Val3, 8));
                 // Propagate low lane sum across high lane
-                const __m256i _Shuf            = _mm256_setr_epi8( //
-                    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, //
-                    15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15);
-                const __m256i _Low_lane_sum    = _mm256_permute4x64_epi64(_Val4, _MM_SHUFFLE(1, 1, 1, 1));
-                const __m256i _Low_lane_sum_hi = _mm256_shuffle_epi8(_Low_lane_sum, _Shuf);
+                const __m128i _Low_lane_sum    = _mm_shuffle_epi8(_mm256_castsi256_si128(_Val4), _mm_set1_epi8(15));
+                const __m256i _Low_lane_sum_hi = _mm256_inserti128_si256(_mm256_setzero_si256(), _Low_lane_sum, 1);
                 const __m256i _Val5            = _mm256_add_epi8(_Val4, _Low_lane_sum_hi);
                 return _Val5;
             }
@@ -12131,11 +12128,8 @@ namespace {
                 const __m256i _Val2 = _mm256_add_epi16(_Val1, _mm256_bslli_epi128(_Val1, 4));
                 const __m256i _Val3 = _mm256_add_epi16(_Val2, _mm256_bslli_epi128(_Val2, 8));
                 // Propagate low lane sum across high lane
-                const __m256i _Shuf            = _mm256_setr_epi8( //
-                    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, //
-                    14, 15, 14, 15, 14, 15, 14, 15, 14, 15, 14, 15, 14, 15, 14, 15);
-                const __m256i _Low_lane_sum    = _mm256_permute4x64_epi64(_Val3, _MM_SHUFFLE(1, 1, 1, 1));
-                const __m256i _Low_lane_sum_hi = _mm256_shuffle_epi8(_Low_lane_sum, _Shuf);
+                const __m128i _Low_lane_sum = _mm_shuffle_epi8(_mm256_castsi256_si128(_Val3), _mm_set1_epi16(0x0F0E));
+                const __m256i _Low_lane_sum_hi = _mm256_inserti128_si256(_mm256_setzero_si256(), _Low_lane_sum, 1);
                 const __m256i _Val4            = _mm256_add_epi16(_Val3, _Low_lane_sum_hi);
                 return _Val4;
             }
@@ -12205,8 +12199,8 @@ namespace {
                 const __m256i _Val1 = _mm256_add_epi32(_Val, _mm256_bslli_epi128(_Val, 4));
                 const __m256i _Val2 = _mm256_add_epi32(_Val1, _mm256_bslli_epi128(_Val1, 8));
                 // Propagate low lane sum across high lane
-                const __m256i _Low_lane_sum    = _mm256_permutevar8x32_epi32(_Val2, _mm256_set1_epi32(3));
-                const __m256i _Low_lane_sum_hi = _mm256_blend_epi32(_Low_lane_sum, _mm256_setzero_si256(), 0xF);
+                const __m128i _Low_lane_sum = _mm_shuffle_epi32(_mm256_castsi256_si128(_Val2), _MM_SHUFFLE(3, 3, 3, 3));
+                const __m256i _Low_lane_sum_hi = _mm256_inserti128_si256(_mm256_setzero_si256(), _Low_lane_sum, 1);
                 const __m256i _Val3            = _mm256_add_epi32(_Val2, _Low_lane_sum_hi);
                 return _Val3;
             }
