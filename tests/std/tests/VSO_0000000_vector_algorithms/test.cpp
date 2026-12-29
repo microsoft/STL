@@ -1473,6 +1473,10 @@ void last_known_good_inclusive_scan(InIt first, InIt last, OutIt dest, T val) {
 
 template <class InIt, class OutIt, class T>
 void last_known_good_exclusive_scan(InIt first, InIt last, OutIt dest, T val) {
+    if (first == last) {
+        return;
+    }
+
     for (;;) {
         const T new_val = val + *first;
         *dest           = val;
@@ -1512,6 +1516,34 @@ void test_case_partial_sum_family(vector<T>& input, vector<T>& expecetd_output, 
 }
 
 template <class T>
+void test_case_partial_sum_family_in_place(vector<T>& input, vector<T>& expecetd_output, vector<T>& actual_output) {
+    expecetd_output = input;
+    last_known_good_inclusive_scan(expecetd_output.begin(), expecetd_output.end(), expecetd_output.begin(), T{0});
+
+    actual_output = input;
+    partial_sum(actual_output.begin(), actual_output.end(), actual_output.begin(), plus<T>{});
+    assert(actual_output == expecetd_output);
+
+#if _HAS_CXX17
+    actual_output = input;
+    inclusive_scan(actual_output.begin(), actual_output.end(), actual_output.begin(), plus<T>{});
+    assert(actual_output == expecetd_output);
+
+    expecetd_output = input;
+    last_known_good_inclusive_scan(expecetd_output.begin(), expecetd_output.end(), expecetd_output.begin(), T{1});
+    actual_output = input;
+    inclusive_scan(actual_output.begin(), actual_output.end(), actual_output.begin(), plus<T>{}, T{1});
+    assert(actual_output == expecetd_output);
+
+    expecetd_output = input;
+    last_known_good_exclusive_scan(expecetd_output.begin(), expecetd_output.end(), expecetd_output.begin(), T{1});
+    actual_output = input;
+    exclusive_scan(actual_output.begin(), actual_output.end(), actual_output.begin(), T{1}, plus<T>{});
+    assert(actual_output == expecetd_output);
+#endif // 0
+}
+
+template <class T>
 void test_partial_sum_family(mt19937_64& gen, size_t data_count = dataCount) {
     vector<T> input;
     input.reserve(dataCount);
@@ -1529,12 +1561,16 @@ void test_partial_sum_family(mt19937_64& gen, size_t data_count = dataCount) {
     }
 
     uniform_int_distribution<T> dis(dis_param);
+
+    test_case_partial_sum_family(input, expecetd_output, actual_output);
+    test_case_partial_sum_family_in_place(input, expecetd_output, actual_output);
     for (size_t attempts = 0; attempts < data_count; ++attempts) {
         input.push_back(dis(gen));
         expecetd_output.emplace_back();
         actual_output.emplace_back();
 
         test_case_partial_sum_family(input, expecetd_output, actual_output);
+        test_case_partial_sum_family_in_place(input, expecetd_output, actual_output);
     }
 }
 
