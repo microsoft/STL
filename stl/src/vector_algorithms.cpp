@@ -5084,10 +5084,10 @@ namespace {
         }
 #else // ^^^ defined(_M_ARM64) || defined(_M_ARM64EC) / !defined(_M_ARM64) && !defined(_M_ARM64EC) vvv
 
-        // Only for AVX2 code paths; assumes BMI2 is available along with AVX2.
+        // We normally assume that AVX2 implies BMI; this additionally assumes that AVX2 implies BMI2.
         uint64_t _Avx2_shr_u64(const uint64_t _Val, const int _Shift) noexcept {
 #ifdef _WIN64
-            // Avoid multi-uop variable SHR with the count in CL.
+            // Emits a more effecient shift instruction than is typically emitted for a plain >> operator. See GH-6624.
             return _shrx_u64(_Val, static_cast<unsigned int>(_Shift));
 #else // ^^^ 64-bit / 32-bit vvv
 
