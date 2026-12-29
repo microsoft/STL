@@ -12071,14 +12071,14 @@ namespace {
                     _Carry                = _mm256_shuffle_epi8(_Carry0, _mm256_set1_epi8(0x0F));
                     return _Result;
                 } else {
-                    const __m256i _High       = _mm256_bsrli_epi128(_Val, 15);
-                    const __m256i _High1      = _mm256_permute4x64_epi64(_High, _MM_SHUFFLE(1, 0, 3, 2));
-                    const __m256i _High2      = _mm256_blend_epi32(_mm256_setzero_si256(), _High1, 0xF0);
-                    const __m256i _Val1       = _mm256_bslli_epi128(_Val, 1);
-                    const __m256i _Val2       = _mm256_or_si256(_Val1, _High2);
-                    const __m256i _Result     = _mm256_add_epi8(_Val2, _Carry);
-                    const __m256i _Carry_next = _mm256_broadcastb_epi8(_mm256_castsi256_si128(_High1));
-                    _Carry                    = _mm256_add_epi8(_Carry, _Carry_next);
+                    const __m128i _Blend     = _mm_cvtsi32_si128(0x80);
+                    const __m256i _Perm      = _mm256_permute4x64_epi64(_Val, _MM_SHUFFLE(1, 0, 3, 2));
+                    const __m256i _Rot       = _mm256_alignr_epi8(_Val, _Perm, 15);
+                    const __m256i _Sum       = _mm256_add_epi8(_Rot, _Carry);
+                    const __m128i _Sum_lo    = _mm256_castsi256_si128(_Sum);
+                    const __m128i _Result_lo = _mm_blendv_epi8(_Sum_lo, _mm256_castsi256_si128(_Carry), _Blend);
+                    const __m256i _Result    = _mm256_inserti128_si256(_Sum, _Result_lo, 0);
+                    _Carry                   = _mm256_broadcastb_epi8(_Sum_lo);
                     return _Result;
                 }
             }
@@ -12148,14 +12148,13 @@ namespace {
                     _Carry                = _mm256_shuffle_epi8(_Carry0, _mm256_set1_epi16(0x0F0E));
                     return _Result;
                 } else {
-                    const __m256i _High       = _mm256_bsrli_epi128(_Val, 14);
-                    const __m256i _High1      = _mm256_permute4x64_epi64(_High, _MM_SHUFFLE(1, 0, 3, 2));
-                    const __m256i _High2      = _mm256_blend_epi32(_mm256_setzero_si256(), _High1, 0xF0);
-                    const __m256i _Val1       = _mm256_bslli_epi128(_Val, 2);
-                    const __m256i _Val2       = _mm256_or_si256(_Val1, _High2);
-                    const __m256i _Result     = _mm256_add_epi16(_Val2, _Carry);
-                    const __m256i _Carry_next = _mm256_broadcastw_epi16(_mm256_castsi256_si128(_High1));
-                    _Carry                    = _mm256_add_epi16(_Carry, _Carry_next);
+                    const __m256i _Perm      = _mm256_permute4x64_epi64(_Val, _MM_SHUFFLE(1, 0, 3, 2));
+                    const __m256i _Rot       = _mm256_alignr_epi8(_Val, _Perm, 14);
+                    const __m256i _Sum       = _mm256_add_epi16(_Rot, _Carry);
+                    const __m128i _Sum_lo    = _mm256_castsi256_si128(_Sum);
+                    const __m128i _Result_lo = _mm_blend_epi16(_Sum_lo, _mm256_castsi256_si128(_Carry), 1);
+                    const __m256i _Result    = _mm256_inserti128_si256(_Sum, _Result_lo, 0);
+                    _Carry                   = _mm256_broadcastw_epi16(_Sum_lo);
                     return _Result;
                 }
             }
