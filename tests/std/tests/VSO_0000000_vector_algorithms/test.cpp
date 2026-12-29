@@ -1550,22 +1550,23 @@ void test_case_partial_sum_family_in_place(
 }
 
 template <class T>
-void test_partial_sum_family(mt19937_64& gen, size_t data_count = dataCount) {
+void test_partial_sum_family(mt19937_64& gen, size_t data_count = dataCount - 1) {
     vector<T> input;
     vector<T> expected_output;
     vector<T> actual_output;
 
-    input.reserve(dataCount);
-    expected_output.reserve(dataCount);
-    actual_output.reserve(dataCount);
+    input.reserve(data_count);
+    expected_output.reserve(data_count);
+    actual_output.reserve(data_count);
 
     typename uniform_int_distribution<T>::param_type dis_param{};
 
     if constexpr (is_signed_v<T>) {
+        // Make sure we don't have signed overflow. data_count + 1 because we have random init value.
         assert(data_count < static_cast<size_t>(numeric_limits<T>::max()));
         dis_param = typename uniform_int_distribution<T>::param_type( //
-            static_cast<T>(numeric_limits<T>::min() / static_cast<T>(data_count)),
-            static_cast<T>(numeric_limits<T>::max() / static_cast<T>(data_count)));
+            static_cast<T>(numeric_limits<T>::min() / static_cast<T>(data_count + 1)),
+            static_cast<T>(numeric_limits<T>::max() / static_cast<T>(data_count + 1)));
     }
 
     uniform_int_distribution<T> dis(dis_param);
