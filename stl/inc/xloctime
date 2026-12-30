@@ -390,6 +390,10 @@ protected:
             _Pt->tm_wday = _Num >> 1; // set wday
         }
 
+        if (_First == _Last) {
+            _State |= ios_base::eofbit;
+        }
+
         return _First;
     }
 
@@ -401,6 +405,10 @@ protected:
             _State |= ios_base::failbit;
         } else {
             _Pt->tm_mon = _Num >> 1; // set mon
+        }
+
+        if (_First == _Last) {
+            _State |= ios_base::eofbit;
         }
 
         return _First;
