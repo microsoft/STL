@@ -20,6 +20,7 @@ using namespace std;
 // DevDiv-836436 "<iomanip>: get_time()'s AM/PM parsing is broken"
 // DevDiv-872926 "<locale>: time_get::get parsing format string gets tm::tm_hour wrong [libcxx]"
 // VSO-1259138/GH-2618 "<xloctime>: get_time does not return correct year in tm.tm_year if year is 1"
+// GH-6128 "<xloctime>: time_get::do_get_monthname and time_get::do_get_weekday do not set eofbit at end of input"
 // GH-6129 "<xloctime>: time_get::do_get uses the wrong format for %c and %x"
 
 tm helper(const char* const s, const char* const fmt) {
@@ -918,7 +919,7 @@ void test_gh_4820() {
 }
 
 void test_gh_6128() {
-    // GH-6128: get_monthname and get_weekday should set eofbit only when they reach the end of the input.
+    // GH-6128 "<xloctime>: time_get::do_get_monthname and time_get::do_get_weekday do not set eofbit at end of input"
     struct Facet : time_get<char, const char*> {};
     const Facet facet;
     ios str{nullptr};
