@@ -113,6 +113,7 @@ void test_gh_2618();
 void test_gh_2848();
 void test_gh_4820();
 void test_gh_4882();
+void test_gh_6128();
 void test_gh_6129();
 void test_gh_6130();
 
@@ -163,6 +164,7 @@ int main() {
     test_gh_2848();
     test_gh_4820();
     test_gh_4882();
+    test_gh_6128();
     test_gh_6129();
     test_gh_6130();
 }
@@ -913,6 +915,36 @@ void test_gh_4820() {
         assert(wss.rdstate() == ios_base::goodbit);
         assert(wss.str() == L"\x043a%\x043e%\x0448%E\x043a%O\x0430");
     }
+}
+
+void test_gh_6128() {
+    // GH-6128: get_monthname and get_weekday should set eofbit only when they reach the end of the input.
+    struct Facet : time_get<char, const char*> {};
+    const Facet facet;
+    ios str{nullptr};
+
+    const auto check = [&](const int len, const ios_base::iostate expected) {
+        const char month[]   = "Jan!";
+        const char weekday[] = "Sun!";
+        tm t{};
+        t.tm_mon  = -1;
+        t.tm_wday = -1;
+
+        ios_base::iostate err = ios_base::goodbit;
+        const auto month_end  = facet.get_monthname(month, month + len, str, err, &t);
+        assert(month_end == month + 3);
+        assert(t.tm_mon == 0);
+        assert(err == expected);
+
+        err                    = ios_base::goodbit;
+        const auto weekday_end = facet.get_weekday(weekday, weekday + len, str, err, &t);
+        assert(weekday_end == weekday + 3);
+        assert(t.tm_wday == 0);
+        assert(err == expected);
+    };
+
+    check(3, ios_base::eofbit);
+    check(4, ios_base::goodbit);
 }
 
 void test_gh_6129() {
