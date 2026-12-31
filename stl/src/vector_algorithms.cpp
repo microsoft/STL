@@ -12241,11 +12241,10 @@ namespace {
                     _Carry                = _mm_shuffle_epi32(_Result, _MM_SHUFFLE(3, 3, 3, 3));
                     return _Result;
                 } else {
-                    const __m128i _Rot        = _mm_shuffle_epi32(_Val, _MM_SHUFFLE(2, 1, 0, 3));
-                    const __m128i _Sum        = _mm_add_epi32(_Rot, _Carry);
-                    const __m128i _Carry_next = _mm_shuffle_epi32(_Sum, _MM_SHUFFLE(0, 0, 0, 0));
-                    const __m128i _Result     = _mm_blend_epi16(_Sum, _Carry, 0x3);
-                    _Carry                    = _Carry_next;
+                    const __m128i _Carry_next = _mm_shuffle_epi32(_Val, _MM_SHUFFLE(3, 3, 3, 3));
+                    const __m128i _Val1       = _mm_bslli_si128(_Val, 4);
+                    const __m128i _Result     = _mm_add_epi32(_Val1, _Carry);
+                    _Carry                    = _mm_add_epi32(_Carry, _Carry_next);
                     return _Result;
                 }
             }
