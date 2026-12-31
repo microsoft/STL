@@ -12307,10 +12307,6 @@ namespace {
                 _Init = _Traits::_Extract_ese(_Carry);
             }
 #endif // ^^^ !defined(_M_ARM64EC) ^^^
-            if (_First == _Last) {
-                return;
-            }
-
             auto _Out = reinterpret_cast<_Ty*>(_Dest);
             auto _Ptr = reinterpret_cast<const _Ty*>(_First);
             if constexpr (_In == _Inclusion::_Inclusive) {
@@ -12319,6 +12315,10 @@ namespace {
                     *_Out = _Init;
                 }
             } else {
+                if (_First == _Last) {
+                    return;
+                }
+
                 for (;;) {
                     const _Ty _New_val = _Init + *_Ptr;
                     *_Out              = _Init;
