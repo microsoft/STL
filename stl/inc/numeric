@@ -48,8 +48,7 @@ __declspec(noalias) void __stdcall __std_exclusive_scan_4(
 _STD_BEGIN
 #if _VECTORIZED_PARTIAL_SUM
 template <class _Ty>
-_INLINE_VAR constexpr bool _Is_partial_sum_element_safe =
-    is_integral_v<_Ty> && !is_same_v<_Ty, bool> && sizeof(_Ty) <= 4;
+_INLINE_VAR constexpr bool _Is_partial_sum_element_safe = _Is_nonbool_integral<_Ty, bool> && sizeof(_Ty) <= 4;
 
 template <class _InIt, class _OutIt, class _BinOp>
 _INLINE_VAR constexpr bool _Are_partial_sum_iterators_safe =
