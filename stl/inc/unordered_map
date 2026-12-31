@@ -312,10 +312,7 @@ private:
         // invalidates _Keyval:
         _List_node_emplace_op2<_Alnode> _Newnode(
             this->_Getal(), _STD forward<_Keyty>(_Keyval_arg), _STD forward<_Mappedty>(_Mapval));
-        if (this->_Check_rehash_required_1()) {
-            this->_Rehash_for_1();
-            _Target = this->_Find_last(_Newnode._Ptr->_Myval.first, _Hashval);
-        }
+        this->_Rehash_for_1_if_needed(_Hashval, _Target);
 
         return {this->_List._Make_iter(
                     this->_Insert_new_node_before(_Hashval, _Target._Insert_before, _Newnode._Release())),
@@ -336,10 +333,7 @@ private:
         // invalidates _Keyval:
         _List_node_emplace_op2<_Alnode> _Newnode(
             this->_Getal(), _STD forward<_Keyty>(_Keyval_arg), _STD forward<_Mappedty>(_Mapval));
-        if (this->_Check_rehash_required_1()) {
-            this->_Rehash_for_1();
-            _Target = this->_Find_hint(_Hint, _Newnode._Ptr->_Myval.first, _Hashval);
-        }
+        this->_Rehash_for_1_if_needed(_Hashval, _Target);
 
         return this->_List._Make_iter(
             this->_Insert_new_node_before(_Hashval, _Target._Insert_before, _Newnode._Release()));
