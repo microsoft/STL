@@ -289,6 +289,13 @@ _NODISCARD _Ty transform_reduce(_ExPo&& _Exec, _FwdIt _First1, _FwdIt _Last1, _T
     _UnaryOp _Transform_op) noexcept; // terminates
 #endif // _HAS_CXX17
 
+inline bool _Partial_sum_ranges_safe(const void* const _First, const void* const _Last, void* const _Dest) {
+    // Don'r vectorize for overlaps such that _Dest_ptr in (_First_ptr, _Last_ptr),
+    // still allowing vectorization when _Dest_ptr == _First_ptr
+    return reinterpret_cast<uintptr_t>(_Dest) <= reinterpret_cast<uintptr_t>(_First)
+        || reinterpret_cast<uintptr_t>(_Last) <= reinterpret_cast<uintptr_t>(_Dest);
+}
+
 _EXPORT_STD template <class _InIt, class _OutIt, class _BinOp>
 _CONSTEXPR20 _OutIt partial_sum(const _InIt _First, const _InIt _Last, _OutIt _Dest, _BinOp _Reduce_op) {
     // compute partial noncommutative and nonassociative reductions into _Dest, using _Reduce_op
@@ -307,10 +314,7 @@ _CONSTEXPR20 _OutIt partial_sum(const _InIt _First, const _InIt _Last, _OutIt _D
             const auto _Last_ptr  = _STD _To_address(_ULast);
             const auto _Dest_ptr  = _STD _To_address(_UDest);
 
-            // Don'r vectorize for overlaps such that _Dest_ptr in (_First_ptr, _Last_ptr),
-            // still allowing vectorization when _Dest_ptr == _First_ptr
-            if (reinterpret_cast<uintptr_t>(_Dest_ptr) <= reinterpret_cast<uintptr_t>(_First_ptr)
-                || reinterpret_cast<uintptr_t>(_Last_ptr) <= reinterpret_cast<uintptr_t>(_Dest_ptr)) {
+            if (_Partial_sum_ranges_safe(_First_ptr, _Last_ptr, _Dest_ptr)) {
                 _STD _Inclusive_scan_vectorized(_First_ptr, _Last_ptr, _Dest_ptr);
 
                 _UDest += _Count;
@@ -368,10 +372,7 @@ _CONSTEXPR20 _OutIt exclusive_scan(const _InIt _First, const _InIt _Last, _OutIt
                 const auto _Last_ptr  = _STD _To_address(_ULast);
                 const auto _Dest_ptr  = _STD _To_address(_UDest);
 
-                // Don'r vectorize for overlaps such that _Dest_ptr in (_First_ptr, _Last_ptr),
-                // still allowing vectorization when _Dest_ptr == _First_ptr
-                if (reinterpret_cast<uintptr_t>(_Dest_ptr) <= reinterpret_cast<uintptr_t>(_First_ptr)
-                    || reinterpret_cast<uintptr_t>(_Last_ptr) <= reinterpret_cast<uintptr_t>(_Dest_ptr)) {
+                if (_Partial_sum_ranges_safe(_First_ptr, _Last_ptr, _Dest_ptr)) {
                     _STD _Exclusive_scan_vectorized(_First_ptr, _Last_ptr, _Dest_ptr, _Val);
 
                     _UDest += _Count;
@@ -435,10 +436,7 @@ _CONSTEXPR20 _OutIt inclusive_scan(const _InIt _First, const _InIt _Last, _OutIt
             const auto _Last_ptr  = _STD _To_address(_ULast);
             const auto _Dest_ptr  = _STD _To_address(_UDest);
 
-            // Don'r vectorize for overlaps such that _Dest_ptr in (_First_ptr, _Last_ptr),
-            // still allowing vectorization when _Dest_ptr == _First_ptr
-            if (reinterpret_cast<uintptr_t>(_Dest_ptr) <= reinterpret_cast<uintptr_t>(_First_ptr)
-                || reinterpret_cast<uintptr_t>(_Last_ptr) <= reinterpret_cast<uintptr_t>(_Dest_ptr)) {
+            if (_Partial_sum_ranges_safe(_First_ptr, _Last_ptr, _Dest_ptr)) {
                 _STD _Inclusive_scan_vectorized(_First_ptr, _Last_ptr, _Dest_ptr, _Val);
 
                 _UDest += _Count;
@@ -477,10 +475,7 @@ _CONSTEXPR20 _OutIt inclusive_scan(const _InIt _First, const _InIt _Last, _OutIt
                 const auto _Last_ptr  = _STD _To_address(_ULast);
                 const auto _Dest_ptr  = _STD _To_address(_UDest);
 
-                // Don'r vectorize for overlaps such that _Dest_ptr in (_First_ptr, _Last_ptr),
-                // still allowing vectorization when _Dest_ptr == _First_ptr
-                if (reinterpret_cast<uintptr_t>(_Dest_ptr) <= reinterpret_cast<uintptr_t>(_First_ptr)
-                    || reinterpret_cast<uintptr_t>(_Last_ptr) <= reinterpret_cast<uintptr_t>(_Dest_ptr)) {
+                if (_Partial_sum_ranges_safe(_First_ptr, _Last_ptr, _Dest_ptr)) {
                     _STD _Inclusive_scan_vectorized(_First_ptr, _Last_ptr, _Dest_ptr);
 
                     _UDest += _Count;
