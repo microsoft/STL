@@ -28,7 +28,7 @@ INCB_LINE_REGEX = re.compile(
 
 def parse_property_line(inputLine: str, line_regex: re.Pattern[str]) -> PropertyRange | None:
     result = PropertyRange()
-    if m := line_regex.prefixmatch(inputLine):
+    if m := line_regex.match(inputLine):
         lower_str, upper_str, result.prop = m.group("lower", "upper", "prop")
         result.lower = int(lower_str, base=16)
         result.upper = result.lower
@@ -112,7 +112,7 @@ MSVC_FORMAT_UCD_TABLES_HPP_TEMPLATE = """
 //
 // COPYRIGHT AND PERMISSION NOTICE
 //
-// Copyright (c) 1991-2022 Unicode, Inc. All rights reserved.
+// Copyright (c) 1991-2026 Unicode, Inc. All rights reserved.
 // Distributed under the Terms of Use in https://www.unicode.org/copyright.html.
 //
 // Permission is hereby granted, free of charge, to any person obtaining
@@ -278,10 +278,20 @@ def read_file(filename: str, line_regex: re.Pattern[str] = LINE_REGEX) -> tuple[
 
 
 def generate_width_estimate_intervals(filename: str, timestamp: str, width_2_ranges: list[PropertyRange]):
-    values = [*(r.lower, r.upper + 1) for r in width_2_ranges]
+    values = []
+    for current in width_2_ranges:
+        values.extend((current.lower, current.upper + 1))
 
     return WIDTH_ESTIMATE_INTERVALS_TEMPLATE.lstrip().format(
             filename=filename, timestamp=timestamp, data=",".join([f'0x{x:x}' for x in values]))
+
+
+def validate_width_2_ranges(width_2_ranges: list[PropertyRange]) -> None:
+    previous_upper = -1
+    for current in width_2_ranges:
+        assert current.lower <= current.upper
+        assert current.lower > previous_upper
+        previous_upper = current.upper
 
 
 def generate_data_tables() -> str:
@@ -344,6 +354,7 @@ def generate_data_tables() -> str:
     width_2_ranges = compact_property_ranges(sorted([
         PropertyRange(x.lower, x.upper, "Yes") for x in eaw_ranges if has_width_2(x)
     ], key=lambda x: x.lower))
+    validate_width_2_ranges(width_2_ranges)
 
     gpb_cpp_data = generate_cpp_data(gbp_filename, gbp_timestamp, "Grapheme_Break", gbp_ranges)
     emoji_cpp_data = generate_cpp_data(emoji_filename, emoji_timestamp, "Extended_Pictographic", [

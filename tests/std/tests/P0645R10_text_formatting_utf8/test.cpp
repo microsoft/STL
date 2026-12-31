@@ -188,6 +188,10 @@ void test_width_estimation() {
         {TYPED_LITERAL(CharT, "\U0001f004\x58"), 3},
         {TYPED_LITERAL(CharT, "\U0001f0cf\x58"), 3},
         {TYPED_LITERAL(CharT, "\U0001f18e\x58"), 3},
+        {TYPED_LITERAL(CharT, "\U0001f1ad\x58"), 2},
+        {TYPED_LITERAL(CharT, "\U0001f1ae\x58"), 3},
+        {TYPED_LITERAL(CharT, "\U0001f1af\x58"), 2},
+        {TYPED_LITERAL(CharT, "\U0001f1b0\x58"), 2},
         {TYPED_LITERAL(CharT, "\U0001f6cc\x58"), 3},
         {TYPED_LITERAL(CharT, "\U0001f7f0\x58"), 3},
         {TYPED_LITERAL(CharT, "\u2ffc\u2fff\x58"), 5},
@@ -202,6 +206,11 @@ void test_width_estimation() {
 }
 
 void run_tests() {
+    assert(_Unicode_width_estimate(U'\U0001f1ad') == 1);
+    assert(_Unicode_width_estimate(U'\U0001f1ae') == 2);
+    assert(_Unicode_width_estimate(U'\U0001f1af') == 1);
+    assert(_Unicode_width_estimate(U'\U0001f1b0') == 1);
+
     test_multibyte_format_strings();
     test_parse_align();
     test_width_estimation<char>();
