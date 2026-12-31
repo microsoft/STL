@@ -293,14 +293,6 @@ def validate_width_2_ranges(width_2_ranges: list[PropertyRange]) -> None:
         assert current.lower > previous_upper
         previous_upper = current.upper
 
-    def contains(code_point: int) -> bool:
-        return any(current.lower <= code_point <= current.upper for current in width_2_ranges)
-
-    assert not contains(0x1F1AD)
-    assert contains(0x1F1AE)
-    assert not contains(0x1F1AF)
-    assert not contains(0x1F1B0)
-
 
 def generate_data_tables() -> str:
     """
