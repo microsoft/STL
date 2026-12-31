@@ -1583,6 +1583,15 @@ void test_partial_sum_family(mt19937_64& gen, size_t data_count = dataCount - 1)
     }
 }
 
+void test_partial_sum_family_all_types(mt19937_64& gen) {
+    // uint8_t and uint16_t produce warnings; thsese path are the same as signed counterparts
+    test_partial_sum_family<int8_t>(gen, 100);
+    test_partial_sum_family<int16_t>(gen);
+    test_partial_sum_family<int32_t>(gen);
+    test_partial_sum_family<uint32_t>(gen);
+    // we don't vectorize these algorithms for 64 bit types
+}
+
 template <class FwdIt>
 auto last_known_good_mismatch(FwdIt first1, FwdIt last1, FwdIt first2, FwdIt last2) {
     for (; first1 != last1 && first2 != last2; ++first1, ++first2) {
@@ -2304,12 +2313,7 @@ void test_vector_algorithms(mt19937_64& gen, const IsaLevel level) {
 #if !defined(TEST_PART) || TEST_PART == PART_PARTIAL_SUM
     {
         const auto start_time = steady_clock::now();
-        test_partial_sum_family<int8_t>(gen, 100);
-        test_partial_sum_family<int16_t>(gen);
-        test_partial_sum_family<int32_t>(gen);
-        test_partial_sum_family<uint32_t>(gen);
-        test_partial_sum_family<int64_t>(gen);
-        test_partial_sum_family<uint64_t>(gen);
+        test_partial_sum_family_all_types(gen);
         const auto finish_time = steady_clock::now();
         elapsed_time[make_pair(230, "partial_sum")] += finish_time - start_time;
     }
@@ -2882,12 +2886,7 @@ int main() {
         test_replace<int64_t>(gen);
         test_replace<uint64_t>(gen);
 
-        test_partial_sum_family<int8_t>(gen, 100);
-        test_partial_sum_family<int16_t>(gen);
-        test_partial_sum_family<int32_t>(gen);
-        test_partial_sum_family<uint32_t>(gen);
-        test_partial_sum_family<int64_t>(gen);
-        test_partial_sum_family<uint64_t>(gen);
+        test_partial_sum_family_all_types(gen);
 #else // ^^^ defined(_CALL_ALL_X64_VECTOR_ALGORITHMS_ON_ARM64EC) / normal test coverage vvv
         test_vector_algorithms(gen, level);
 
