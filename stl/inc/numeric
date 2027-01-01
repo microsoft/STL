@@ -84,6 +84,13 @@ __declspec(noalias) void _Exclusive_scan_vectorized(
         static_assert(false, "unexpected size");
     }
 }
+
+inline bool _Partial_sum_ranges_safe(const void* const _First, const void* const _Last, void* const _Dest) {
+    // Don'r vectorize for overlaps such that _Dest_ptr in (_First_ptr, _Last_ptr),
+    // still allowing vectorization when _Dest_ptr == _First_ptr
+    return reinterpret_cast<uintptr_t>(_Dest) <= reinterpret_cast<uintptr_t>(_First)
+        || reinterpret_cast<uintptr_t>(_Last) <= reinterpret_cast<uintptr_t>(_Dest);
+}
 #endif // ^^^ _VECTORIZED_PARTIAL_SUM ^^^
 
 _EXPORT_STD template <class _InIt, class _Ty, class _Fn>
@@ -289,12 +296,6 @@ _NODISCARD _Ty transform_reduce(_ExPo&& _Exec, _FwdIt _First1, _FwdIt _Last1, _T
     _UnaryOp _Transform_op) noexcept; // terminates
 #endif // _HAS_CXX17
 
-inline bool _Partial_sum_ranges_safe(const void* const _First, const void* const _Last, void* const _Dest) {
-    // Don'r vectorize for overlaps such that _Dest_ptr in (_First_ptr, _Last_ptr),
-    // still allowing vectorization when _Dest_ptr == _First_ptr
-    return reinterpret_cast<uintptr_t>(_Dest) <= reinterpret_cast<uintptr_t>(_First)
-        || reinterpret_cast<uintptr_t>(_Last) <= reinterpret_cast<uintptr_t>(_Dest);
-}
 
 _EXPORT_STD template <class _InIt, class _OutIt, class _BinOp>
 _CONSTEXPR20 _OutIt partial_sum(const _InIt _First, const _InIt _Last, _OutIt _Dest, _BinOp _Reduce_op) {
