@@ -3415,6 +3415,17 @@ void _Builder3<_FwdIt, _Elem, _RxTraits>::_Add_char(_Elem _Ch) { // append chara
         _Ch = _Traits.translate(_Ch);
     }
 
+    // Generate string node if more characters
+    // have been collected than it can store.
+    // _Ch is deliberately excluded from this node
+    // so that a quantifier following _Ch is handled
+    // correctly by _Builder3::_Add_nongroup_rep().
+    if constexpr (sizeof(size_t) > sizeof(unsigned int)) {
+        if (_Chars.size() >= UINT_MAX) {
+            _Emit_str_node();
+        }
+    }
+
     _Chars.push_back(_Ch);
 }
 
