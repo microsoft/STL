@@ -1520,29 +1520,41 @@ void test_case_partial_sum_family(
 
 template <class T>
 void test_case_partial_sum_family_in_place(
-    vector<T>& input, vector<T>& expected_output, vector<T>& actual_output, T init_value) {
+    vector<T>& input, vector<T>& expected_output, vector<T>& actual_output, T init_value, const ptrdiff_t out_shift) {
+    constexpr ptrdiff_t zero_shift  = 0;
+    const ptrdiff_t in_begin_shift  = max(-out_shift, zero_shift);
+    const ptrdiff_t out_begin_shift = max(+out_shift, zero_shift);
+    const ptrdiff_t in_end_shift    = -out_begin_shift;
+
     expected_output = input;
-    last_known_good_inclusive_scan(expected_output.begin(), expected_output.end(), expected_output.begin(), T{0});
+    last_known_good_inclusive_scan(expected_output.begin() + in_begin_shift, expected_output.end() + in_end_shift,
+        expected_output.begin() + out_begin_shift, T{0});
 
     actual_output = input;
-    partial_sum(actual_output.begin(), actual_output.end(), actual_output.begin(), plus<T>{});
+    partial_sum(actual_output.begin() + in_begin_shift, actual_output.end() + in_end_shift,
+        actual_output.begin() + out_begin_shift, plus<T>{});
     assert(actual_output == expected_output);
 
 #if _HAS_CXX17
     actual_output = input;
-    inclusive_scan(actual_output.begin(), actual_output.end(), actual_output.begin(), plus<T>{});
+    inclusive_scan(actual_output.begin() + in_begin_shift, actual_output.end() + in_end_shift,
+        actual_output.begin() + out_begin_shift, plus<T>{});
     assert(actual_output == expected_output);
 
     expected_output = input;
-    last_known_good_inclusive_scan(expected_output.begin(), expected_output.end(), expected_output.begin(), init_value);
+    last_known_good_inclusive_scan(expected_output.begin() + in_begin_shift, expected_output.end() + in_end_shift,
+        expected_output.begin() + out_begin_shift, init_value);
     actual_output = input;
-    inclusive_scan(actual_output.begin(), actual_output.end(), actual_output.begin(), plus<T>{}, init_value);
+    inclusive_scan(actual_output.begin() + in_begin_shift, actual_output.end() + in_end_shift,
+        actual_output.begin() + out_begin_shift, plus<T>{}, init_value);
     assert(actual_output == expected_output);
 
     expected_output = input;
-    last_known_good_exclusive_scan(expected_output.begin(), expected_output.end(), expected_output.begin(), init_value);
+    last_known_good_exclusive_scan(expected_output.begin() + in_begin_shift, expected_output.end() + in_end_shift,
+        expected_output.begin() + out_begin_shift, init_value);
     actual_output = input;
-    exclusive_scan(actual_output.begin(), actual_output.end(), actual_output.begin(), init_value, plus<T>{});
+    exclusive_scan(actual_output.begin() + in_begin_shift, actual_output.end() + in_end_shift,
+        actual_output.begin() + out_begin_shift, init_value, plus<T>{});
     assert(actual_output == expected_output);
 #else // ^^^ _HAS_CXX17 / !_HAS_CXX17 vvv
     (void) init_value;
@@ -1572,14 +1584,16 @@ void test_partial_sum_family(mt19937_64& gen, size_t data_count = dataCount - 1)
     uniform_int_distribution<T> dis(dis_param);
 
     test_case_partial_sum_family(input, expected_output, actual_output, dis(gen));
-    test_case_partial_sum_family_in_place(input, expected_output, actual_output, dis(gen));
+    test_case_partial_sum_family_in_place(input, expected_output, actual_output, dis(gen), 0);
     for (size_t attempts = 0; attempts < data_count; ++attempts) {
         input.push_back(dis(gen));
         expected_output.emplace_back();
         actual_output.emplace_back();
 
         test_case_partial_sum_family(input, expected_output, actual_output, dis(gen));
-        test_case_partial_sum_family_in_place(input, expected_output, actual_output, dis(gen));
+        test_case_partial_sum_family_in_place(input, expected_output, actual_output, dis(gen), 0); // vectorized
+        test_case_partial_sum_family_in_place(input, expected_output, actual_output, dis(gen), -1); // vectorized
+        test_case_partial_sum_family_in_place(input, expected_output, actual_output, dis(gen), +1); // not vectorized
     }
 }
 
