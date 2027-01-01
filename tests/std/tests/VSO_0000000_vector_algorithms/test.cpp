@@ -54,6 +54,7 @@ static_assert(false, "If TEST_PART is defined, it must be within [1, 6].");
 #define PART_MINMAX_ELEMENT          2
 #define PART_IS_SORTED_UNTIL         1
 #define PART_INCLUDES                2
+#define PART_PARTIAL_SUM             4
 #define PART_REPLACE                 2
 #define PART_REVERSE                 4
 #define PART_REVERSE_COPY            4
@@ -1462,6 +1463,155 @@ void test_search_n(mt19937_64& gen) {
     }
 }
 
+template <class InIt, class OutIt, class T>
+void last_known_good_inclusive_scan(InIt first, InIt last, OutIt dest, T val) {
+    for (; first != last; ++first, ++dest) {
+        val += *first;
+        *dest = val;
+    }
+}
+
+template <class InIt, class OutIt, class T>
+void last_known_good_exclusive_scan(InIt first, InIt last, OutIt dest, T val) {
+    if (first == last) {
+        return;
+    }
+
+    for (;;) {
+        const T new_val = val + *first;
+        *dest           = val;
+        ++dest;
+        ++first;
+        if (first == last) {
+            break;
+        }
+        val = new_val;
+    }
+}
+
+template <class T>
+void test_case_partial_sum_family(
+    vector<T>& input, vector<T>& expected_output, vector<T>& actual_output, T init_value) {
+    expected_output.assign(expected_output.size(), 0);
+    last_known_good_inclusive_scan(input.begin(), input.end(), expected_output.begin(), T{0});
+
+    actual_output.assign(expected_output.size(), 0);
+    partial_sum(input.begin(), input.end(), actual_output.begin(), plus<T>{});
+    assert(actual_output == expected_output);
+
+#if _HAS_CXX17
+    actual_output.assign(expected_output.size(), 0);
+    inclusive_scan(input.begin(), input.end(), actual_output.begin(), plus<T>{});
+    assert(actual_output == expected_output);
+
+    last_known_good_inclusive_scan(input.begin(), input.end(), expected_output.begin(), init_value);
+    actual_output.assign(expected_output.size(), 0);
+    inclusive_scan(input.begin(), input.end(), actual_output.begin(), plus<T>{}, init_value);
+    assert(actual_output == expected_output);
+
+    last_known_good_exclusive_scan(input.begin(), input.end(), expected_output.begin(), init_value);
+    actual_output.assign(expected_output.size(), 0);
+    exclusive_scan(input.begin(), input.end(), actual_output.begin(), init_value, plus<T>{});
+    assert(actual_output == expected_output);
+#else // ^^^ _HAS_CXX17 / !_HAS_CXX17 vvv
+    (void) init_value;
+#endif // ^^^ !_HAS_CXX17 ^^^
+}
+
+template <class T>
+void test_case_partial_sum_family_in_place(
+    vector<T>& input, vector<T>& expected_output, vector<T>& actual_output, T init_value, const ptrdiff_t out_shift) {
+    constexpr ptrdiff_t zero_shift  = 0;
+    const ptrdiff_t in_begin_shift  = max(-out_shift, zero_shift);
+    const ptrdiff_t out_begin_shift = max(+out_shift, zero_shift);
+    const ptrdiff_t in_end_shift    = -out_begin_shift;
+
+    expected_output = input;
+    last_known_good_inclusive_scan(expected_output.begin() + in_begin_shift, expected_output.end() + in_end_shift,
+        expected_output.begin() + out_begin_shift, T{0});
+
+    actual_output = input;
+    partial_sum(actual_output.begin() + in_begin_shift, actual_output.end() + in_end_shift,
+        actual_output.begin() + out_begin_shift, plus<T>{});
+    assert(actual_output == expected_output);
+
+#if _HAS_CXX17
+    actual_output = input;
+    inclusive_scan(actual_output.begin() + in_begin_shift, actual_output.end() + in_end_shift,
+        actual_output.begin() + out_begin_shift, plus<T>{});
+    assert(actual_output == expected_output);
+
+    expected_output = input;
+    last_known_good_inclusive_scan(expected_output.begin() + in_begin_shift, expected_output.end() + in_end_shift,
+        expected_output.begin() + out_begin_shift, init_value);
+    actual_output = input;
+    inclusive_scan(actual_output.begin() + in_begin_shift, actual_output.end() + in_end_shift,
+        actual_output.begin() + out_begin_shift, plus<T>{}, init_value);
+    assert(actual_output == expected_output);
+
+    expected_output = input;
+    last_known_good_exclusive_scan(expected_output.begin() + in_begin_shift, expected_output.end() + in_end_shift,
+        expected_output.begin() + out_begin_shift, init_value);
+    actual_output = input;
+    exclusive_scan(actual_output.begin() + in_begin_shift, actual_output.end() + in_end_shift,
+        actual_output.begin() + out_begin_shift, init_value, plus<T>{});
+    assert(actual_output == expected_output);
+#else // ^^^ _HAS_CXX17 / !_HAS_CXX17 vvv
+    (void) init_value;
+#endif // ^^^ !_HAS_CXX17 ^^^
+}
+
+template <class T>
+void test_partial_sum_family(mt19937_64& gen, size_t data_count = dataCount - 1) {
+    vector<T> input;
+    vector<T> expected_output;
+    vector<T> actual_output;
+
+    input.reserve(data_count);
+    expected_output.reserve(data_count);
+    actual_output.reserve(data_count);
+
+    typename uniform_int_distribution<T>::param_type dis_param{};
+
+    if constexpr (is_signed_v<T>) {
+        // Make sure we don't have signed overflow. data_count + 1 because we have random init value.
+        assert(data_count < static_cast<size_t>(numeric_limits<T>::max()));
+        dis_param = typename uniform_int_distribution<T>::param_type( //
+            static_cast<T>(numeric_limits<T>::min() / static_cast<T>(data_count + 1)),
+            static_cast<T>(numeric_limits<T>::max() / static_cast<T>(data_count + 1)));
+    }
+
+    uniform_int_distribution<T> dis(dis_param);
+
+    test_case_partial_sum_family(input, expected_output, actual_output, dis(gen));
+    test_case_partial_sum_family_in_place(input, expected_output, actual_output, dis(gen), 0);
+    for (size_t attempts = 0; attempts < data_count; ++attempts) {
+        input.push_back(dis(gen));
+        expected_output.emplace_back();
+        actual_output.emplace_back();
+
+        test_case_partial_sum_family(input, expected_output, actual_output, dis(gen));
+        test_case_partial_sum_family_in_place(input, expected_output, actual_output, dis(gen), 0); // vectorized
+        test_case_partial_sum_family_in_place(input, expected_output, actual_output, dis(gen), -1); // vectorized
+
+        // Overflows too quickly, so let's support it just for unsigned for now.
+        // We're testing uint32_t type only effectively, but that's enough to test vectorization guard.
+        if constexpr (is_unsigned_v<T>) {
+            test_case_partial_sum_family_in_place(
+                input, expected_output, actual_output, dis(gen), +1); // not vectorized
+        }
+    }
+}
+
+void test_partial_sum_family_all_types(mt19937_64& gen) {
+    // uint8_t and uint16_t produce warnings; these path are the same as signed counterparts
+    test_partial_sum_family<int8_t>(gen, 100);
+    test_partial_sum_family<int16_t>(gen);
+    test_partial_sum_family<int32_t>(gen);
+    test_partial_sum_family<uint32_t>(gen);
+    // we don't vectorize these algorithms for 64 bit types
+}
+
 template <class FwdIt>
 auto last_known_good_mismatch(FwdIt first1, FwdIt last1, FwdIt first2, FwdIt last2) {
     for (; first1 != last1 && first2 != last2; ++first1, ++first2) {
@@ -2179,6 +2329,15 @@ void test_vector_algorithms(mt19937_64& gen, const IsaLevel level) {
         elapsed_time[make_pair(220, "test_mismatch_four")] += finish_time - start_time;
     }
 #endif // ^^^ !defined(TEST_PART) || TEST_PART == PART_TEST_MISMATCH_FOUR ^^^
+
+#if !defined(TEST_PART) || TEST_PART == PART_PARTIAL_SUM
+    {
+        const auto start_time = steady_clock::now();
+        test_partial_sum_family_all_types(gen);
+        const auto finish_time = steady_clock::now();
+        elapsed_time[make_pair(230, "partial_sum")] += finish_time - start_time;
+    }
+#endif // ^^^ !defined(TEST_PART) || TEST_PART == PART_PARTIAL_SUM ^^^
 }
 
 template <typename Container1, typename Container2>
@@ -2746,6 +2905,8 @@ int main() {
         test_replace<uint32_t>(gen);
         test_replace<int64_t>(gen);
         test_replace<uint64_t>(gen);
+
+        test_partial_sum_family_all_types(gen);
 #else // ^^^ defined(_CALL_ALL_X64_VECTOR_ALGORITHMS_ON_ARM64EC) / normal test coverage vvv
         test_vector_algorithms(gen, level);
 

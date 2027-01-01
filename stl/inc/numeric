@@ -19,7 +19,80 @@
 _STL_DISABLE_CLANG_WARNINGS
 #pragma push_macro("new")
 #undef new
+
+extern "C" {
+// The "noalias" attribute tells the compiler optimizer that pointers going into these hand-vectorized algorithms
+// won't be stored beyond the lifetime of the function, and that the function will only reference arrays denoted by
+// those pointers. The optimizer also assumes in that case that a pointer parameter is not returned to the caller via
+// the return value, so functions using "noalias" must usually return void. This attribute is valuable because these
+// functions are in native code objects that the compiler cannot analyze. In the absence of the noalias attribute, the
+// compiler has to assume that the denoted arrays are "globally address taken", and that any later calls to
+// unanalyzable routines may modify those arrays.
+#if _VECTORIZED_PARTIAL_SUM
+__declspec(noalias) void __stdcall __std_inclusive_scan_1(
+    const void* _First, const void* _Last, void* _Dest, uint8_t _Init) noexcept;
+__declspec(noalias) void __stdcall __std_inclusive_scan_2(
+    const void* _First, const void* _Last, void* _Dest, uint16_t _Init) noexcept;
+__declspec(noalias) void __stdcall __std_inclusive_scan_4(
+    const void* _First, const void* _Last, void* _Dest, uint32_t _Init) noexcept;
+
+__declspec(noalias) void __stdcall __std_exclusive_scan_1(
+    const void* _First, const void* _Last, void* _Dest, uint8_t _Init) noexcept;
+__declspec(noalias) void __stdcall __std_exclusive_scan_2(
+    const void* _First, const void* _Last, void* _Dest, uint16_t _Init) noexcept;
+__declspec(noalias) void __stdcall __std_exclusive_scan_4(
+    const void* _First, const void* _Last, void* _Dest, uint32_t _Init) noexcept;
+#endif // ^^^ _VECTORIZED_PARTIAL_SUM ^^^
+} // extern "C"
+
 _STD_BEGIN
+#if _VECTORIZED_PARTIAL_SUM
+template <class _Ty>
+_INLINE_VAR constexpr bool _Is_partial_sum_element_safe = _Is_nonbool_integral<_Ty> && sizeof(_Ty) <= 4;
+
+template <class _InIt, class _OutIt, class _BinOp>
+_INLINE_VAR constexpr bool _Are_partial_sum_iterators_safe =
+    _Iterator_is_contiguous<_InIt> && !_Iterator_is_volatile<_InIt>
+    && _Is_partial_sum_element_safe<_Iter_value_t<_InIt>>
+    && _Output_iterator_for_known_size_vector_alg_is_safe<_OutIt, _InIt>()
+    && _Is_any_of_v<_BinOp, plus<>, plus<_Iter_value_t<_InIt>>>;
+
+template <class _Ty>
+__declspec(noalias) void _Inclusive_scan_vectorized(
+    const _Ty* const _First, const _Ty* const _Last, _Ty* const _Dest, const _Ty _Init = {}) noexcept {
+    if constexpr (sizeof(_Ty) == 1) {
+        ::__std_inclusive_scan_1(_First, _Last, _Dest, static_cast<uint8_t>(_Init));
+    } else if constexpr (sizeof(_Ty) == 2) {
+        ::__std_inclusive_scan_2(_First, _Last, _Dest, static_cast<uint16_t>(_Init));
+    } else if constexpr (sizeof(_Ty) == 4) {
+        ::__std_inclusive_scan_4(_First, _Last, _Dest, static_cast<uint32_t>(_Init));
+    } else {
+        static_assert(false, "unexpected size");
+    }
+}
+
+template <class _Ty>
+__declspec(noalias) void _Exclusive_scan_vectorized(
+    const _Ty* const _First, const _Ty* const _Last, _Ty* const _Dest, const _Ty _Init) noexcept {
+    if constexpr (sizeof(_Ty) == 1) {
+        ::__std_exclusive_scan_1(_First, _Last, _Dest, static_cast<uint8_t>(_Init));
+    } else if constexpr (sizeof(_Ty) == 2) {
+        ::__std_exclusive_scan_2(_First, _Last, _Dest, static_cast<uint16_t>(_Init));
+    } else if constexpr (sizeof(_Ty) == 4) {
+        ::__std_exclusive_scan_4(_First, _Last, _Dest, static_cast<uint32_t>(_Init));
+    } else {
+        static_assert(false, "unexpected size");
+    }
+}
+
+inline bool _Partial_sum_ranges_safe(const void* const _First, const void* const _Last, void* const _Dest) {
+    // Don'r vectorize for overlaps such that _Dest_ptr in (_First_ptr, _Last_ptr),
+    // still allowing vectorization when _Dest_ptr == _First_ptr
+    return reinterpret_cast<uintptr_t>(_Dest) <= reinterpret_cast<uintptr_t>(_First)
+        || reinterpret_cast<uintptr_t>(_Last) <= reinterpret_cast<uintptr_t>(_Dest);
+}
+#endif // ^^^ _VECTORIZED_PARTIAL_SUM ^^^
+
 _EXPORT_STD template <class _InIt, class _Ty, class _Fn>
 _NODISCARD _CONSTEXPR20 _Ty accumulate(const _InIt _First, const _InIt _Last, _Ty _Val, _Fn _Reduce_op) {
     // return noncommutative and nonassociative reduction of _Val and all in [_First, _Last), using _Reduce_op
@@ -223,6 +296,7 @@ _NODISCARD _Ty transform_reduce(_ExPo&& _Exec, _FwdIt _First1, _FwdIt _Last1, _T
     _UnaryOp _Transform_op) noexcept; // terminates
 #endif // _HAS_CXX17
 
+
 _EXPORT_STD template <class _InIt, class _OutIt, class _BinOp>
 _CONSTEXPR20 _OutIt partial_sum(const _InIt _First, const _InIt _Last, _OutIt _Dest, _BinOp _Reduce_op) {
     // compute partial noncommutative and nonassociative reductions into _Dest, using _Reduce_op
@@ -232,6 +306,27 @@ _CONSTEXPR20 _OutIt partial_sum(const _InIt _First, const _InIt _Last, _OutIt _D
     auto _UDest       = _STD _Get_unwrapped_n(_Dest, _STD _Idl_distance<_InIt>(_UFirst, _ULast));
 
     if (_UFirst != _ULast) {
+#if _VECTORIZED_PARTIAL_SUM
+        if constexpr (_Are_partial_sum_iterators_safe<decltype(_UFirst), decltype(_UDest), _BinOp>) {
+            if (!_STD _Is_constant_evaluated()) {
+                const auto _Count = static_cast<_Iter_diff_t<decltype(_UDest)>>(_ULast - _UFirst);
+                _STD _Contiguous_iter_verify(_UDest, _Count);
+
+                const auto _First_ptr = _STD _To_address(_UFirst);
+                const auto _Last_ptr  = _STD _To_address(_ULast);
+                const auto _Dest_ptr  = _STD _To_address(_UDest);
+
+                if (_Partial_sum_ranges_safe(_First_ptr, _Last_ptr, _Dest_ptr)) {
+                    _STD _Inclusive_scan_vectorized(_First_ptr, _Last_ptr, _Dest_ptr);
+
+                    _UDest += _Count;
+                    _STD _Seek_wrapped(_Dest, _UDest);
+                    return _Dest;
+                }
+            }
+        }
+#endif // ^^^ _VECTORIZED_PARTIAL_SUM ^^^
+
         _Iter_value_t<_InIt> _Val(*_UFirst);
         for (;;) {
             *_UDest = _Val;
@@ -267,6 +362,28 @@ _CONSTEXPR20 _OutIt exclusive_scan(const _InIt _First, const _InIt _Last, _OutIt
     const auto _ULast = _STD _Get_unwrapped(_Last);
     auto _UDest       = _STD _Get_unwrapped_n(_Dest, _STD _Idl_distance<_InIt>(_UFirst, _ULast));
     if (_UFirst != _ULast) {
+#if _VECTORIZED_PARTIAL_SUM
+        if constexpr (_Are_partial_sum_iterators_safe<decltype(_UFirst), decltype(_UDest), _BinOp>
+                      && is_same_v<_Iter_value_t<decltype(_UFirst)>, _Remove_cvref_t<_Ty>>) {
+            if (!_STD _Is_constant_evaluated()) {
+                const auto _Count = static_cast<_Iter_diff_t<decltype(_UDest)>>(_ULast - _UFirst);
+                _STD _Contiguous_iter_verify(_UDest, _Count);
+
+                const auto _First_ptr = _STD _To_address(_UFirst);
+                const auto _Last_ptr  = _STD _To_address(_ULast);
+                const auto _Dest_ptr  = _STD _To_address(_UDest);
+
+                if (_Partial_sum_ranges_safe(_First_ptr, _Last_ptr, _Dest_ptr)) {
+                    _STD _Exclusive_scan_vectorized(_First_ptr, _Last_ptr, _Dest_ptr, _Val);
+
+                    _UDest += _Count;
+                    _STD _Seek_wrapped(_Dest, _UDest);
+                    return _Dest;
+                }
+            }
+        }
+#endif // ^^^ _VECTORIZED_PARTIAL_SUM ^^^
+
         for (;;) {
             _Ty _Tmp = _Reduce_op(_Val, *_UFirst); // temp to enable _First == _Dest, also requirement missing
             *_UDest  = _Val;
@@ -309,6 +426,28 @@ _CONSTEXPR20 _OutIt inclusive_scan(const _InIt _First, const _InIt _Last, _OutIt
     auto _UFirst      = _STD _Get_unwrapped(_First);
     const auto _ULast = _STD _Get_unwrapped(_Last);
     auto _UDest       = _STD _Get_unwrapped_n(_Dest, _STD _Idl_distance<_InIt>(_UFirst, _ULast));
+#if _VECTORIZED_PARTIAL_SUM
+    if constexpr (_Are_partial_sum_iterators_safe<decltype(_UFirst), decltype(_UDest), _BinOp>
+                  && is_same_v<_Iter_value_t<decltype(_UFirst)>, _Remove_cvref_t<_Ty>>) {
+        if (!_STD _Is_constant_evaluated()) {
+            const auto _Count = static_cast<_Iter_diff_t<decltype(_UDest)>>(_ULast - _UFirst);
+            _STD _Contiguous_iter_verify(_UDest, _Count);
+
+            const auto _First_ptr = _STD _To_address(_UFirst);
+            const auto _Last_ptr  = _STD _To_address(_ULast);
+            const auto _Dest_ptr  = _STD _To_address(_UDest);
+
+            if (_Partial_sum_ranges_safe(_First_ptr, _Last_ptr, _Dest_ptr)) {
+                _STD _Inclusive_scan_vectorized(_First_ptr, _Last_ptr, _Dest_ptr, _Val);
+
+                _UDest += _Count;
+                _STD _Seek_wrapped(_Dest, _UDest);
+                return _Dest;
+            }
+        }
+    }
+#endif // ^^^ _VECTORIZED_PARTIAL_SUM ^^^
+
     for (; _UFirst != _ULast; ++_UFirst) {
         _Val    = _Reduce_op(_STD move(_Val), *_UFirst); // Requirement missing from N4950
         *_UDest = _Val;
@@ -327,6 +466,27 @@ _CONSTEXPR20 _OutIt inclusive_scan(const _InIt _First, const _InIt _Last, _OutIt
     const auto _ULast = _STD _Get_unwrapped(_Last);
     auto _UDest       = _STD _Get_unwrapped_n(_Dest, _STD _Idl_distance<_InIt>(_UFirst, _ULast));
     if (_UFirst != _ULast) {
+#if _VECTORIZED_PARTIAL_SUM
+        if constexpr (_Are_partial_sum_iterators_safe<decltype(_UFirst), decltype(_UDest), _BinOp>) {
+            if (!_STD _Is_constant_evaluated()) {
+                const auto _Count = static_cast<_Iter_diff_t<decltype(_UDest)>>(_ULast - _UFirst);
+                _STD _Contiguous_iter_verify(_UDest, _Count);
+
+                const auto _First_ptr = _STD _To_address(_UFirst);
+                const auto _Last_ptr  = _STD _To_address(_ULast);
+                const auto _Dest_ptr  = _STD _To_address(_UDest);
+
+                if (_Partial_sum_ranges_safe(_First_ptr, _Last_ptr, _Dest_ptr)) {
+                    _STD _Inclusive_scan_vectorized(_First_ptr, _Last_ptr, _Dest_ptr);
+
+                    _UDest += _Count;
+                    _STD _Seek_wrapped(_Dest, _UDest);
+                    return _Dest;
+                }
+            }
+        }
+#endif // ^^^ _VECTORIZED_PARTIAL_SUM ^^^
+
         _Iter_value_t<_InIt> _Val(*_UFirst); // Requirement missing from N4950
         for (;;) {
             *_UDest = _Val;
