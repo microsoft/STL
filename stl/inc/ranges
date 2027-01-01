@@ -8920,16 +8920,17 @@ namespace ranges {
             _NODISCARD constexpr difference_type _Distance_from(const _Tuple& _Tpl) const {
                 const auto _Diff = static_cast<difference_type>(_STD get<_Index>(_Current) - _STD get<_Index>(_Tpl));
                 if constexpr (_Index > 0) {
-                    difference_type _Result{1};
                     const auto _Size = static_cast<difference_type>(_RANGES size(_STD get<_Index>(_Parent->_Bases)));
-                    [[maybe_unused]] const bool _Overflow =
-                        _Mul_overflow(_Size, _Distance_from<_Index - 1>(_Tpl), _Result)
-                        || _Add_overflow(_Result, _Diff, _Result);
-#if _ITERATOR_DEBUG_LEVEL != 0
+#if _ITERATOR_DEBUG_LEVEL == 0
+                    return _Size * _Distance_from<_Index - 1>(_Tpl) + _Diff;
+#else // ^^^ _ITERATOR_DEBUG_LEVEL == 0 / _ITERATOR_DEBUG_LEVEL != 0 vvv
+                    difference_type _Result{1};
+                    const bool _Overflow = _Mul_overflow(_Size, _Distance_from<_Index - 1>(_Tpl), _Result)
+                                        || _Add_overflow(_Result, _Diff, _Result);
                     _STL_VERIFY(!_Overflow, "Scaled-sum cannot be represented by difference_type (N4950 "
                                             "[range.cartesian.iterator]/8).");
-#endif // _ITERATOR_DEBUG_LEVEL != 0
                     return _Result;
+#endif // ^^^ _ITERATOR_DEBUG_LEVEL != 0 ^^^
                 } else {
                     return _Diff;
                 }
