@@ -1584,7 +1584,7 @@ void test_partial_sum_family(mt19937_64& gen, size_t data_count = dataCount - 1)
 }
 
 void test_partial_sum_family_all_types(mt19937_64& gen) {
-    // uint8_t and uint16_t produce warnings; thsese path are the same as signed counterparts
+    // uint8_t and uint16_t produce warnings; these path are the same as signed counterparts
     test_partial_sum_family<int8_t>(gen, 100);
     test_partial_sum_family<int16_t>(gen);
     test_partial_sum_family<int32_t>(gen);
