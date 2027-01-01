@@ -305,28 +305,28 @@ _CONSTEXPR20 _OutIt partial_sum(const _InIt _First, const _InIt _Last, _OutIt _D
     const auto _ULast = _STD _Get_unwrapped(_Last);
     auto _UDest       = _STD _Get_unwrapped_n(_Dest, _STD _Idl_distance<_InIt>(_UFirst, _ULast));
 
+    if (_UFirst != _ULast) {
 #if _VECTORIZED_PARTIAL_SUM
-    if constexpr (_Are_partial_sum_iterators_safe<decltype(_UFirst), decltype(_UDest), _BinOp>) {
-        if (!_STD _Is_constant_evaluated()) {
-            const auto _Count = static_cast<_Iter_diff_t<decltype(_UDest)>>(_ULast - _UFirst);
-            _STD _Contiguous_iter_verify(_UDest, _Count);
+        if constexpr (_Are_partial_sum_iterators_safe<decltype(_UFirst), decltype(_UDest), _BinOp>) {
+            if (!_STD _Is_constant_evaluated()) {
+                const auto _Count = static_cast<_Iter_diff_t<decltype(_UDest)>>(_ULast - _UFirst);
+                _STD _Contiguous_iter_verify(_UDest, _Count);
 
-            const auto _First_ptr = _STD _To_address(_UFirst);
-            const auto _Last_ptr  = _STD _To_address(_ULast);
-            const auto _Dest_ptr  = _STD _To_address(_UDest);
+                const auto _First_ptr = _STD _To_address(_UFirst);
+                const auto _Last_ptr  = _STD _To_address(_ULast);
+                const auto _Dest_ptr  = _STD _To_address(_UDest);
 
-            if (_Partial_sum_ranges_safe(_First_ptr, _Last_ptr, _Dest_ptr)) {
-                _STD _Inclusive_scan_vectorized(_First_ptr, _Last_ptr, _Dest_ptr);
+                if (_Partial_sum_ranges_safe(_First_ptr, _Last_ptr, _Dest_ptr)) {
+                    _STD _Inclusive_scan_vectorized(_First_ptr, _Last_ptr, _Dest_ptr);
 
-                _UDest += _Count;
-                _STD _Seek_wrapped(_Dest, _UDest);
-                return _Dest;
+                    _UDest += _Count;
+                    _STD _Seek_wrapped(_Dest, _UDest);
+                    return _Dest;
+                }
             }
         }
-    }
 #endif // ^^^ _VECTORIZED_PARTIAL_SUM ^^^
 
-    if (_UFirst != _ULast) {
         _Iter_value_t<_InIt> _Val(*_UFirst);
         for (;;) {
             *_UDest = _Val;
