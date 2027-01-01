@@ -8925,9 +8925,8 @@ namespace ranges {
                     return _Size * _Distance_from<_Index - 1>(_Tpl) + _Diff;
 #else // ^^^ _ITERATOR_DEBUG_LEVEL == 0 / _ITERATOR_DEBUG_LEVEL != 0 vvv
                     difference_type _Result{1};
-                    [[maybe_unused]] const bool _Overflow =
-                        _Mul_overflow(_Size, _Distance_from<_Index - 1>(_Tpl), _Result)
-                        || _Add_overflow(_Result, _Diff, _Result);
+                    const bool _Overflow = _Mul_overflow(_Size, _Distance_from<_Index - 1>(_Tpl), _Result)
+                                        || _Add_overflow(_Result, _Diff, _Result);
                     _STL_VERIFY(!_Overflow, "Scaled-sum cannot be represented by difference_type (N4950 "
                                             "[range.cartesian.iterator]/8).");
                     return _Result;
