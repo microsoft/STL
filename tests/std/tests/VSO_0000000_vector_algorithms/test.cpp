@@ -1593,7 +1593,13 @@ void test_partial_sum_family(mt19937_64& gen, size_t data_count = dataCount - 1)
         test_case_partial_sum_family(input, expected_output, actual_output, dis(gen));
         test_case_partial_sum_family_in_place(input, expected_output, actual_output, dis(gen), 0); // vectorized
         test_case_partial_sum_family_in_place(input, expected_output, actual_output, dis(gen), -1); // vectorized
-        test_case_partial_sum_family_in_place(input, expected_output, actual_output, dis(gen), +1); // not vectorized
+        
+        // Overflows too quickly, so let's support it just for unsigned for now.
+        // We're testing uint32_t type only effectively, but that's enough to test vectorization guard.
+        if constexpr (is_unsigned_v<T>) {
+            test_case_partial_sum_family_in_place(
+                input, expected_output, actual_output, dis(gen), +1); // not vectorized
+        }
     }
 }
 
