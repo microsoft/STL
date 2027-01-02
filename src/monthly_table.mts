@@ -93,5 +93,6 @@ export const monthly_table: MonthlyRow[] = [
   { date: '2026-09-16', merge_bar: 23 },
   { date: '2026-10-16', merge_bar: 30 },
   { date: '2026-11-16', merge_bar: 18 },
+  { date: '2026-12-16', merge_bar: 22 },
 ];
 // Generated file - DO NOT EDIT manually!
